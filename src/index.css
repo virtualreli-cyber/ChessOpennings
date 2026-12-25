@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@import "chessground/assets/chessground.base.css";
+@import "chessground/assets/chessground.brown.css";
+@import "chessground/assets/chessground.cburnett.css";
+
+/* Lotus Chess–inspired Design Tokens (Warm Light Default + Deep Slate Dark Mode) */
+:root {
+  --page: #f6f4f1;
+  --surface: #ffffff;
+  --inset: #efece8;
+  --banner: #e4e5e9;
+  --border: rgba(10, 18, 25, 0.09);
+  --border-strong: rgba(10, 18, 25, 0.16);
+  --ink: #0a1219;
+  --ink-70: rgba(10, 18, 25, 0.74);
+  --ink-50: rgba(10, 18, 25, 0.54);
+  --ink-25: rgba(10, 18, 25, 0.25);
+
+  --orange: #ff8500;
+  --orange-deep: #ff4e00;
+  --orange-text: #ff6600;
+  --orange-soft: #fce3cc;
+  --crimson: #c6283b;
+  --green: #42c946;
+  --green-deep: #2fa934;
+  --blue: #2563eb;
+  --red: #e53935;
+
+  --board-light: #ecd9b9;
+  --board-dark: #aa8362;
+  --board-last-move: rgba(139, 179, 98, 0.62);
+}
+
+[data-theme='dark'] {
+  --page: #0a1219;
+  --surface: #171f26;
+  --inset: #222b33;
+  --banner: #1d262f;
+  --border: rgba(246, 244, 241, 0.1);
+  --border-strong: rgba(246, 244, 241, 0.18);
+  --ink: #f6f4f1;
+  --ink-70: rgba(246, 244, 241, 0.78);
+  --ink-50: rgba(246, 244, 241, 0.54);
+  --ink-25: rgba(246, 244, 241, 0.25);
+  --orange-soft: rgba(255, 133, 0, 0.18);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--page);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.num-t {
+  font-variant-numeric: tabular-nums;
+}
+
+.lotus-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 14px rgba(10, 18, 25, 0.055);
+}
+
+.lotus-btn-orange {
+  background: linear-gradient(45deg, var(--orange-deep), var(--orange));
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(255, 102, 0, 0.28);
+}
+
+.lotus-btn-orange:active {
+  transform: scale(0.98);
+}
+
+.lotus-btn-peach {
+  background-color: var(--orange-soft);
+  color: var(--orange-text);
+}
+
+/* Warm Wood Lotus Chessboard */
+.lotus-board cg-board {
+  background-color: var(--board-light);
+  background-image: conic-gradient(
+    var(--board-dark) 0deg 90deg,
+    var(--board-light) 90deg 180deg,
+    var(--board-dark) 180deg 270deg,
+    var(--board-light) 270deg 360deg
+  );
+  background-size: 25% 25%;
+}
+
+.lotus-board piece {
+  will-change: transform;
+  transition: filter 120ms ease;
+}
+
+.lotus-board piece.dragging {
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.36));
+  cursor: grabbing;
+}
+
+.lotus-board square.last-move {
+  background-color: var(--board-last-move);
+}
+
+.lotus-board square.selected {
+  background-color: rgba(255, 133, 0, 0.44);
+}
+
+.lotus-board square.move-dest {
+  background: radial-gradient(rgba(10, 18, 25, 0.28) 21%, rgba(0, 0, 0, 0) 23%);
+}
+
+.lotus-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 76%, rgba(10, 18, 25, 0.34) 78%);
+}
+
+.lotus-board square.check {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(229, 57, 53, 0.92) 0%,
+    rgba(229, 57, 53, 0.56) 44%,
+    rgba(229, 57, 53, 0) 78%
+  );
+}
+
+.lotus-board coords {
+  font-weight: 700;
+  font-size: 9px;
+  pointer-events: none;
+}
+
+.lotus-board coords.ranks {
+  right: 2px;
+  left: auto;
+  top: 1px;
+  text-align: right;
+}
+
+.lotus-board coords.files {
+  bottom: 0px;
+  left: 2px;
+  text-align: left;
+  text-transform: lowercase;
+  opacity: 0.85;
+}
+
+.lotus-board coords.ranks coord:nth-child(odd),
+.lotus-board coords.files coord:nth-child(odd) {
+  color: #f3e4cb;
+}
+
+.lotus-board coords.ranks coord:nth-child(even),
+.lotus-board coords.files coord:nth-child(even) {
+  color: #7d5b3f;
+}
+
+.lotus-board svg.cg-shapes path,
+.lotus-board svg.cg-shapes line {
+  opacity: 0.92;
+}
+
+.pb-safe {
+  padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

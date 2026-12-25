@@ -1,0 +1,396 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Chess } from 'chess.js';
+import {
+  Cpu,
+  FlipVertical2,
+  RotateCcw,
+  Swords,
+  Undo2,
+} from 'lucide-react';
+import { ChessBoard } from './ChessBoard';
+import { EvalBar } from './EvalBar';
+import { CARO_KANN_LINES } from '../data/openings/caroKann';
+import { stockfish } from '../engine/stockfishService';
+import {
+  formatEval,
+  getPositionAtPly,
+  toSpanishSan,
+  uciPvToSpanishSan,
+} from '../engine/chessNotation';
+import { soundEngine } from '../engine/soundEngine';
+import type { AppSettings, CoachArrow, PieceColor, PositionAnalysis } from '../types/chess';
+
+interface AnalysisBoardViewProps {
+  settings: AppSettings;
+  externalPosition?: { fen: string; title: string; color: PieceColor; autoSparring?: boolean } | null;
+  onClearExternal?: () => void;
+}
+
+export function AnalysisBoardView({
+  settings,
+  externalPosition,
+  onClearExternal,
+}: AnalysisBoardViewProps) {
+  const [boardMode, setBoardMode] = useState<'analysis' | 'sparring'>('analysis');
+  const [orientation, setOrientation] = useState<PieceColor>('b');
+  const [playerColor, setPlayerColor] = useState<PieceColor>('b');
+  const [label, setLabel] = useState('Tablero Libre · Stockfish 19 NNUE');
+  const [historyFens, setHistoryFens] = useState<string[]>([new Chess().fen()]);
+  const [historySans, setHistorySans] = useState<string[]>([]);
+  const [lastMove, setLastMove] = useState<[string, string] | undefined>(undefined);
+  const [analysis, setAnalysis] = useState<PositionAnalysis | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [fenInput, setFenInput] = useState('');
+  const [fenError, setFenError] = useState<string | null>(null);
+
+  const currentFen = historyFens[historyFens.length - 1];
+
+  // Accept incoming position (e.g., "Play from end of theory" button)
+  useEffect(() => {
+    if (!externalPosition) return;
+    stockfish.newGame();
+    setHistoryFens([externalPosition.fen]);
+    setHistorySans([]);
+    setLastMove(undefined);
+    setOrientation(externalPosition.color);
+    setPlayerColor(externalPosition.color);
+    setLabel(externalPosition.title);
+    setBoardMode(externalPosition.autoSparring ? 'sparring' : 'analysis');
+    onClearExternal?.();
+  }, [externalPosition, onClearExternal]);
+
+  const runAnalysis = useCallback(
+    async (fen: string) => {
+      setBusy(true);
+      try {
+        const res = await stockfish.analyzePosition(fen, {
+          depth: settings.analysisDepth,
+          multiPv: 3,
+          onProgress: (p) => setAnalysis(p),
+        });
+        if (res.fen === fen && res.lines.length > 0) {
+          setAnalysis(res);
+        }
+      } catch {
+        // Ignore transient stop
+      } finally {
+        setBusy(false);
+      }
+    },
+    [settings.analysisDepth],
+  );
+
+  useEffect(() => {
+    if (boardMode === 'analysis') {
+      void runAnalysis(currentFen);
+    } else {
+      stockfish.stopCurrent();
+    }
+    return () => {
+      stockfish.stopCurrent();
+    };
+  }, [boardMode, currentFen, runAnalysis]);
+
+  // If in sparring mode and it's Stockfish's turn, make Stockfish play!
+  useEffect(() => {
+    if (boardMode !== 'sparring') return;
+    const chess = new Chess(currentFen);
+    if (chess.isGameOver() || chess.turn() === playerColor) return;
+
+    let cancelled = false;
+    setBusy(true);
+    void stockfish.chooseBotMove(currentFen, settings.sparringElo).then((uci) => {
+      if (cancelled || !uci || uci.length < 4) {
+        setBusy(false);
+        return;
+      }
+      const nextChess = new Chess(currentFen);
+      try {
+        const mv = nextChess.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci.length === 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+        });
+        if (mv) {
+          soundEngine.playMoveEvent({
+            san: mv.san,
+            captured: Boolean(mv.captured),
+            isCheck: nextChess.inCheck(),
+          });
+          setHistoryFens((prev) => [...prev, nextChess.fen()]);
+          setHistorySans((prev) => [...prev, toSpanishSan(mv.san)]);
+          setLastMove([mv.from, mv.to]);
+        }
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [boardMode, currentFen, playerColor, settings.sparringElo]);
+
+  const handleMove = (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
+    const chess = new Chess(currentFen);
+    if (boardMode === 'sparring' && chess.turn() !== playerColor) return;
+    try {
+      const mv = chess.move({ from, to, promotion });
+      if (!mv) return;
+      soundEngine.playMoveEvent({
+        san: mv.san,
+        captured: Boolean(mv.captured),
+        isCheck: chess.inCheck(),
+      });
+      setHistoryFens((prev) => [...prev, chess.fen()]);
+      setHistorySans((prev) => [...prev, toSpanishSan(mv.san)]);
+      setLastMove([mv.from, mv.to]);
+    } catch {
+      // Strictly reject illegal moves
+    }
+  };
+
+  const handleUndo = () => {
+    if (historyFens.length <= 1) return;
+    const drop = boardMode === 'sparring' && historyFens.length >= 3 ? 2 : 1;
+    setHistoryFens((prev) => prev.slice(0, -drop));
+    setHistorySans((prev) => prev.slice(0, -drop));
+    setLastMove(undefined);
+  };
+
+  const handleLoadPreset = (lineId: string) => {
+    const line = CARO_KANN_LINES.find((l) => l.id === lineId);
+    if (!line) return;
+    const pos = getPositionAtPly(line.plies, line.plies.length);
+    stockfish.newGame();
+    setHistoryFens([pos.fen]);
+    setHistorySans([]);
+    setLastMove(pos.lastMove);
+    setOrientation(line.color);
+    setPlayerColor(line.color);
+    setLabel(`${line.shortName} · Posición final teórica`);
+  };
+
+  const handleLoadFen = () => {
+    setFenError(null);
+    const trimmed = fenInput.trim();
+    if (!trimmed) return;
+    try {
+      const c = new Chess(trimmed);
+      setHistoryFens([c.fen()]);
+      setHistorySans([]);
+      setLastMove(undefined);
+      setLabel('Posición FEN personalizada');
+      setFenInput('');
+    } catch {
+      setFenError('FEN no válido. Revisa la cadena e inténtalo de nuevo.');
+    }
+  };
+
+  const chessNow = new Chess(currentFen);
+  const gameStatusText = chessNow.isCheckmate()
+    ? `¡Jaque mate! Ganan las ${chessNow.turn() === 'w' ? 'Negras' : 'Blancas'}.`
+    : chessNow.isDraw()
+      ? 'Tablas.'
+      : boardMode === 'sparring'
+        ? busy
+          ? `Stockfish 19 (${settings.sparringElo} Elo) pensando...`
+          : `Tu turno con ${playerColor === 'w' ? 'Blancas' : 'Negras'} (Sparring ${settings.sparringElo} Elo)`
+        : `Stockfish 19 NNUE · Profundidad ${analysis?.depth ?? 0}/${settings.analysisDepth}`;
+
+  const arrows: CoachArrow[] =
+    boardMode === 'analysis' && analysis?.bestMove && analysis.bestMove.length >= 4
+      ? [{ from: analysis.bestMove.slice(0, 2), to: analysis.bestMove.slice(2, 4), brush: 'blue' }]
+      : [];
+
+  return (
+    <div className="w-full max-w-[940px] mx-auto px-3 pt-3 pb-10 space-y-4">
+      {/* Mode Switcher */}
+      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--inset)] max-w-[460px] mx-auto">
+        <button
+          type="button"
+          onClick={() => setBoardMode('analysis')}
+          className={`py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition ${
+            boardMode === 'analysis'
+              ? 'bg-[var(--surface)] text-[#2563EB] shadow-xs'
+              : 'text-[var(--ink-70)]'
+          }`}
+        >
+          <Cpu className="w-4 h-4" />
+          Análisis Stockfish 19
+        </button>
+        <button
+          type="button"
+          onClick={() => setBoardMode('sparring')}
+          className={`py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition ${
+            boardMode === 'sparring'
+              ? 'bg-[var(--surface)] text-[#FF6600] shadow-xs'
+              : 'text-[var(--ink-70)]'
+          }`}
+        >
+          <Swords className="w-4 h-4" />
+          Sparring ({settings.sparringElo} Elo)
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Board + EvalBar */}
+        <div className="lg:col-span-6 space-y-2.5">
+          <div className="text-center text-xs font-black text-[var(--ink-70)] truncate">{label}</div>
+
+          <div className="flex items-stretch gap-2">
+            {boardMode === 'analysis' && (
+              <EvalBar
+                scoreCp={analysis?.scoreCp ?? 0}
+                mate={analysis?.mate ?? null}
+                orientation={orientation}
+              />
+            )}
+            <div className="flex-1 min-w-0">
+              <ChessBoard
+                fen={currentFen}
+                orientation={orientation}
+                interactive={!chessNow.isGameOver() && (boardMode === 'analysis' || !busy)}
+                lastMove={lastMove}
+                arrows={arrows}
+                onMove={handleMove}
+              />
+            </div>
+          </div>
+
+          <div className="px-4 py-2 rounded-xl bg-[var(--banner)] text-xs font-bold text-center">
+            {gameStatusText}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={historyFens.length <= 1}
+              className="py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-bold inline-flex items-center justify-center gap-1 disabled:opacity-40"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              Atrás
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
+              className="py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-bold inline-flex items-center justify-center gap-1"
+            >
+              <FlipVertical2 className="w-3.5 h-3.5" />
+              Girar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stockfish.newGame();
+                setHistoryFens([new Chess().fen()]);
+                setHistorySans([]);
+                setLastMove(undefined);
+                setLabel('Posición inicial');
+              }}
+              className="py-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-bold inline-flex items-center justify-center gap-1"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        {/* Right Panel: MultiPV 3 + Quick Load Caro-Kann End-of-Theory Positions */}
+        <div className="lg:col-span-6 space-y-3">
+          {boardMode === 'analysis' && (
+            <div className="lotus-card rounded-2xl p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-wider text-[#2563EB]">
+                  Top 3 líneas · Stockfish 19 NNUE
+                </span>
+                <span className="text-[11px] font-bold text-[var(--ink-50)] num-t">
+                  {busy ? 'Calculando...' : `d${analysis?.depth ?? settings.analysisDepth}`}
+                </span>
+              </div>
+
+              {analysis?.lines && analysis.lines.length > 0 ? (
+                analysis.lines.map((line) => {
+                  const sans = uciPvToSpanishSan(currentFen, line.pv, 8);
+                  const evalStr = formatEval(line.scoreCp, line.mate);
+                  const isWhite = line.mate !== null ? line.mate > 0 : line.scoreCp >= 0;
+                  return (
+                    <div
+                      key={line.multipv}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--inset)] text-xs"
+                    >
+                      <span
+                        className={`px-2 py-0.5 rounded font-black num-t shrink-0 ${
+                          isWhite
+                            ? 'bg-[#f5f2ec] text-[#111820] border border-[var(--border)]'
+                            : 'bg-[#1e242b] text-[#f6f4f1]'
+                        }`}
+                      >
+                        {evalStr}
+                      </span>
+                      <span className="font-semibold truncate">{sans.join(' ')}</span>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="text-xs text-[var(--ink-50)] py-2">
+                  Iniciando motor Stockfish 19 WASM...
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Quick-load any of the 7 Caro-Kann end-of-theory positions */}
+          <div className="lotus-card rounded-2xl p-4 space-y-2.5">
+            <div className="text-xs font-black uppercase tracking-wider text-[#FF6600]">
+              Cargar final de teoría Caro-Kann (para analizar o jugar)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {CARO_KANN_LINES.map((line) => (
+                <button
+                  key={line.id}
+                  type="button"
+                  onClick={() => handleLoadPreset(line.id)}
+                  className="text-left px-3 py-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] transition text-xs font-bold truncate"
+                >
+                  <span className="text-[#C6283B] mr-1">{line.eco}</span>
+                  {line.shortName}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Custom FEN loader */}
+          <div className="lotus-card rounded-2xl p-4 space-y-2">
+            <div className="text-xs font-black uppercase tracking-wider text-[var(--ink-50)]">
+              Cargar posición FEN determinista
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={fenInput}
+                onChange={(e) => setFenInput(e.target.value)}
+                placeholder="Pega un FEN válido..."
+                className="flex-1 px-3 py-2 rounded-xl bg-[var(--inset)] border border-[var(--border)] text-xs focus:outline-none focus:border-[#FF6600]"
+              />
+              <button
+                type="button"
+                onClick={handleLoadFen}
+                className="px-3.5 py-2 rounded-xl lotus-btn-orange text-xs font-black shrink-0"
+              >
+                Cargar
+              </button>
+            </div>
+            {fenError && <p className="text-xs font-semibold text-[#E53935]">{fenError}</p>}
+            {historySans.length > 0 && (
+              <div className="text-[11px] text-[var(--ink-50)] pt-1">
+                Jugadas: <span className="font-semibold text-[var(--ink-70)]">{historySans.join(' ')}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

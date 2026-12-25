@@ -1,0 +1,45 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig(({ mode }) => {
+  const base = mode === 'production' ? '/ChessOpennings/' : '/';
+
+  return {
+    base,
+    plugins: [
+      react(),
+      tailwindcss(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['icon.svg', 'engine/stockfish-19-lite-single.js', 'engine/stockfish-19-lite-single.wasm'],
+        manifest: {
+          name: 'ChessOpennings — Maestro de Aperturas',
+          short_name: 'ChessOpennings',
+          description:
+            'Entrenamiento determinista de aperturas y finales al estilo Lotus Chess con teoría profunda, narración jugada a jugada y Stockfish 19 NNUE.',
+          theme_color: '#F6F4F1',
+          background_color: '#F6F4F1',
+          display: 'standalone',
+          orientation: 'portrait',
+          start_url: base,
+          scope: base,
+          lang: 'es',
+          icons: [
+            {
+              src: 'icon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any maskable',
+            },
+          ],
+        },
+        workbox: {
+          maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,svg,png,wasm}'],
+        },
+      }),
+    ],
+  };
+});
