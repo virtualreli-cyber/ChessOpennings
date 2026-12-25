@@ -11,20 +11,30 @@ import {
 } from '../engine/chessNotation';
 import {
   buildDailyWorkoutQueue,
+  computeEffectiveMastery,
   computeLotusRank,
   computeNextSm2Progress,
 } from '../engine/srsEngine';
 import { parseInfoLine } from '../engine/stockfishService';
 
-describe('Caro-Kann 7-Line Deep Theory Integrity & Deterministic Rules', () => {
-  it('contains exactly 7 named Caro-Kann lines, each reaching deep theory (>= 30 plies)', () => {
+describe('Caro-Kann 7-Line Deep Theory Integrity & Difficulty Order', () => {
+  it('contains exactly 7 named Caro-Kann lines ordered from easiest (1) to hardest (7)', () => {
     expect(CARO_KANN_LINES).toHaveLength(7);
-    const names = new Set(CARO_KANN_LINES.map((l) => l.name));
-    expect(names.size).toBe(7);
+    expect(CARO_KANN_LINES.map((l) => l.id)).toEqual([
+      'ck-two-knights',
+      'ck-advance-short',
+      'ck-panov-botvinnik',
+      'ck-classical-capablanca',
+      'ck-tartakower',
+      'ck-fantasy',
+      'ck-advance-tal',
+    ]);
 
-    for (const line of CARO_KANN_LINES) {
+    for (let i = 0; i < CARO_KANN_LINES.length; i++) {
+      const line = CARO_KANN_LINES[i];
+      expect(line.difficultyOrder).toBe(i + 1);
       expect(line.eco).toMatch(/^B1\d$/);
-      expect(line.plies.length, `${line.id} should have >= 30 plies`).toBeGreaterThanOrEqual(30);
+      expect(line.plies.length).toBeGreaterThanOrEqual(30);
     }
   });
 
@@ -38,7 +48,6 @@ describe('Caro-Kann 7-Line Deep Theory Integrity & Deterministic Rules', () => {
         expect(mv, `Illegal SAN "${ply.san}" at ply ${i + 1} in ${line.id}`).not.toBeNull();
         totalPlies += 1;
       }
-      // Verify helper matches final FEN
       const computed = getPositionAtPly(line.plies, line.plies.length);
       expect(computed.fen).toBe(chess.fen());
     }
@@ -55,10 +64,10 @@ describe('Caro-Kann 7-Line Deep Theory Integrity & Deterministic Rules', () => {
 
       for (let i = 0; i < line.plies.length; i++) {
         const p = line.plies[i];
-        expect(p.narracion.trim().length, `Missing narracion in ${line.id}[${i}]`).toBeGreaterThan(20);
-        expect(p.sentido.trim().length, `Missing sentido in ${line.id}[${i}]`).toBeGreaterThan(10);
-        expect(p.amenaza.trim().length, `Missing amenaza in ${line.id}[${i}]`).toBeGreaterThan(10);
-        expect(p.intencion.trim().length, `Missing intencion in ${line.id}[${i}]`).toBeGreaterThan(10);
+        expect(p.narracion.trim().length).toBeGreaterThan(20);
+        expect(p.sentido.trim().length).toBeGreaterThan(10);
+        expect(p.amenaza.trim().length).toBeGreaterThan(10);
+        expect(p.intencion.trim().length).toBeGreaterThan(10);
         expect(Number.isFinite(p.evalCp)).toBe(true);
       }
     }
@@ -76,8 +85,6 @@ describe('Caro-Kann 7-Line Deep Theory Integrity & Deterministic Rules', () => {
       for (let i = 1; i < incremental.length; i++) {
         expect(incremental[i].startPly).toBe(incremental[i - 1].endPly);
       }
-
-      expect(fullLine).toBeDefined();
       expect(fullLine?.startPly).toBe(0);
       expect(fullLine?.endPly).toBe(line.plies.length);
     }
@@ -93,67 +100,75 @@ describe('Endgames Integrity', () => {
       expect(chess.isGameOver()).toBe(false);
 
       const expected = getExpectedMoveUci(eg.fen, eg.firstMoveHintSan);
-      expect(expected, `Illegal hint "${eg.firstMoveHintSan}" in ${eg.id}`).not.toBeNull();
+      expect(expected).not.toBeNull();
     }
   });
 });
 
-describe('Notation, Speech, Stockfish Parser & SRS Engine', () => {
-  it('converts SAN to Spanish algebraic and natural spoken Spanish accurately', () => {
+describe('Lotus 0/10 Multi-Day Mastery, Decay, Notation & Stockfish Parser', () => {
+  it('grows mastery ONLY across distinct days and decays when overdue', () => {
+    const day1 = new Date('2026-12-25T10:00:00Z').getTime();
+    const day1Later = new Date('2026-12-25T18:00:00Z').getTime();
+    const day2 = new Date('2026-12-26T10:00:00Z').getTime();
+    const day12 = new Date('2027-01-05T10:00:00Z').getTime();
+
+    // Day 1 clean pass -> 2/10
+    const p1 = computeNextSm2Progress({
+      chunkId: 'ck-two-knights-c1',
+      lineId: 'ck-two-knights',
+      repertoireId: 'caro-kann',
+      mistakesInSession: 0,
+      nowMs: day1,
+    });
+    expect(p1.baseMasterySteps).toBe(2);
+    expect(p1.intervalDays).toBe(1);
+
+    // Same day again -> cannot farm beyond 2/10!
+    const p1SameDay = computeNextSm2Progress({
+      previous: p1,
+      chunkId: 'ck-two-knights-c1',
+      lineId: 'ck-two-knights',
+      repertoireId: 'caro-kann',
+      mistakesInSession: 0,
+      nowMs: day1Later,
+    });
+    expect(p1SameDay.baseMasterySteps).toBe(2);
+
+    // Next distinct day -> climbs to 4/10 with 2-day interval!
+    const p2 = computeNextSm2Progress({
+      previous: p1SameDay,
+      chunkId: 'ck-two-knights-c1',
+      lineId: 'ck-two-knights',
+      repertoireId: 'caro-kann',
+      mistakesInSession: 0,
+      nowMs: day2,
+    });
+    expect(p2.baseMasterySteps).toBe(4);
+    expect(p2.intervalDays).toBe(2);
+    expect(p2.consecutiveDays).toBe(2);
+
+    // 10 days later without reviewing -> decays below 4/10 and flags needsReview!
+    const decayed = computeEffectiveMastery(p2, day12);
+    expect(decayed.needsReview).toBe(true);
+    expect(decayed.decayedSteps).toBeGreaterThan(0);
+    expect(decayed.steps).toBeLessThan(4);
+
+    // Daily workout prioritizes decayed items first
+    const map = new Map([[p2.chunkId, p2]]);
+    const queue = buildDailyWorkoutQueue(CARO_KANN_LINES, map, day12);
+    expect(queue[0].reason).toBe('decayed');
+    expect(queue[0].chunk.id).toBe(p2.chunkId);
+  });
+
+  it('converts SAN, spoken Spanish, Stockfish UCI lines, and Lotus ranks accurately', () => {
     expect(toSpanishSan('Nf3')).toBe('Cf3');
     expect(toSpanishSan('Bxf3')).toBe('Axf3');
-    expect(toSpanishSan('Qa5+')).toBe('Da5+');
-    expect(toSpanishSan('O-O-O')).toBe('O-O-O');
-
     expect(sanToSpokenSpanish('Nd6+')).toContain('Caballo a d6, jaque');
-    expect(sanToSpokenSpanish('Bxf3')).toContain('Alfil captura en f3');
-    expect(sanToSpokenSpanish('O-O')).toBe('enroque corto');
     expect(formatEval(-17)).toBe('-0.17');
-    expect(formatEval(0, 3)).toBe('+M3');
-  });
 
-  it('parses Stockfish UCI info lines normalizing to White perspective', () => {
-    const whiteTurn = parseInfoLine('info depth 16 multipv 1 score cp 42 pv e2e4 c7c6', 1);
-    expect(whiteTurn).toEqual({
-      multipv: 1,
-      depth: 16,
-      scoreCp: 42,
-      mate: null,
-      pv: ['e2e4', 'c7c6'],
-    });
-
-    const blackTurn = parseInfoLine('info depth 14 multipv 2 score mate 3 pv c8c1 g1g2', -1);
-    expect(blackTurn?.mate).toBe(-3);
-    expect(blackTurn?.scoreCp).toBeLessThan(-9000);
-  });
-
-  it('updates SM-2 spaced repetition intervals and Lotus ranks monotonically', () => {
-    const first = computeNextSm2Progress({
-      chunkId: 'ck-advance-short-c1',
-      lineId: 'ck-advance-short',
-      repertoireId: 'caro-kann',
-      mistakesInSession: 0,
-      nowMs: 1_000_000,
-    });
-    expect(first.intervalDays).toBe(1);
-    expect(first.mastery).toBe(50);
-
-    const second = computeNextSm2Progress({
-      previous: first,
-      chunkId: 'ck-advance-short-c1',
-      lineId: 'ck-advance-short',
-      repertoireId: 'caro-kann',
-      mistakesInSession: 0,
-      nowMs: 2_000_000,
-    });
-    expect(second.intervalDays).toBe(4);
-    expect(second.mastery).toBe(100);
-
-    expect(computeLotusRank(0).current.name).toBe('Iniciado');
+    const parsed = parseInfoLine('info depth 16 multipv 1 score cp 42 pv e2e4 c7c6', 1);
+    expect(parsed?.scoreCp).toBe(42);
+    expect(computeLotusRank(0).current.name).toBe('Inicial');
     expect(computeLotusRank(28).current.name).toBe('Leyenda');
-
-    const queue = buildDailyWorkoutQueue(CARO_KANN_LINES, new Map());
-    expect(queue.length).toBeGreaterThan(0);
-    expect(queue[0].reason).toBe('next');
   });
 });

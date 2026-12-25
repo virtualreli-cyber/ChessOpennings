@@ -6,19 +6,31 @@ import {
   CalendarClock,
   CheckCircle2,
   Flame,
+  Shield,
   Sparkles,
   Trophy,
 } from 'lucide-react';
 import { CARO_KANN_LINES, findChunkById } from '../data/openings/caroKann';
-import { buildDailyWorkoutQueue, computeLotusRank } from '../engine/srsEngine';
+import {
+  buildDailyWorkoutQueue,
+  computeEffectiveMastery,
+  computeLotusRank,
+} from '../engine/srsEngine';
 import { formatMoveNumber, toSpanishSan } from '../engine/chessNotation';
-import type { AppSettings, ChunkProgress, MistakeRecord, OpeningLine, TheoryChunk } from '../types/chess';
+import type {
+  AppSettings,
+  ChunkProgress,
+  MistakeRecord,
+  OpeningLine,
+  TheoryChunk,
+} from '../types/chess';
 
 interface DailyWorkoutViewProps {
   settings: AppSettings;
   progressMap: Map<string, ChunkProgress>;
   mistakes: MistakeRecord[];
   onStartDrill: (line: OpeningLine, chunk: TheoryChunk, mode?: 'briefing' | 'study' | 'drill') => void;
+  onLaunchMasterySession: (kind: 'mastery' | 'rank_test') => void;
   onGoToOpenings: () => void;
   onGoToEndgames: () => void;
 }
@@ -28,31 +40,40 @@ export function DailyWorkoutView({
   progressMap,
   mistakes,
   onStartDrill,
+  onLaunchMasterySession,
   onGoToOpenings,
   onGoToEndgames,
 }: DailyWorkoutViewProps) {
+  const nowMs = Date.now();
+
   const queue = useMemo(
-    () => buildDailyWorkoutQueue(CARO_KANN_LINES, progressMap),
-    [progressMap],
+    () => buildDailyWorkoutQueue(CARO_KANN_LINES, progressMap, nowMs),
+    [progressMap, nowMs],
   );
 
   const stats = useMemo(() => {
     const totalChunks = CARO_KANN_LINES.reduce((s, l) => s + l.chunks.length, 0);
-    let mastered = 0;
-    let avgMastery = 0;
+    let started = 0;
+    let totalSteps = 0;
+    let decayedCount = 0;
+
     for (const p of progressMap.values()) {
-      if (p.mastery >= 60) mastered += 1;
-      avgMastery += p.mastery;
+      const eff = computeEffectiveMastery(p, nowMs);
+      if (eff.steps >= 2) started += 1;
+      totalSteps += eff.steps;
+      if (eff.decayedSteps > 0) decayedCount += 1;
     }
+
     return {
       totalChunks,
-      mastered,
-      overallPct: Math.round(avgMastery / Math.max(1, totalChunks)),
+      started,
+      decayedCount,
+      avgOutOf10: (totalSteps / Math.max(1, totalChunks)).toFixed(1),
       totalPlies: CARO_KANN_LINES.reduce((s, l) => s + l.plies.length, 0),
     };
-  }, [progressMap]);
+  }, [progressMap, nowMs]);
 
-  const rank = useMemo(() => computeLotusRank(stats.mastered), [stats.mastered]);
+  const rank = useMemo(() => computeLotusRank(stats.started), [stats.started]);
 
   return (
     <div className="w-full max-w-[680px] mx-auto px-3 pt-3 pb-10 space-y-4">
@@ -62,13 +83,13 @@ export function DailyWorkoutView({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-black">
               <Sparkles className="w-3.5 h-3.5" />
-              Entreno Diario · Método Lotus SRS
+              Entreno Diario · Método Lotus 0/10
             </div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">
               Domina la Defensa Caro-Kann
             </h1>
             <p className="text-xs sm:text-sm text-white/90">
-              7 líneas teóricas completas ({stats.totalPlies} semijugadas narradas y verificadas con Stockfish 19 NNUE).
+              7 líneas de menor a mayor dificultad ({stats.totalPlies} semijugadas narradas · Stockfish 19 NNUE).
             </p>
           </div>
 
@@ -90,12 +111,12 @@ export function DailyWorkoutView({
           <div className="rounded-2xl bg-black/15 px-3 py-2">
             <div className="text-[10px] font-bold uppercase text-white/75">Bloques</div>
             <div className="text-xs sm:text-sm font-black num-t">
-              {stats.mastered}/{stats.totalChunks}
+              {stats.started}/{stats.totalChunks}
             </div>
           </div>
           <div className="rounded-2xl bg-black/15 px-3 py-2">
             <div className="text-[10px] font-bold uppercase text-white/75">Dominio</div>
-            <div className="text-xs sm:text-sm font-black num-t">{stats.overallPct}%</div>
+            <div className="text-xs sm:text-sm font-black num-t">{stats.avgOutOf10}/10</div>
           </div>
         </div>
 
@@ -114,20 +135,52 @@ export function DailyWorkoutView({
         )}
       </div>
 
-      {/* Unresolved Mistakes (Lotus Weak Spot Loop) */}
+      {/* Quick Lotus Mastery / Random Rank Test Card */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={() => onLaunchMasterySession('mastery')}
+          className="lotus-card rounded-2xl p-3.5 text-left space-y-1 hover:border-[#FF6600] transition"
+        >
+          <div className="flex items-center justify-between">
+            <Sparkles className="w-5 h-5 text-[#FF6600]" />
+            {stats.decayedCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-[#FF6600] text-white text-[10px] font-black">
+                {stats.decayedCount} bajando
+              </span>
+            )}
+          </div>
+          <div className="text-sm font-black">Mejora tu dominio</div>
+          <div className="text-[11px] text-[var(--ink-50)]">
+            Test aleatorio de tus líneas para subir X/10
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onLaunchMasterySession('rank_test')}
+          className="lotus-card rounded-2xl p-3.5 text-left space-y-1 hover:border-[#42C946] transition"
+        >
+          <Shield className="w-5 h-5 text-[#2F8D1B]" />
+          <div className="text-sm font-black">Test de Rango</div>
+          <div className="text-[11px] text-[var(--ink-50)]">
+            Posiciones mezcladas con 4 contadores Lotus
+          </div>
+        </button>
+      </div>
+
+      {/* Unresolved Mistakes */}
       {mistakes.length > 0 && (
         <div className="lotus-card rounded-2xl p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-xl bg-[#E53935]/12 text-[#E53935] flex items-center justify-center">
-                <AlertTriangle className="w-4 h-4" />
-              </span>
-              <div>
-                <h2 className="text-sm font-black">Puntos débiles detectados ({mistakes.length})</h2>
-                <p className="text-[11px] text-[var(--ink-50)]">
-                  Repite estas posiciones exactas hasta fijarlas en memoria muscular
-                </p>
-              </div>
+          <div className="flex items-center gap-2">
+            <span className="w-7 h-7 rounded-xl bg-[#E53935]/12 text-[#E53935] flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-black">Errores anteriores ({mistakes.length})</h2>
+              <p className="text-[11px] text-[var(--ink-50)]">
+                Posiciones falladas listas para repetir hasta fijarlas
+              </p>
             </div>
           </div>
 
@@ -174,59 +227,55 @@ export function DailyWorkoutView({
         </div>
 
         <div className="space-y-2">
-          {queue.map((item) => {
-            const prog = progressMap.get(item.chunk.id);
-            return (
-              <div
-                key={item.chunk.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[var(--inset)]"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                        item.reason === 'due'
-                          ? 'bg-[#C6283B] text-white'
+          {queue.map((item) => (
+            <div
+              key={item.chunk.id}
+              className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[var(--inset)]"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                      item.reason === 'decayed'
+                        ? 'bg-[#E53935] text-white'
+                        : item.reason === 'due'
+                          ? 'bg-[#FF6600] text-white'
                           : item.reason === 'reinforce'
-                            ? 'bg-[#FF6600] text-white'
+                            ? 'bg-[#2F8D1B] text-white'
                             : 'bg-[#2563EB]/15 text-[#2563EB]'
-                      }`}
-                    >
-                      {item.reason === 'due'
-                        ? 'Repaso SRS hoy'
-                        : item.reason === 'reinforce'
-                          ? 'Reforzar'
-                          : 'Nuevo bloque'}
-                    </span>
-                    <span className="text-[10px] font-bold text-[var(--ink-50)]">{item.line.eco}</span>
-                  </div>
-                  <div className="text-sm font-black mt-1 truncate">{item.line.shortName}</div>
-                  <div className="text-[11px] text-[var(--ink-50)] truncate">
-                    {item.chunk.title} · {item.chunk.subtitle}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {prog && (
-                    <span className="text-[11px] font-black text-[#2F8D1B] num-t mr-1">
-                      {prog.mastery}%
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onStartDrill(item.line, item.chunk, 'drill')}
-                    className="px-3 py-2 rounded-xl lotus-btn-orange text-xs font-black"
+                    }`}
                   >
-                    Entrenar
-                  </button>
+                    {item.reason === 'decayed'
+                      ? 'Dominio bajando'
+                      : item.reason === 'due'
+                        ? 'Repaso hoy'
+                        : item.reason === 'reinforce'
+                          ? 'Subir dominio'
+                          : `Nivel ${item.line.difficultyOrder}`}
+                  </span>
+                  <span className="text-[10px] font-bold text-[var(--ink-50)] num-t">
+                    {item.effectiveSteps}/10 · {item.line.eco}
+                  </span>
+                </div>
+                <div className="text-sm font-black mt-1 truncate">{item.line.shortName}</div>
+                <div className="text-[11px] text-[var(--ink-50)] truncate">
+                  {item.chunk.title}
                 </div>
               </div>
-            );
-          })}
+
+              <button
+                type="button"
+                onClick={() => onStartDrill(item.line, item.chunk, 'drill')}
+                className="px-3 py-2 rounded-xl lotus-btn-orange text-xs font-black shrink-0"
+              >
+                Entrenar
+              </button>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Shortcuts to Openings & Endgames */}
+      {/* Shortcuts */}
       <div className="grid grid-cols-2 gap-2.5">
         <button
           type="button"
@@ -234,9 +283,9 @@ export function DailyWorkoutView({
           className="lotus-card rounded-2xl p-4 text-left space-y-1.5 hover:border-[#FF6600] transition"
         >
           <BookOpen className="w-5 h-5 text-[#C6283B]" />
-          <div className="text-sm font-black">Mapa Caro-Kann</div>
+          <div className="text-sm font-black">Curso y Variantes</div>
           <div className="text-[11px] text-[var(--ink-50)]">
-            7 variantes con briefing de planes y narración completa
+            Mapa 0/10 y mini-tableros de las 7 líneas
           </div>
         </button>
 
@@ -248,15 +297,14 @@ export function DailyWorkoutView({
           <Trophy className="w-5 h-5 text-[#2F8D1B]" />
           <div className="text-sm font-black">Entrenador de Finales</div>
           <div className="text-[11px] text-[var(--ink-50)]">
-            3 finales técnicos contra Stockfish 19 calibrado
+            3 finales técnicos contra Stockfish 19
           </div>
         </button>
       </div>
 
-      {/* Rigor guarantee footer */}
       <div className="flex items-center justify-center gap-2 text-[11px] text-[var(--ink-50)] pt-1">
         <CheckCircle2 className="w-3.5 h-3.5 text-[#2F8D1B]" />
-        <span>Reglas 100% deterministas (chess.js) · Motor local Stockfish 19 NNUE</span>
+        <span>Reglas deterministas (chess.js) · Motor Stockfish 19 NNUE</span>
       </div>
     </div>
   );

@@ -5,3 +5,7 @@ dist/
 .env
 .env.*
 coverage/
+*.mp4
+*.mov
+*.webm
+*.m4v

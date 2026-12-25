@@ -10,6 +10,7 @@ import {
   Cpu,
   Dumbbell,
   Play,
+  RefreshCw,
   RotateCcw,
   Search,
   ShieldAlert,
@@ -21,6 +22,8 @@ import {
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
+import { ExplanationsModal } from './ExplanationsModal';
+import { buildRandomQuizItems, RandomQuizModal } from './RandomQuizModal';
 import {
   formatEval,
   formatMoveNumber,
@@ -28,7 +31,8 @@ import {
   getPositionAtPly,
   toSpanishSan,
 } from '../engine/chessNotation';
-import { computeNextSm2Progress } from '../engine/srsEngine';
+import { computeEffectiveMastery, computeNextSm2Progress } from '../engine/srsEngine';
+import { stockfish } from '../engine/stockfishService';
 import { speechNarrator } from '../engine/speechNarrator';
 import { soundEngine } from '../engine/soundEngine';
 import {
@@ -47,7 +51,17 @@ import type {
 } from '../types/chess';
 
 type TrainerMode = 'briefing' | 'study' | 'drill';
-type DrillPhase = 'guided' | 'recall';
+type DrillPhase = 'guided' | 'recall' | 'error_review';
+
+interface WrongFeedback {
+  wrongSan: string;
+  wrongFrom: string;
+  wrongTo: string;
+  wrongFenAfter: string;
+  wrongEvalCp: number | null;
+  expectedSan: string;
+  expectedEvalCp: number;
+}
 
 interface OpeningTrainerViewProps {
   line: OpeningLine;
@@ -75,30 +89,39 @@ export function OpeningTrainerView({
   const [mode, setMode] = useState<TrainerMode>(initialMode);
   const [activeChunk, setActiveChunk] = useState<TheoryChunk>(initialChunk);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
 
-  // Study mode cursor: 0..line.plies.length (number of plies applied on board)
+  // Overlays: Stockfish Inspector + Lotus "Explicaciones" Modal + Final 4-pill Random Quiz
+  const [inspectorFen, setInspectorFen] = useState<string | null>(null);
+  const [explanationsOpen, setExplanationsOpen] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
+
+  // Study mode cursor
   const [studyPlyCount, setStudyPlyCount] = useState<number>(
     Math.max(1, initialChunk.startPly > 0 ? initialChunk.startPly : 1),
   );
 
-  // Drill mode state
+  // Lotus 4-phase drill state: guided -> recall -> error_review (if any) -> random quiz
+  const initialEff = computeEffectiveMastery(existingProgress);
   const [drillPhase, setDrillPhase] = useState<DrillPhase>(() =>
-    existingProgress && existingProgress.mastery >= 65 ? 'recall' : 'guided',
+    initialEff.steps >= 2 ? 'recall' : 'guided',
   );
   const [plyIndex, setPlyIndex] = useState<number>(0);
   const [fen, setFen] = useState<string>(new Chess().fen());
   const [lastMove, setLastMove] = useState<[string, string] | undefined>(undefined);
-  const [status, setStatus] = useState<'prompt' | 'good' | 'wrong' | 'completed'>('prompt');
+  const [status, setStatus] = useState<'prompt' | 'waiting_continue' | 'wrong' | 'phase_done' | 'completed'>('prompt');
   const [bannerMessage, setBannerMessage] = useState<string>('');
-  const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0); // 0=none, 1=square ring, 2=green arrow
+  const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
   const [stepsCompleted, setStepsCompleted] = useState<number>(0);
   const [sessionMistakes, setSessionMistakes] = useState<number>(0);
+  const [failedPliesInRecall, setFailedPliesInRecall] = useState<number[]>([]);
+  const [errorReviewQueue, setErrorReviewQueue] = useState<number[]>([]);
+  const [wrongFeedback, setWrongFeedback] = useState<WrongFeedback | null>(null);
+  const [pausedPly, setPausedPly] = useState<{ ply: AnnotatedPly; idx: number } | null>(null);
+  const [savedMasterySteps, setSavedMasterySteps] = useState<number>(initialEff.steps);
   const [lastCompletedInterval, setLastCompletedInterval] = useState<number | null>(null);
-  const [narratedPlyIndex, setNarratedPlyIndex] = useState<number | null>(null);
-  const [wrongHighlightSquare, setWrongHighlightSquare] = useState<string | null>(null);
 
   const timersRef = useRef<number[]>([]);
+  const pendingContinueRef = useRef<(() => void) | null>(null);
 
   const clearTimers = () => {
     for (const id of timersRef.current) window.clearTimeout(id);
@@ -130,16 +153,13 @@ export function OpeningTrainerView({
   const initDrillForChunk = (chunk: TheoryChunk, phase: DrillPhase) => {
     clearTimers();
     speechNarrator.stop();
+    pendingContinueRef.current = null;
 
     let startIdx = chunk.startPly;
-    // Ensure the player is the one to move at startIdx: if it's opponent's turn, apply opponent's move immediately!
     let pos = getPositionAtPly(line.plies, startIdx);
-    let shownPly: number | null = startIdx > 0 ? startIdx - 1 : null;
-
     if (startIdx < chunk.endPly && !isPlayerTurnAtPly(startIdx)) {
       startIdx += 1;
       pos = getPositionAtPly(line.plies, startIdx);
-      shownPly = startIdx - 1;
     }
 
     setActiveChunk(chunk);
@@ -148,30 +168,47 @@ export function OpeningTrainerView({
     setFen(pos.fen);
     setLastMove(pos.lastMove);
     setStatus('prompt');
+    setWrongFeedback(null);
+    setPausedPly(null);
     setHintLevel(phase === 'guided' ? 2 : 0);
     setStepsCompleted(0);
-    setSessionMistakes(0);
-    setLastCompletedInterval(null);
-    setNarratedPlyIndex(shownPly);
-    setWrongHighlightSquare(null);
+    if (phase === 'guided') {
+      setSessionMistakes(0);
+      setFailedPliesInRecall([]);
+    }
     setBannerMessage(
       phase === 'guided'
-        ? 'Modo guiado: juega la jugada indicada por la flecha verde'
-        : 'Recuerdo activo: reproduce tu repertorio sin flechas',
+        ? 'Juega la jugada indicada por la flecha verde'
+        : 'Juega la jugada que aprendiste',
     );
+  };
 
-    if (settings.voiceAutoPlay && settings.voiceNarrationEnabled && shownPly !== null) {
-      const plyObj = line.plies[shownPly];
-      if (plyObj) speechNarrator.speakPly(plyObj, shownPly, false);
+  const loadErrorReviewPosition = (queue: number[]) => {
+    clearTimers();
+    speechNarrator.stop();
+    setWrongFeedback(null);
+    setPausedPly(null);
+
+    const targetPly = queue[0];
+    if (targetPly === undefined) {
+      // All errors cleared -> launch final Lotus 4-pill random quiz!
+      setQuizOpen(true);
+      return;
     }
+    const pos = getPositionAtPly(line.plies, targetPly);
+    setDrillPhase('error_review');
+    setErrorReviewQueue(queue);
+    setPlyIndex(targetPly);
+    setFen(pos.fen);
+    setLastMove(pos.lastMove);
+    setHintLevel(0);
+    setStatus('prompt');
+    setBannerMessage('Repasa esta posición donde fallaste');
   };
 
   useEffect(() => {
     if (mode === 'drill') {
-      initDrillForChunk(
-        activeChunk,
-        existingProgress && existingProgress.mastery >= 65 ? 'recall' : 'guided',
-      );
+      initDrillForChunk(activeChunk, initialEff.steps >= 2 ? 'recall' : 'guided');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -183,12 +220,13 @@ export function OpeningTrainerView({
     if (nextMode === 'study') {
       setStudyPlyCount(Math.max(1, activeChunk.startPly > 0 ? activeChunk.startPly : 1));
     } else if (nextMode === 'drill') {
-      initDrillForChunk(activeChunk, drillPhase);
+      initDrillForChunk(activeChunk, drillPhase === 'error_review' ? 'recall' : drillPhase);
     }
   };
 
   const handleSelectChunk = (chunk: TheoryChunk) => {
     setActiveChunk(chunk);
+    setQuizOpen(false);
     if (mode === 'study') {
       setStudyPlyCount(Math.max(1, chunk.startPly > 0 ? chunk.startPly : 1));
     } else {
@@ -197,132 +235,34 @@ export function OpeningTrainerView({
     }
   };
 
-  const finishChunkDrill = async (finalFen: string, finalLastMove: [string, string], finalPlyIdx: number, finalSteps: number) => {
-    soundEngine.playSuccess();
-
-    if (drillPhase === 'guided') {
-      setFen(finalFen);
-      setLastMove(finalLastMove);
-      setPlyIndex(finalPlyIdx);
-      setStepsCompleted(finalSteps);
-      setStatus('good');
-      setHintLevel(0);
-      setBannerMessage('¡Bloque guiado completado! Ahora repítelo de memoria sin flechas.');
-
-      const t = window.setTimeout(() => {
-        initDrillForChunk(activeChunk, 'recall');
-      }, 1450);
-      timersRef.current.push(t);
-      return;
-    }
-
-    // Save real SM-2 spaced repetition progress!
-    const nextProgress = computeNextSm2Progress({
-      previous: existingProgress,
-      chunkId: activeChunk.id,
-      lineId: line.id,
-      repertoireId: line.repertoireId,
-      mistakesInSession: sessionMistakes,
-    });
-    await upsertChunkProgress(nextProgress);
-    await onProgressUpdated();
-    const updatedSettings = await touchDailyStreak(true);
-    onStreakUpdated(updatedSettings);
-
-    setFen(finalFen);
-    setLastMove(finalLastMove);
-    setPlyIndex(finalPlyIdx);
-    setStepsCompleted(finalSteps);
-    setStatus('completed');
-    setHintLevel(0);
-    setLastCompletedInterval(nextProgress.intervalDays);
-
-    const reachedEndOfTheory = activeChunk.endPly >= line.plies.length;
-    setBannerMessage(
-      reachedEndOfTheory
-        ? `¡Fin de la teoría dominado! Repaso SRS en ${nextProgress.intervalDays} día${nextProgress.intervalDays > 1 ? 's' : ''}.`
-        : `¡Bloque dominado (${nextProgress.mastery}%)! Próximo repaso en ${nextProgress.intervalDays} día${nextProgress.intervalDays > 1 ? 's' : ''}.`,
-    );
-  };
-
-  const handleDrillMove = async (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
-    if (status === 'completed') return;
-    if (plyIndex >= activeChunk.endPly) return;
-
-    const expectedPly = line.plies[plyIndex];
-    if (!expectedPly) return;
-
-    const expected = getExpectedMoveUci(fen, expectedPly.san);
-    if (!expected) return;
-
-    const playedUci = `${from}${to}${promotion ?? ''}`;
-    if (playedUci !== expected.uci) {
-      soundEngine.playError();
-      const tmp = new Chess(fen);
-      let wrongSan = `${from}-${to}`;
-      try {
-        const mv = tmp.move({ from, to, promotion });
-        if (mv) wrongSan = mv.san;
-      } catch {
-        // Ignore
+  const playOpponentReplyOrFinish = (afterPlayerPly: number, playerFen: string, nextSteps: number) => {
+    // Special case: error_review only tests single isolated positions!
+    if (drillPhase === 'error_review') {
+      const nextQueue = errorReviewQueue.slice(1);
+      if (nextQueue.length === 0) {
+        soundEngine.playSuccess();
+        setStatus('phase_done');
+        setBannerMessage('¡Errores corregidos! Ahora el mini-test aleatorio final.');
+      } else {
+        const t = window.setTimeout(() => loadErrorReviewPosition(nextQueue), 480);
+        timersRef.current.push(t);
       }
-
-      setSessionMistakes((m) => m + 1);
-      setStatus('wrong');
-      setWrongHighlightSquare(to);
-      setBannerMessage(
-        `${toSpanishSan(wrongSan)} se desvía de la teoría. Inténtalo de nuevo, pide pista o abre Stockfish 19.`,
-      );
-
-      await recordMistake({
-        lineId: line.id,
-        lineName: line.shortName,
-        chunkId: activeChunk.id,
-        plyIndex,
-        fen,
-        expectedSan: expectedPly.san,
-        wrongSan,
-      });
-      await onProgressUpdated();
       return;
-    }
-
-    // Correct deterministic move!
-    const chess = new Chess(fen);
-    const applied = chess.move({ from, to, promotion });
-    soundEngine.playMoveEvent({
-      san: applied.san,
-      captured: Boolean(applied.captured),
-      isCheck: chess.inCheck(),
-    });
-
-    await resolveMistake(line.id, plyIndex);
-
-    const nextSteps = stepsCompleted + 1;
-    const afterPlayerPly = plyIndex + 1;
-    const playerFen = chess.fen();
-
-    setNarratedPlyIndex(plyIndex);
-    setWrongHighlightSquare(null);
-    if (settings.voiceAutoPlay && settings.voiceNarrationEnabled) {
-      speechNarrator.speakPly(expectedPly, plyIndex, false);
     }
 
     if (afterPlayerPly >= activeChunk.endPly) {
-      await finishChunkDrill(playerFen, [from, to], afterPlayerPly, nextSteps);
+      soundEngine.playSuccess();
+      setStatus('phase_done');
+      if (drillPhase === 'guided') {
+        setBannerMessage('¡Buen trabajo! Ahora repite la línea sin flechas.');
+      } else if (failedPliesInRecall.length > 0) {
+        setBannerMessage('¡Repasa las jugadas difíciles!');
+      } else {
+        setBannerMessage('¡Buen trabajo! Pasa al mini-test aleatorio para afianzar.');
+      }
       return;
     }
 
-    // Show user's narrated feedback immediately
-    setFen(playerFen);
-    setLastMove([from, to]);
-    setPlyIndex(afterPlayerPly);
-    setStepsCompleted(nextSteps);
-    setStatus('good');
-    setHintLevel(0);
-    setBannerMessage(`✓ ${formatMoveNumber(plyIndex)} ${toSpanishSan(expectedPly.san)} — ${expectedPly.sentido}`);
-
-    // Auto-play opponent's theoretical response after brief pause
     const oppPly = line.plies[afterPlayerPly];
     if (oppPly && !isPlayerTurnAtPly(afterPlayerPly)) {
       const t = window.setTimeout(() => {
@@ -337,33 +277,198 @@ export function OpeningTrainerView({
         });
 
         const nextAfterOpp = afterPlayerPly + 1;
-        setNarratedPlyIndex(afterPlayerPly);
-
-        if (nextAfterOpp >= activeChunk.endPly) {
-          void finishChunkDrill(oppChess.fen(), [oppMove.from, oppMove.to], nextAfterOpp, nextSteps);
-          return;
-        }
-
         setFen(oppChess.fen());
         setLastMove([oppMove.from, oppMove.to]);
         setPlyIndex(nextAfterOpp);
+
+        if (nextAfterOpp >= activeChunk.endPly) {
+          soundEngine.playSuccess();
+          setStatus('phase_done');
+          if (drillPhase === 'guided') {
+            setBannerMessage('¡Buen trabajo! Ahora repite la línea sin flechas.');
+          } else if (failedPliesInRecall.length > 0) {
+            setBannerMessage('¡Repasa las jugadas difíciles!');
+          } else {
+            setBannerMessage('¡Buen trabajo! Pasa al mini-test aleatorio para afianzar.');
+          }
+          return;
+        }
+
+        setStepsCompleted(nextSteps);
         setStatus('prompt');
         setHintLevel(drillPhase === 'guided' ? 2 : 0);
         setBannerMessage(
           drillPhase === 'guided'
-            ? `Rival juega ${formatMoveNumber(afterPlayerPly)} ${toSpanishSan(oppPly.san)}. Responde siguiendo la flecha verde.`
-            : `Rival juega ${formatMoveNumber(afterPlayerPly)} ${toSpanishSan(oppPly.san)}. ¿Cuál es tu respuesta teórica?`,
+            ? 'Juega la jugada indicada por la flecha verde'
+            : 'Juega la jugada que aprendiste',
         );
-
-        if (settings.voiceAutoPlay && settings.voiceNarrationEnabled) {
-          speechNarrator.speakPly(oppPly, afterPlayerPly, false);
-        }
-      }, 650);
+      }, 420);
       timersRef.current.push(t);
     }
   };
 
-  // Compute study board position
+  const applyCorrectMove = async (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
+    const expectedPly = line.plies[plyIndex];
+    if (!expectedPly) return;
+
+    const chess = new Chess(fen);
+    const applied = chess.move({ from, to, promotion });
+    soundEngine.playMoveEvent({
+      san: applied.san,
+      captured: Boolean(applied.captured),
+      isCheck: chess.inCheck(),
+    });
+
+    await resolveMistake(line.id, plyIndex);
+
+    const playerFen = chess.fen();
+    const afterPlayerPly = plyIndex + 1;
+    const nextSteps = drillPhase === 'error_review' ? stepsCompleted : stepsCompleted + 1;
+
+    setFen(playerFen);
+    setLastMove([from, to]);
+    setPlyIndex(afterPlayerPly);
+    setStepsCompleted(nextSteps);
+    setWrongFeedback(null);
+    setHintLevel(0);
+
+    // Optional pause-to-read mode: NEVER disappears on its own, waits for manual "Continuar"!
+    if (settings.pauseOnExplanationInDrill && drillPhase === 'guided') {
+      setPausedPly({ ply: expectedPly, idx: plyIndex });
+      setStatus('waiting_continue');
+      setBannerMessage(`✓ ${formatMoveNumber(plyIndex)} ${toSpanishSan(expectedPly.san)}`);
+      if (settings.voiceAutoPlay && settings.voiceNarrationEnabled) {
+        speechNarrator.speakPly(expectedPly, plyIndex, false);
+      }
+      pendingContinueRef.current = () => {
+        setPausedPly(null);
+        playOpponentReplyOrFinish(afterPlayerPly, playerFen, nextSteps);
+      };
+      return;
+    }
+
+    playOpponentReplyOrFinish(afterPlayerPly, playerFen, nextSteps);
+  };
+
+  const handleDrillMove = async (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
+    if (status !== 'prompt') return;
+    const expectedPly = line.plies[plyIndex];
+    if (!expectedPly) return;
+
+    const expected = getExpectedMoveUci(fen, expectedPly.san);
+    if (!expected) return;
+
+    const playedUci = `${from}${to}${promotion ?? ''}`;
+    if (playedUci !== expected.uci) {
+      soundEngine.playError();
+      const tmp = new Chess(fen);
+      let wrongSan = `${from}-${to}`;
+      let wrongFenAfter = fen;
+      try {
+        const mv = tmp.move({ from, to, promotion });
+        if (mv) {
+          wrongSan = mv.san;
+          wrongFenAfter = tmp.fen();
+        }
+      } catch {
+        // Ignore
+      }
+
+      setSessionMistakes((m) => m + 1);
+      if (drillPhase === 'recall') {
+        setFailedPliesInRecall((prev) => (prev.includes(plyIndex) ? prev : [...prev, plyIndex]));
+      }
+
+      setStatus('wrong');
+      setWrongFeedback({
+        wrongSan,
+        wrongFrom: from,
+        wrongTo: to,
+        wrongFenAfter,
+        wrongEvalCp: null,
+        expectedSan: expectedPly.san,
+        expectedEvalCp: expectedPly.evalCp,
+      });
+      setBannerMessage(
+        `${toSpanishSan(wrongSan)} es un error. ${toSpanishSan(expectedPly.san)} es mucho mejor.`,
+      );
+
+      await recordMistake({
+        lineId: line.id,
+        lineName: line.shortName,
+        chunkId: activeChunk.id,
+        plyIndex,
+        fen,
+        expectedSan: expectedPly.san,
+        wrongSan,
+      });
+      await onProgressUpdated();
+
+      // Compute exact Stockfish 19 eval of the user's wrong move (exact Lotus side-by-side eval!)
+      try {
+        const res = await stockfish.analyzePosition(wrongFenAfter, { depth: 11, multiPv: 1 });
+        setWrongFeedback((cur) => (cur ? { ...cur, wrongEvalCp: res.scoreCp } : null));
+      } catch {
+        // Ignore if user already moved on
+      }
+      return;
+    }
+
+    await applyCorrectMove(from, to, promotion);
+  };
+
+  const handleAcceptCorrectionMove = () => {
+    const expectedPly = line.plies[plyIndex];
+    if (!expectedPly) return;
+    const exp = getExpectedMoveUci(fen, expectedPly.san);
+    if (!exp) return;
+    const promo = exp.uci.length === 5 ? (exp.uci[4] as 'q' | 'r' | 'b' | 'n') : undefined;
+    void applyCorrectMove(exp.from, exp.to, promo);
+  };
+
+  const handleAdvancePhase = () => {
+    if (drillPhase === 'guided') {
+      initDrillForChunk(activeChunk, 'recall');
+      return;
+    }
+    if (drillPhase === 'recall' && failedPliesInRecall.length > 0) {
+      loadErrorReviewPosition(failedPliesInRecall);
+      return;
+    }
+    // Launch final Lotus 4-pill randomized quiz!
+    setQuizOpen(true);
+  };
+
+  const handleQuizFinished = async (quizStats: {
+    totalAttempts: number;
+    correctFirstTry: number;
+    accuracyPct: number;
+    mistakesCount: number;
+  }) => {
+    setQuizOpen(false);
+    const totalSessionMistakes = sessionMistakes + quizStats.mistakesCount;
+
+    const nextProgress = computeNextSm2Progress({
+      previous: existingProgress,
+      chunkId: activeChunk.id,
+      lineId: line.id,
+      repertoireId: line.repertoireId,
+      mistakesInSession: totalSessionMistakes,
+    });
+
+    await upsertChunkProgress(nextProgress);
+    await onProgressUpdated();
+    const updatedSettings = await touchDailyStreak(true);
+    onStreakUpdated(updatedSettings);
+
+    setSavedMasterySteps(nextProgress.baseMasterySteps ?? Math.round(nextProgress.mastery / 10));
+    setLastCompletedInterval(nextProgress.intervalDays);
+    setStatus('completed');
+    setBannerMessage(
+      `¡Bloque completado! Dominio actual: ${nextProgress.baseMasterySteps ?? 2}/10 · Repaso en ${nextProgress.intervalDays}d.`,
+    );
+  };
+
   const studyPos = useMemo(
     () => getPositionAtPly(line.plies, studyPlyCount),
     [line.plies, studyPlyCount],
@@ -371,45 +476,38 @@ export function OpeningTrainerView({
   const currentStudyPly: AnnotatedPly | null =
     studyPlyCount > 0 ? (line.plies[studyPlyCount - 1] ?? null) : null;
 
-  // Compute active narrated ply for Drill view
-  const currentDrillNarratedPly: AnnotatedPly | null =
-    narratedPlyIndex !== null ? (line.plies[narratedPlyIndex] ?? null) : null;
-
-  // Arrows & hint square for Drill mode
   const expectedNow =
-    mode === 'drill' && status !== 'completed' && plyIndex < activeChunk.endPly
+    mode === 'drill' && (status === 'prompt' || status === 'wrong') && plyIndex < line.plies.length
       ? getExpectedMoveUci(fen, line.plies[plyIndex].san)
       : null;
 
-  const drillArrows: CoachArrow[] =
-    hintLevel === 2 && expectedNow
-      ? [{ from: expectedNow.from, to: expectedNow.to, brush: 'green' }]
-      : [];
+  const drillArrows: CoachArrow[] = [];
+  if (status === 'wrong' && wrongFeedback) {
+    drillArrows.push({ from: wrongFeedback.wrongFrom, to: wrongFeedback.wrongTo, brush: 'red' });
+    if (expectedNow) drillArrows.push({ from: expectedNow.from, to: expectedNow.to, brush: 'green' });
+  } else if (hintLevel === 2 && expectedNow) {
+    drillArrows.push({ from: expectedNow.from, to: expectedNow.to, brush: 'green' });
+  }
 
-  const drillHintSquare = hintLevel === 1 && expectedNow ? expectedNow.from : null;
-  const pctProgress = Math.round((stepsCompleted / totalPlayerStepsInChunk) * 100);
+  const drillHintSquare = status === 'prompt' && hintLevel === 1 && expectedNow ? expectedNow.from : null;
+  const pctProgress =
+    drillPhase === 'error_review'
+      ? Math.round(((Math.max(1, failedPliesInRecall.length) - errorReviewQueue.length) / Math.max(1, failedPliesInRecall.length)) * 100)
+      : Math.round((stepsCompleted / totalPlayerStepsInChunk) * 100);
 
   const nextChunk = line.chunks.find((c) => c.index === activeChunk.index + 1) ?? null;
-  const finalTheoryPos = useMemo(
-    () => getPositionAtPly(line.plies, line.plies.length),
-    [line.plies],
+  const finalTheoryPos = useMemo(() => getPositionAtPly(line.plies, line.plies.length), [line.plies]);
+
+  const quizItems = useMemo(
+    () => buildRandomQuizItems([{ line, startPly: activeChunk.startPly, endPly: activeChunk.endPly }], 5),
+    [line, activeChunk],
   );
 
   const renderNarrationCard = (ply: AnnotatedPly | null, idx: number | null) => {
-    if (!ply || idx === null) {
-      return (
-        <div className="lotus-card rounded-2xl p-4 text-xs text-[var(--ink-70)]">
-          Pulsa cualquier jugada o comienza el bloque para ver y escuchar la explicación detallada de cada movimiento de Blancas y Negras.
-        </div>
-      );
-    }
+    if (!ply || idx === null) return null;
     const isWhite = idx % 2 === 0;
-    const moveLabel = `${formatMoveNumber(idx)} ${toSpanishSan(ply.san)}`;
-    const evalLabel = formatEval(ply.evalCp);
-
     return (
       <div className="lotus-card rounded-2xl p-4 space-y-3">
-        {/* Move Header + Audio Button */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span
@@ -419,13 +517,13 @@ export function OpeningTrainerView({
                   : 'bg-[#1a2229] text-[#f6f4f1]'
               }`}
             >
-              {moveLabel}
+              {formatMoveNumber(idx)} {toSpanishSan(ply.san)}
             </span>
             <span className="text-xs font-bold text-[var(--ink-70)]">
               {isWhite ? 'Blancas' : 'Negras'}
             </span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--inset)] text-[var(--ink-70)] num-t">
-              SF19: {evalLabel}
+              SF19: {formatEval(ply.evalCp)}
             </span>
           </div>
 
@@ -436,12 +534,9 @@ export function OpeningTrainerView({
                 if (isSpeaking) speechNarrator.stop();
                 else speechNarrator.speakPly(ply, idx, true);
               }}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${
-                isSpeaking
-                  ? 'bg-[#FF6600] text-white'
-                  : 'lotus-btn-peach hover:opacity-90'
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 ${
+                isSpeaking ? 'bg-[#FF6600] text-white' : 'lotus-btn-peach'
               }`}
-              title="Escuchar narración de la jugada"
             >
               {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
               {isSpeaking ? 'Parar' : 'Narrar'}
@@ -449,30 +544,26 @@ export function OpeningTrainerView({
           )}
         </div>
 
-        {/* Main Narrated Coaching Text */}
         <p className="text-sm leading-relaxed font-medium text-[var(--ink)]">{ply.narracion}</p>
 
-        {/* Structured Breakdown: Sentido / Amenaza / Intención */}
-        <div className="grid grid-cols-1 gap-2 pt-1">
-          <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2">
+        <div className="grid grid-cols-1 gap-2">
+          <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2 text-xs">
             <Compass className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
-            <div className="text-xs leading-snug">
+            <div>
               <span className="font-black text-[#2563EB]">Sentido: </span>
               <span className="text-[var(--ink-70)]">{ply.sentido}</span>
             </div>
           </div>
-
-          <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2">
+          <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2 text-xs">
             <ShieldAlert className="w-4 h-4 text-[#C6283B] shrink-0 mt-0.5" />
-            <div className="text-xs leading-snug">
+            <div>
               <span className="font-black text-[#C6283B]">Amenaza: </span>
               <span className="text-[var(--ink-70)]">{ply.amenaza}</span>
             </div>
           </div>
-
-          <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2">
+          <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2 text-xs">
             <Target className="w-4 h-4 text-[#2F8D1B] shrink-0 mt-0.5" />
-            <div className="text-xs leading-snug">
+            <div>
               <span className="font-black text-[#2F8D1B]">Intención: </span>
               <span className="text-[var(--ink-70)]">{ply.intencion}</span>
             </div>
@@ -483,15 +574,15 @@ export function OpeningTrainerView({
   };
 
   const bannerClass =
-    status === 'completed' || status === 'good'
+    status === 'completed' || status === 'phase_done'
       ? 'bg-gradient-to-r from-[#38BA3C] to-[#56CF4B] text-white'
       : status === 'wrong'
-        ? 'bg-[#E53935] text-white'
+        ? 'bg-[var(--banner)] text-[var(--ink)]'
         : 'bg-[var(--banner)] text-[var(--ink)]';
 
   return (
     <div className="w-full max-w-[960px] mx-auto px-3 pt-2 pb-8 space-y-3">
-      {/* Top Trainer Bar */}
+      {/* Top Trainer Bar with Iconic Orange Book Button ("Explicaciones") */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -500,7 +591,7 @@ export function OpeningTrainerView({
             onExit();
           }}
           className="p-2 -ml-1.5 rounded-xl text-[var(--ink-70)] hover:bg-[var(--inset)] transition"
-          aria-label="Volver a aperturas"
+          aria-label="Volver"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -510,29 +601,39 @@ export function OpeningTrainerView({
             <span className="px-1.5 py-0.5 rounded bg-[#C6283B] text-white text-[10px] font-black">
               {line.eco}
             </span>
-            <h2 className="text-sm sm:text-base font-black truncate">{line.name}</h2>
+            <h2 className="text-sm sm:text-base font-black truncate">{line.shortName}</h2>
           </div>
-          <p className="text-[11px] text-[var(--ink-50)] truncate">{line.theoryEndLabel}</p>
+          <p className="text-[11px] text-[var(--ink-50)] truncate">{activeChunk.title}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setInspectorOpen(true)}
-          className="px-2.5 py-1.5 rounded-xl bg-[#2563EB]/12 text-[#2563EB] text-xs font-bold inline-flex items-center gap-1 shrink-0 hover:bg-[#2563EB]/20 transition"
-          title="Abrir inspector Stockfish 19 NNUE"
-        >
-          <Cpu className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Stockfish 19</span>
-        </button>
+        {/* Exact Lotus Chess Top-Right Orange Book Button ("Explicaciones") + Stockfish */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setInspectorFen(mode === 'study' ? studyPos.fen : fen)}
+            className="w-9 h-9 rounded-full bg-[#2563EB]/12 text-[#2563EB] flex items-center justify-center hover:bg-[#2563EB]/20 transition"
+            title="Inspector Stockfish 19 NNUE"
+          >
+            <Cpu className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setExplanationsOpen(true)}
+            className="w-9 h-9 rounded-full lotus-btn-orange flex items-center justify-center transition active:scale-95"
+            title="Explicaciones narradas paso a paso (espera Continuar)"
+          >
+            <BookOpen className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* 3-Tab Mode Switcher: Briefing / Estudio Narrado / Entreno Lotus */}
+      {/* 3-Tab Switcher */}
       <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--inset)]">
         {(
           [
             { id: 'briefing', label: 'Planes', icon: BookOpen },
             { id: 'study', label: 'Estudio 1–15', icon: Play },
-            { id: 'drill', label: 'Práctica SRS', icon: Dumbbell },
+            { id: 'drill', label: 'Práctica Lotus', icon: Dumbbell },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -555,15 +656,13 @@ export function OpeningTrainerView({
         })}
       </div>
 
-      {/* ================================================================= */}
-      {/* MODE 1: BRIEFING ESTRATÉGICO (PLANES BLANCAS Y NEGRAS)            */}
-      {/* ================================================================= */}
+      {/* MODE 1: BRIEFING ESTRATÉGICO */}
       {mode === 'briefing' && (
         <div className="space-y-4">
           <div className="rounded-2xl bg-[#C6283B] text-white p-4 space-y-2 shadow-md">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-white/80">
-                Briefing Estratégico · {line.character}
+                Nivel {line.difficultyOrder ?? 1}/7 · {line.character}
               </span>
               {settings.voiceNarrationEnabled && speechNarrator.isSupported() && (
                 <button
@@ -590,13 +689,10 @@ export function OpeningTrainerView({
             <div className="text-xs font-black uppercase tracking-wider text-[#FF6600]">
               Estructura de peones clave
             </div>
-            <p className="text-sm text-[var(--ink-70)] leading-relaxed">
-              {line.plans.estructuraPeones}
-            </p>
+            <p className="text-sm text-[var(--ink-70)] leading-relaxed">{line.plans.estructuraPeones}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* White Strategic Plans */}
             <div className="lotus-card rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-lg bg-[#f5f2ec] border border-[var(--border-strong)] flex items-center justify-center text-sm text-[#111820]">
@@ -616,7 +712,6 @@ export function OpeningTrainerView({
               </ul>
             </div>
 
-            {/* Black Strategic Plans */}
             <div className="lotus-card rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-lg bg-[#1a2229] flex items-center justify-center text-sm text-[#f6f4f1]">
@@ -637,25 +732,21 @@ export function OpeningTrainerView({
             </div>
           </div>
 
-          {/* End-of-theory transition */}
           <div className="lotus-card rounded-2xl p-4 space-y-2">
             <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#2F8D1B]">
               <Sparkles className="w-4 h-4" />
               Transición al medio juego (última posición de teoría)
             </div>
-            <p className="text-sm text-[var(--ink-70)] leading-relaxed">
-              {line.plans.transicionMedioJuego}
-            </p>
+            <p className="text-sm text-[var(--ink-70)] leading-relaxed">{line.plans.transicionMedioJuego}</p>
           </div>
 
-          {/* Action CTA */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => handleSwitchMode('study')}
-              className="py-3.5 px-4 rounded-2xl bg-[var(--surface)] border-2 border-[#FF6600] text-[#FF6600] text-sm font-black transition active:scale-98"
+              onClick={() => setExplanationsOpen(true)}
+              className="py-3.5 px-4 rounded-2xl bg-[var(--surface)] border-2 border-[#FF6600] text-[#FF6600] text-sm font-black"
             >
-              Recorrer las {Math.ceil(line.plies.length / 2)} jugadas narradas
+              Ver Explicaciones paso a paso
             </button>
             <button
               type="button"
@@ -665,15 +756,13 @@ export function OpeningTrainerView({
               }}
               className="py-3.5 px-4 rounded-2xl lotus-btn-orange text-sm font-black"
             >
-              Empezar entrenamiento Lotus
+              Empezar práctica Lotus
             </button>
           </div>
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODE 2: ESTUDIO GUIADO JUGADA A JUGADA (BLANCAS Y NEGRAS)         */}
-      {/* ================================================================= */}
+      {/* MODE 2: ESTUDIO JUGADA A JUGADA (MANUAL, NUNCA DESAPARECE) */}
       {mode === 'study' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div className="lg:col-span-6 space-y-2.5">
@@ -685,7 +774,6 @@ export function OpeningTrainerView({
               onMove={() => {}}
             />
 
-            {/* Stepper Controls */}
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -694,7 +782,6 @@ export function OpeningTrainerView({
                   setStudyPlyCount(0);
                 }}
                 className="p-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[var(--ink-70)]"
-                title="Inicio"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -739,10 +826,9 @@ export function OpeningTrainerView({
           <div className="lg:col-span-6 space-y-3">
             {renderNarrationCard(currentStudyPly, studyPlyCount > 0 ? studyPlyCount - 1 : null)}
 
-            {/* Complete interactive PGN move strip up to final theory */}
             <div className="lotus-card rounded-2xl p-3 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--ink-50)]">
-                <span>Línea completa hasta fin de teoría ({line.plies.length} semijugadas)</span>
+                <span>Todas las jugadas ({line.plies.length} semijugadas)</span>
                 <button
                   type="button"
                   onClick={() => onLaunchSparring(finalTheoryPos.fen, `${line.shortName} · Fin de teoría`, line.color)}
@@ -780,85 +866,135 @@ export function OpeningTrainerView({
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* MODE 3: ENTRENAMIENTO LOTUS (CHUNKED GUIDED -> RECALL + SRS)      */}
-      {/* ================================================================= */}
+      {/* MODE 3: PRÁCTICA LOTUS (CLEAN FAST DRILL + MISTAKE COMPARE + ERROR REVIEW + RANDOM QUIZ) */}
       {mode === 'drill' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* Left Column: Lotus Drill Board */}
-          <div className="lg:col-span-6 space-y-0">
-            {/* Chunk selector strip */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
-              {line.chunks.map((c) => {
-                const selected = c.id === activeChunk.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => handleSelectChunk(c)}
-                    className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
-                      selected
-                        ? 'lotus-btn-orange border-transparent'
-                        : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-70)]'
-                    }`}
-                  >
-                    {c.isFullLine ? '★ Línea completa' : `Bloque ${c.index + 1}`}
-                  </button>
-                );
-              })}
-            </div>
+        <div className="max-w-[540px] mx-auto space-y-0">
+          {/* Chunk selector pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
+            {line.chunks.map((c) => {
+              const selected = c.id === activeChunk.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => handleSelectChunk(c)}
+                  className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+                    selected
+                      ? 'lotus-btn-orange border-transparent'
+                      : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-70)]'
+                  }`}
+                >
+                  {c.isFullLine ? '★ Línea completa' : `Bloque ${c.index + 1}`}
+                </button>
+              );
+            })}
+          </div>
 
-            {/* Thin orange Lotus progress bar */}
-            <div className="w-full h-1.5 rounded-t-xl bg-[var(--orange-soft)] overflow-hidden">
-              <div
-                className="h-full bg-[#FF8500] transition-all duration-300"
-                style={{ width: `${Math.max(5, pctProgress)}%` }}
-              />
-            </div>
-
-            {/* Phase + Eval strip */}
-            <div className="px-3 py-2 bg-[var(--surface)] border-x border-[var(--border)] flex items-center justify-between text-xs">
-              <span className="font-bold text-[var(--ink-70)]">
-                {drillPhase === 'guided' ? 'Paso 1 · Aprendizaje guiado' : 'Paso 2 · Recuerdo activo'}
-              </span>
-              <span className="font-black text-[#FF6600] num-t">{pctProgress}%</span>
-            </div>
-
-            {/* Warm Wood Board */}
-            <div className="bg-[var(--surface)] border-x border-[var(--border)] px-1 pb-1">
-              <ChessBoard
-                fen={fen}
-                orientation={line.color}
-                interactive={status !== 'completed'}
-                lastMove={lastMove}
-                arrows={drillArrows}
-                hintSquare={drillHintSquare}
-                highlightRingSquare={wrongHighlightSquare}
-                squareBadge={
-                  status === 'good' || status === 'completed'
-                    ? lastMove
-                      ? { square: lastMove[1], kind: 'book' }
-                      : null
-                    : status === 'wrong' && wrongHighlightSquare
-                      ? { square: wrongHighlightSquare, kind: 'wrong' }
-                      : null
-                }
-                onMove={handleDrillMove}
-              />
-            </div>
-
-            {/* Glued Full-Width Lotus Status Bar */}
+          {/* Thin Lotus Orange Progress Bar */}
+          <div className="w-full h-1.5 rounded-t-xl bg-[var(--orange-soft)] overflow-hidden">
             <div
-              className={`px-4 py-3 rounded-b-2xl text-center text-xs sm:text-sm font-bold transition-colors shadow-sm ${bannerClass}`}
-            >
-              {bannerMessage}
-            </div>
+              className="h-full bg-[#FF8500] transition-all duration-300"
+              style={{ width: `${Math.max(5, pctProgress)}%` }}
+            />
+          </div>
 
-            {/* Lotus Step Squares */}
+          {/* Top Eval Strip — Splits into Side-by-Side Comparison on Mistake (Exact Lotus 17.56.49!) */}
+          <div className="px-3 py-2 bg-[var(--surface)] border-x border-[var(--border)] flex items-center justify-between text-xs">
+            {status === 'wrong' && wrongFeedback ? (
+              <>
+                <span>
+                  Jugada del motor:{' '}
+                  <strong className="num-t text-[#2F8D1B]">
+                    {formatEval(wrongFeedback.expectedEvalCp)}
+                  </strong>
+                </span>
+                <span>
+                  Tu jugada:{' '}
+                  <strong className="num-t text-[#E53935]">
+                    {wrongFeedback.wrongEvalCp !== null ? formatEval(wrongFeedback.wrongEvalCp) : '...'}
+                  </strong>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="font-semibold text-[var(--ink-70)]">
+                  Evaluación:{' '}
+                  <strong className="num-t text-[var(--ink)]">
+                    {formatEval(line.plies[Math.min(plyIndex, line.plies.length - 1)].evalCp)}
+                  </strong>
+                </span>
+                <span className="text-[11px] font-black text-[#FF6600]">
+                  {drillPhase === 'guided'
+                    ? 'Paso 1/3 · Guiado'
+                    : drillPhase === 'recall'
+                      ? 'Paso 2/3 · Sin flechas'
+                      : 'Paso 3/3 · Errores'}
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Warm Wood Chessboard */}
+          <div className="bg-[var(--surface)] border-x border-[var(--border)] px-1 pb-1">
+            <ChessBoard
+              fen={fen}
+              orientation={line.color}
+              interactive={status === 'prompt'}
+              lastMove={lastMove}
+              arrows={drillArrows}
+              hintSquare={drillHintSquare}
+              squareBadge={
+                status === 'wrong' && wrongFeedback
+                  ? { square: wrongFeedback.wrongTo, kind: 'wrong' }
+                  : status === 'phase_done' || status === 'completed'
+                    ? lastMove
+                      ? { square: lastMove[1], kind: 'good' }
+                      : null
+                    : null
+              }
+              onMove={handleDrillMove}
+            />
+          </div>
+
+          {/* Glued Full-Width Lotus Status Bar (Clean — NEVER auto-disappearing text walls!) */}
+          <div
+            className={`px-4 py-3 rounded-b-2xl text-center text-xs sm:text-sm font-bold transition-colors shadow-sm ${bannerClass}`}
+          >
+            {drillPhase === 'error_review' && status === 'prompt' ? (
+              <span className="inline-flex items-center gap-1.5 text-[#E53935] font-black">
+                <RefreshCw className="w-4 h-4" />
+                Error anterior · Encuentra la jugada exacta
+              </span>
+            ) : status === 'wrong' && wrongFeedback ? (
+              <span>
+                <strong className="text-[#E53935]">{toSpanishSan(wrongFeedback.wrongSan)}</strong> es un error.{' '}
+                <strong className="text-[#2F8D1B]">{toSpanishSan(wrongFeedback.expectedSan)}</strong> es mucho mejor.
+              </span>
+            ) : (
+              bannerMessage
+            )}
+          </div>
+
+          {/* Optional Manual-Pause Explanation Panel (only when user enabled Pause-to-Read) */}
+          {status === 'waiting_continue' && pausedPly && (
+            <div className="pt-3 space-y-2.5">
+              {renderNarrationCard(pausedPly.ply, pausedPly.idx)}
+              <button
+                type="button"
+                onClick={() => pendingContinueRef.current?.()}
+                className="w-full py-3.5 rounded-2xl lotus-btn-orange text-sm font-black"
+              >
+                Continuar
+              </button>
+            </div>
+          )}
+
+          {/* Lotus Progress Squares (hidden during wrong comparison for clean Lotus bottom buttons) */}
+          {status !== 'wrong' && status !== 'waiting_continue' && (
             <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
               {Array.from({ length: totalPlayerStepsInChunk }).map((_, idx) => {
                 const done = idx < stepsCompleted;
-                const current = idx === stepsCompleted && status !== 'completed';
+                const current = idx === stepsCompleted && status === 'prompt';
                 return (
                   <span
                     key={idx}
@@ -875,47 +1011,64 @@ export function OpeningTrainerView({
                 );
               })}
             </div>
+          )}
 
-            {/* Bottom Lotus Controls: Hint + Phase Toggle + Next/Sparring */}
-            <div className="flex items-center gap-2 pt-1">
-              {status !== 'completed' ? (
-                <>
+          {/* Bottom Lotus Action Bar */}
+          {status !== 'waiting_continue' && (
+            <div className="pt-2">
+              {status === 'wrong' && wrongFeedback ? (
+                /* EXACT Lotus 3-button error bar (17.56.49 00:35-01:25): 🔍 | [Wrong Move] | [Orange Correct Move] */
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      const nextHint: 1 | 2 = hintLevel === 0 ? 1 : 2;
-                      setHintLevel(nextHint);
-                      if (expectedNow) {
-                        setBannerMessage(
-                          nextHint === 1
-                            ? `Pista 1: mueve la pieza situada en ${expectedNow.from}`
-                            : `Pista 2: juega ${toSpanishSan(expectedNow.san)} (flecha verde)`,
-                        );
-                      }
-                    }}
-                    className="lotus-btn-peach px-3.5 h-11 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-black shrink-0 transition active:scale-95"
-                    title="Pista progresiva"
+                    onClick={() => setExplanationsOpen(true)}
+                    className="lotus-btn-peach w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+                    title="Ver explicación de esta jugada"
                   >
-                    <Search className="w-4 h-4" />
-                    {hintLevel === 0 ? 'Pista' : 'Ver flecha'}
+                    <BookOpen className="w-5 h-5" />
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => initDrillForChunk(activeChunk, drillPhase)}
-                    className="px-3 h-11 rounded-2xl bg-[var(--surface)] border border-[var(--border)] text-xs font-bold text-[var(--ink-70)] inline-flex items-center gap-1"
-                    title="Reiniciar bloque"
+                    onClick={() => setInspectorFen(wrongFeedback.wrongFenAfter)}
+                    className="flex-1 h-12 rounded-2xl bg-[var(--inset)] border border-[var(--border-strong)] text-sm font-black text-[var(--ink)] hover:opacity-90"
+                    title="Analizar tu jugada con Stockfish 19"
                   >
-                    <RotateCcw className="w-4 h-4" />
+                    {toSpanishSan(wrongFeedback.wrongSan)} (ver)
                   </button>
 
-                  <div className="flex-1 text-[11px] text-[var(--ink-50)] leading-tight text-right">
-                    <div className="font-bold text-[var(--ink-70)] truncate">{activeChunk.title}</div>
-                    <div className="truncate">{activeChunk.subtitle}</div>
-                  </div>
-                </>
-              ) : (
-                <div className="w-full space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleAcceptCorrectionMove}
+                    className="flex-1 h-12 rounded-2xl lotus-btn-orange text-sm font-black"
+                  >
+                    {toSpanishSan(wrongFeedback.expectedSan)}
+                  </button>
+                </div>
+              ) : status === 'phase_done' ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => initDrillForChunk(activeChunk, drillPhase === 'guided' ? 'guided' : 'recall')}
+                    className="lotus-btn-peach w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+                    title="Repetir esta pasada"
+                  >
+                    <RotateCcw className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAdvancePhase}
+                    className="flex-1 h-12 rounded-2xl lotus-btn-orange text-sm font-black"
+                  >
+                    {drillPhase === 'guided'
+                      ? 'Continuar · Repetir sin flechas'
+                      : drillPhase === 'recall' && failedPliesInRecall.length > 0
+                        ? `Repasar ${failedPliesInRecall.length} error${failedPliesInRecall.length > 1 ? 'es' : ''}`
+                        : 'Mini-test aleatorio final →'}
+                  </button>
+                </div>
+              ) : status === 'completed' ? (
+                <div className="space-y-2">
                   {nextChunk ? (
                     <button
                       type="button"
@@ -940,61 +1093,89 @@ export function OpeningTrainerView({
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => initDrillForChunk(activeChunk, 'recall')}
+                      onClick={() => setQuizOpen(true)}
                       className="py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-bold"
                     >
-                      Repetir de memoria
+                      Repetir mini-test
                     </button>
                     <button
                       type="button"
                       onClick={onExit}
                       className="py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-bold"
                     >
-                      Volver al mapa ({lastCompletedInterval ?? 1}d SRS)
+                      Mapa ({savedMasterySteps}/10 · {lastCompletedInterval ?? 1}d)
                     </button>
                   </div>
                 </div>
+              ) : (
+                /* Normal Prompt Bottom Bar: Peach Hint + Explanations Shortcut */
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextHint: 1 | 2 = hintLevel === 0 ? 1 : 2;
+                      setHintLevel(nextHint);
+                      if (expectedNow) {
+                        setBannerMessage(
+                          nextHint === 1
+                            ? `Pista: mueve la pieza de ${expectedNow.from}`
+                            : `Juega ${toSpanishSan(expectedNow.san)} (flecha verde)`,
+                        );
+                      }
+                    }}
+                    className="lotus-btn-peach w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition active:scale-95"
+                    title="Mostrar pista"
+                  >
+                    <Search className="w-5 h-5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setExplanationsOpen(true)}
+                    className="flex-1 h-12 rounded-2xl bg-[var(--surface)] border border-[var(--border)] px-3 flex items-center justify-between text-xs font-bold text-[var(--ink-70)] hover:border-[#FF6600] transition"
+                  >
+                    <span className="truncate">¿Por qué esta jugada? Ver explicaciones</span>
+                    <BookOpen className="w-4 h-4 text-[#FF6600] shrink-0 ml-2" />
+                  </button>
+                </div>
               )}
             </div>
-          </div>
-
-          {/* Right Column: Live Narrated Coach Explanation for every White & Black move */}
-          <div className="lg:col-span-6 space-y-3">
-            {renderNarrationCard(currentDrillNarratedPly, narratedPlyIndex)}
-
-            {/* Quick Strategic Reminder Card */}
-            <div className="lotus-card rounded-2xl p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase tracking-wider text-[#FF6600]">
-                  Recordatorio de planes ({line.eco})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchMode('briefing')}
-                  className="text-[11px] font-bold text-[#2563EB] hover:underline"
-                >
-                  Ver briefing completo
-                </button>
-              </div>
-              <p className="text-xs text-[var(--ink-70)] leading-relaxed">
-                <strong>Tu plan con Negras:</strong> {line.plans.planesNegras[0]}
-              </p>
-              <p className="text-xs text-[var(--ink-50)] leading-relaxed">
-                <strong>Ojo con las Blancas:</strong> {line.plans.planesBlancas[0]}
-              </p>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
-      {/* Stockfish 19 Inspector Modal */}
-      {inspectorOpen && (
+      {/* Full Lotus "Explicaciones" Modal (always waits for manual "Continuar") */}
+      {explanationsOpen && (
+        <ExplanationsModal
+          line={line}
+          initialPlyIndex={mode === 'study' ? Math.max(0, studyPlyCount - 1) : Math.max(0, plyIndex - 1)}
+          settings={settings}
+          onClose={() => setExplanationsOpen(false)}
+        />
+      )}
+
+      {/* Final 4-Pill Randomized Flashcard Mini-Test */}
+      {quizOpen && (
+        <RandomQuizModal
+          title={`Mini-test · ${line.shortName}`}
+          subtitle={activeChunk.title}
+          items={quizItems}
+          settings={settings}
+          newPositionsCount={totalPlayerStepsInChunk}
+          masteryStepsAfter={Math.min(10, Math.max(2, initialEff.steps + (initialEff.cappedToday ? 0 : 2)))}
+          onFinish={handleQuizFinished}
+          onCancel={() => setQuizOpen(false)}
+        />
+      )}
+
+      {/* Live Stockfish 19 Inspector Modal */}
+      {inspectorFen && (
         <StockfishInspectorModal
-          initialFen={mode === 'study' ? studyPos.fen : fen}
+          initialFen={inspectorFen}
           orientation={line.color}
           depth={settings.analysisDepth}
           title={`Stockfish 19 · ${line.shortName}`}
-          onClose={() => setInspectorOpen(false)}
+          onClose={() => setInspectorFen(null)}
         />
       )}
     </div>

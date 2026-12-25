@@ -18,11 +18,20 @@ import { EndgamesView } from './components/EndgamesView';
 import { AnalysisBoardView } from './components/AnalysisBoardView';
 import { SettingsView } from './components/SettingsView';
 import {
+  buildRandomQuizItems,
+  RandomQuizModal,
+  type QuizPositionItem,
+} from './components/RandomQuizModal';
+import { CARO_KANN_LINES, findChunkById } from './data/openings/caroKann';
+import {
   listUnresolvedMistakes,
   loadAllChunkProgress,
   loadSettings,
   saveSettings,
+  touchDailyStreak,
+  upsertChunkProgress,
 } from './db/database';
+import { computeEffectiveMastery, computeNextSm2Progress } from './engine/srsEngine';
 import { soundEngine } from './engine/soundEngine';
 import { speechNarrator } from './engine/speechNarrator';
 import {
@@ -43,14 +52,21 @@ export function App() {
   const [progressMap, setProgressMap] = useState<Map<string, ChunkProgress>>(new Map());
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
 
-  // Active opening trainer session overlay
   const [trainerSession, setTrainerSession] = useState<{
     line: OpeningLine;
     chunk: TheoryChunk;
     mode: 'briefing' | 'study' | 'drill';
   } | null>(null);
 
-  // External hand-off to Stockfish Analysis / Sparring tab
+  // Global Lotus Mastery Review / Rank Test session
+  const [globalQuiz, setGlobalQuiz] = useState<{
+    kind: 'mastery' | 'rank_test';
+    title: string;
+    subtitle: string;
+    items: QuizPositionItem[];
+    involvedChunkIds: string[];
+  } | null>(null);
+
   const [externalAnalysisPos, setExternalAnalysisPos] = useState<{
     fen: string;
     title: string;
@@ -63,6 +79,8 @@ export function App() {
     soundEngine.enabled = s.soundEnabled;
     speechNarrator.enabled = s.voiceNarrationEnabled;
     speechNarrator.rate = s.voiceRate;
+    speechNarrator.pitch = s.voicePitch ?? 1.0;
+    speechNarrator.preferredVoiceURI = s.voiceURI ?? null;
   };
 
   const refreshData = useCallback(async () => {
@@ -96,6 +114,7 @@ export function App() {
 
   const handleOpenTrainer = useCallback(
     (line: OpeningLine, chunk: TheoryChunk, mode: 'briefing' | 'study' | 'drill' = 'drill') => {
+      window.scrollTo({ top: 0, behavior: 'instant' });
       setTrainerSession({ line, chunk, mode });
     },
     [],
@@ -107,6 +126,79 @@ export function App() {
     setExternalAnalysisPos({ fen, title, color, autoSparring: true });
     setActiveTab('analysis');
   }, []);
+
+  const handleLaunchMasterySession = useCallback(
+    (kind: 'mastery' | 'rank_test') => {
+      const now = Date.now();
+      const sources: Array<{ line: OpeningLine; startPly: number; endPly: number }> = [];
+      const involvedChunkIds: string[] = [];
+
+      // Prioritize practiced / decayed chunks; if none practiced yet, pull from first 2 Caro-Kann lines!
+      const practiced = Array.from(progressMap.values()).sort((a, b) => {
+        const ea = computeEffectiveMastery(a, now);
+        const eb = computeEffectiveMastery(b, now);
+        return ea.steps - eb.steps;
+      });
+
+      if (practiced.length > 0) {
+        for (const p of practiced.slice(0, 6)) {
+          const found = findChunkById(p.chunkId);
+          if (found) {
+            sources.push({
+              line: found.line,
+              startPly: found.chunk.startPly,
+              endPly: found.chunk.endPly,
+            });
+            involvedChunkIds.push(found.chunk.id);
+          }
+        }
+      } else {
+        for (const line of CARO_KANN_LINES.slice(0, 2)) {
+          const c = line.chunks[0];
+          sources.push({ line, startPly: c.startPly, endPly: c.endPly });
+          involvedChunkIds.push(c.id);
+        }
+      }
+
+      const maxCount = kind === 'rank_test' ? 12 : 8;
+      const items = buildRandomQuizItems(sources, maxCount);
+
+      setGlobalQuiz({
+        kind,
+        title: kind === 'rank_test' ? 'Test de Rango · Caro-Kann' : 'Mejora tu dominio',
+        subtitle:
+          kind === 'rank_test'
+            ? 'Posiciones aleatorias de tus variantes'
+            : 'Repaso espaciado para subir tu dominio X/10',
+        items,
+        involvedChunkIds,
+      });
+    },
+    [progressMap],
+  );
+
+  const handleGlobalQuizFinish = async (stats: { mistakesCount: number }) => {
+    if (!globalQuiz) return;
+    const perChunkMistakes = Math.round(
+      stats.mistakesCount / Math.max(1, globalQuiz.involvedChunkIds.length),
+    );
+    for (const chunkId of globalQuiz.involvedChunkIds) {
+      const found = findChunkById(chunkId);
+      if (!found) continue;
+      const nextProg = computeNextSm2Progress({
+        previous: progressMap.get(chunkId),
+        chunkId,
+        lineId: found.line.id,
+        repertoireId: found.line.repertoireId,
+        mistakesInSession: perChunkMistakes,
+      });
+      await upsertChunkProgress(nextProg);
+    }
+    await refreshData();
+    const updated = await touchDailyStreak(true);
+    setSettings(updated);
+    setGlobalQuiz(null);
+  };
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--page)] text-[var(--ink)] transition-colors duration-200">
@@ -200,6 +292,7 @@ export function App() {
                 progressMap={progressMap}
                 mistakes={mistakes}
                 onStartDrill={handleOpenTrainer}
+                onLaunchMasterySession={handleLaunchMasterySession}
                 onGoToOpenings={() => setActiveTab('openings')}
                 onGoToEndgames={() => setActiveTab('endgames')}
               />
@@ -210,6 +303,7 @@ export function App() {
                 settings={settings}
                 progressMap={progressMap}
                 onOpenTrainer={handleOpenTrainer}
+                onLaunchMasterySession={handleLaunchMasterySession}
               />
             )}
 
@@ -237,6 +331,19 @@ export function App() {
           </>
         )}
       </main>
+
+      {/* Global Lotus Mastery Review / Rank Test Modal */}
+      {globalQuiz && (
+        <RandomQuizModal
+          title={globalQuiz.title}
+          subtitle={globalQuiz.subtitle}
+          items={globalQuiz.items}
+          isRankTest={globalQuiz.kind === 'rank_test'}
+          settings={settings}
+          onFinish={handleGlobalQuizFinish}
+          onCancel={() => setGlobalQuiz(null)}
+        />
+      )}
 
       {/* Lotus 5-Tab Bottom Navigation Bar */}
       <nav className="fixed bottom-0 inset-x-0 z-40 bg-[var(--surface)]/95 backdrop-blur-md border-t border-[var(--border)] pb-safe">

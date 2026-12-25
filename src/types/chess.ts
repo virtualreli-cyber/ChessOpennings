@@ -32,12 +32,8 @@ export interface PositionAnalysis {
   lines: MultiPvLine[];
 }
 
-/**
- * Rich pedagogical explanation for a single ply (White OR Black).
- * Every move in every opening line MUST provide all four coaching fields.
- */
 export interface AnnotatedPly {
-  /** Standard Algebraic Notation validated strictly by chess.js (English piece letters e.g. Nf3, Bf5) */
+  /** Standard Algebraic Notation validated strictly by chess.js */
   san: string;
   /** Stockfish 19 verified evaluation after this move (centipawns from White's perspective) */
   evalCp: number;
@@ -49,7 +45,7 @@ export interface AnnotatedPly {
   amenaza: string;
   /** What medium-term plan or follow-up idea it prepares */
   intencion: string;
-  /** Optional key highlight squares (e.g. target weakness or outpost) */
+  /** Optional key highlight squares */
   keySquares?: string[];
 }
 
@@ -63,11 +59,11 @@ export interface StrategicPlans {
 
 export interface TheoryChunk {
   id: string;
-  index: number; // 0, 1, 2 (and optional full-line challenge)
+  index: number;
   title: string;
   subtitle: string;
-  startPly: number; // 0-based inclusive ply index where training focuses
-  endPly: number; // exclusive ply index (up to line.plies.length)
+  startPly: number;
+  endPly: number;
   isFullLine?: boolean;
 }
 
@@ -79,6 +75,10 @@ export interface OpeningLine {
   eco: string;
   character: string;
   difficulty: 'Base' | 'Intermedio' | 'Avanzado' | 'Élite';
+  /** 1 (easiest) to 7 (most complex) */
+  difficultyOrder?: number;
+  /** Characteristic ply count for the Variantes mini-board thumbnail */
+  previewPly?: number;
   color: PieceColor;
   tagline: string;
   theoryEndLabel: string;
@@ -117,21 +117,31 @@ export interface EndgameLesson {
   botElo: number;
 }
 
+/**
+ * Lotus-style mastery record (0/10 to 10/10 growing across distinct days + time decay).
+ */
 export interface ChunkProgress {
-  chunkId: string; // Primary key
+  chunkId: string;
   lineId: string;
   repertoireId: string;
   repetitions: number;
   easeFactor: number;
   intervalDays: number;
-  mastery: number; // 0..100
+  /** Stored mastery steps (0..10) achieved across distinct review days */
+  baseMasterySteps?: number;
+  /** Distinct days on which this chunk was mastered */
+  consecutiveDays?: number;
+  /** YYYY-MM-DD of last day mastery stepped up (prevents same-day farming to 10/10) */
+  lastMasteryDay?: string | null;
+  /** 0..100 derived percentage for quick summaries */
+  mastery: number;
   mistakesTotal: number;
   lastPracticedAt: number;
   nextReviewAt: number;
 }
 
 export interface MistakeRecord {
-  id: string; // `${lineId}:${plyIndex}`
+  id: string;
   lineId: string;
   lineName: string;
   chunkId: string;
@@ -150,11 +160,14 @@ export interface AppSettings {
   soundEnabled: boolean;
   voiceNarrationEnabled: boolean;
   voiceAutoPlay: boolean;
-  voiceRate: number; // 0.85 .. 1.25
-  analysisDepth: number; // 14 .. 20
-  sparringElo: number; // 1000 .. 2400
+  voiceRate: number;
+  voicePitch: number;
+  voiceURI: string | null;
+  pauseOnExplanationInDrill: boolean;
+  analysisDepth: number;
+  sparringElo: number;
   dailyStreak: number;
-  lastPracticeDay: string | null; // YYYY-MM-DD
+  lastPracticeDay: string | null;
   totalDrillsCompleted: number;
 }
 
@@ -165,6 +178,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceNarrationEnabled: true,
   voiceAutoPlay: false,
   voiceRate: 1.0,
+  voicePitch: 1.0,
+  voiceURI: null,
+  pauseOnExplanationInDrill: false,
   analysisDepth: 16,
   sparringElo: 1600,
   dailyStreak: 0,
