@@ -229,9 +229,9 @@ export function EndgamesView({ settings }: EndgamesViewProps) {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div className="lg:col-span-6 space-y-2.5">
-            <div className="flex items-stretch gap-2">
+            <div className="flex items-stretch justify-center gap-1.5">
               <EvalBar scoreCp={evalCp} mate={evalMate} orientation={selected.playerColor} />
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 max-w-[min(calc(100%-34px),46dvh)]">
                 <ChessBoard
                   fen={currentFen}
                   orientation={selected.playerColor}
@@ -239,6 +239,7 @@ export function EndgamesView({ settings }: EndgamesViewProps) {
                   lastMove={lastMove}
                   arrows={hintArrow}
                   onMove={handlePlayerMove}
+                  maxWidthClass="max-w-full"
                 />
               </div>
             </div>

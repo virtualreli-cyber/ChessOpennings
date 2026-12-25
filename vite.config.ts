@@ -13,12 +13,17 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'engine/stockfish-19-lite-single.js', 'engine/stockfish-19-lite-single.wasm'],
+        includeAssets: [
+          'icon.svg',
+          'engine/stockfish-19-lite-single.js',
+          'engine/stockfish-19-lite-single.wasm',
+          'data/puzzles-12k.json',
+        ],
         manifest: {
           name: 'ChessOpennings — Maestro de Aperturas',
           short_name: 'ChessOpennings',
           description:
-            'Entrenamiento determinista de aperturas y finales al estilo Lotus Chess con teoría profunda, narración jugada a jugada y Stockfish 19 NNUE.',
+            'Entrenamiento determinista de aperturas y finales al estilo Lotus Chess con teoría profunda, narración jugada a jugada, 12.000 puzzles de Lichess y Stockfish 19 NNUE.',
           theme_color: '#F6F4F1',
           background_color: '#F6F4F1',
           display: 'standalone',
@@ -37,7 +42,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,svg,png,wasm}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,wasm,json}'],
         },
       }),
     ],

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import { EvalBar } from './EvalBar';
-import { CARO_KANN_LINES } from '../data/openings/caroKann';
+import { ALL_REPERTOIRES, findOpeningLineById } from '../data/openings/repertoires';
 import { stockfish } from '../engine/stockfishService';
 import {
   formatEval,
@@ -32,14 +32,15 @@ export function AnalysisBoardView({
   onClearExternal,
 }: AnalysisBoardViewProps) {
   const [boardMode, setBoardMode] = useState<'analysis' | 'sparring'>('analysis');
-  const [orientation, setOrientation] = useState<PieceColor>('b');
-  const [playerColor, setPlayerColor] = useState<PieceColor>('b');
+  const [orientation, setOrientation] = useState<PieceColor>('w');
+  const [playerColor, setPlayerColor] = useState<PieceColor>('w');
   const [label, setLabel] = useState('Tablero Libre · Stockfish 19 NNUE');
   const [historyFens, setHistoryFens] = useState<string[]>([new Chess().fen()]);
   const [historySans, setHistorySans] = useState<string[]>([]);
   const [lastMove, setLastMove] = useState<[string, string] | undefined>(undefined);
   const [analysis, setAnalysis] = useState<PositionAnalysis | null>(null);
   const [busy, setBusy] = useState(false);
+  const [presetRepId, setPresetRepId] = useState(ALL_REPERTOIRES[0].id);
   const [fenInput, setFenInput] = useState('');
   const [fenError, setFenError] = useState<string | null>(null);
 
@@ -84,12 +85,20 @@ export function AnalysisBoardView({
     if (boardMode === 'analysis') {
       void runAnalysis(currentFen);
     } else {
-      stockfish.stopCurrent();
+      const c = new Chess(currentFen);
+      if (!c.isGameOver() && c.turn() === playerColor) {
+        void stockfish
+          .analyzePosition(currentFen, { depth: 10, multiPv: 1 })
+          .then((res) => {
+            if (res.fen === currentFen && res.lines.length > 0) setAnalysis(res);
+          })
+          .catch(() => {});
+      }
     }
     return () => {
       stockfish.stopCurrent();
     };
-  }, [boardMode, currentFen, runAnalysis]);
+  }, [boardMode, currentFen, playerColor, runAnalysis]);
 
   // If in sparring mode and it's Stockfish's turn, make Stockfish play!
   useEffect(() => {
@@ -159,7 +168,7 @@ export function AnalysisBoardView({
   };
 
   const handleLoadPreset = (lineId: string) => {
-    const line = CARO_KANN_LINES.find((l) => l.id === lineId);
+    const line = findOpeningLineById(lineId);
     if (!line) return;
     const pos = getPositionAtPly(line.plies, line.plies.length);
     stockfish.newGame();
@@ -238,15 +247,13 @@ export function AnalysisBoardView({
         <div className="lg:col-span-6 space-y-2.5">
           <div className="text-center text-xs font-black text-[var(--ink-70)] truncate">{label}</div>
 
-          <div className="flex items-stretch gap-2">
-            {boardMode === 'analysis' && (
-              <EvalBar
-                scoreCp={analysis?.scoreCp ?? 0}
-                mate={analysis?.mate ?? null}
-                orientation={orientation}
-              />
-            )}
-            <div className="flex-1 min-w-0">
+          <div className="flex items-stretch justify-center gap-1.5">
+            <EvalBar
+              scoreCp={analysis?.scoreCp ?? 0}
+              mate={analysis?.mate ?? null}
+              orientation={orientation}
+            />
+            <div className="flex-1 min-w-0 max-w-[min(calc(100%-34px),46dvh)]">
               <ChessBoard
                 fen={currentFen}
                 orientation={orientation}
@@ -254,7 +261,7 @@ export function AnalysisBoardView({
                 lastMove={lastMove}
                 arrows={arrows}
                 onMove={handleMove}
-                maxWidthClass="max-w-[min(100%,44dvh)]"
+                maxWidthClass="max-w-full"
               />
             </div>
           </div>
@@ -342,13 +349,26 @@ export function AnalysisBoardView({
             </div>
           )}
 
-          {/* Quick-load any of the 7 Caro-Kann end-of-theory positions */}
+          {/* Quick-load end-of-theory positions from ANY of the 6 openings (60 lines!) */}
           <div className="lotus-card rounded-2xl p-4 space-y-2.5">
-            <div className="text-xs font-black uppercase tracking-wider text-[#FF6600]">
-              Cargar final de teoría Caro-Kann (para analizar o jugar)
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-black uppercase tracking-wider text-[#FF6600]">
+                Cargar fin de teoría (60 líneas)
+              </span>
+              <select
+                value={presetRepId}
+                onChange={(e) => setPresetRepId(e.target.value)}
+                className="px-2 py-1 rounded-lg bg-[var(--inset)] text-xs font-bold"
+              >
+                {ALL_REPERTOIRES.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              {CARO_KANN_LINES.map((line) => (
+              {(ALL_REPERTOIRES.find((r) => r.id === presetRepId) ?? ALL_REPERTOIRES[0]).lines.map((line) => (
                 <button
                   key={line.id}
                   type="button"

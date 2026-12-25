@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -12,34 +12,34 @@ import {
   Star,
 } from 'lucide-react';
 import { MiniBoardPreview } from './MiniBoardPreview';
-import { CARO_KANN_REPERTOIRE } from '../data/openings/caroKann';
 import { getPositionAtPly } from '../engine/chessNotation';
 import {
   computeEffectiveMastery,
   computeLineMastery,
   computeLotusRank,
 } from '../engine/srsEngine';
-import type { AppSettings, ChunkProgress, OpeningLine, TheoryChunk } from '../types/chess';
+import type {
+  AppSettings,
+  ChunkProgress,
+  OpeningLine,
+  OpeningRepertoire,
+  TheoryChunk,
+} from '../types/chess';
 
 interface OpeningsPathViewProps {
+  repertoire: OpeningRepertoire;
   settings: AppSettings;
   progressMap: Map<string, ChunkProgress>;
-  initialSelectedLineId?: string;
-  onBackToShelf?: () => void;
   onOpenTrainer: (
     line: OpeningLine,
     chunk: TheoryChunk,
     openExplanations?: boolean,
   ) => void;
-  onLaunchMasterySession: (kind: 'mastery' | 'rank_test') => void;
+  onLaunchMasterySession: (kind: 'mastery' | 'rank_test', repertoireId: string) => void;
 }
 
 const NODE_OFFSETS = ['translate-x-4', 'translate-x-9', 'translate-x-2', '-translate-x-3'];
 
-/**
- * Circular SVG Lotus Mastery Ring around a course node (0/10 .. 10/10)
- * Green arc = current effective mastery; Orange alert arc = needs review / decaying.
- */
 function MasteryNodeRing({
   steps,
   needsReview,
@@ -51,7 +51,7 @@ function MasteryNodeRing({
   isActive: boolean;
   children: React.ReactNode;
 }) {
-  const circumference = 2 * Math.PI * 36; // r=36 -> ~226.2
+  const circumference = 2 * Math.PI * 36;
   const filled = (Math.max(0, Math.min(10, steps)) / 10) * circumference;
 
   return (
@@ -97,23 +97,23 @@ function MasteryNodeRing({
 }
 
 export function OpeningsPathView({
+  repertoire,
   settings,
   progressMap,
-  initialSelectedLineId,
   onOpenTrainer,
   onLaunchMasterySession,
 }: OpeningsPathViewProps) {
   const [subTab, setSubTab] = useState<'curso' | 'variantes' | 'planes'>('curso');
-  const [selectedLineId, setSelectedLineId] = useState<string>(
-    initialSelectedLineId ?? CARO_KANN_REPERTOIRE.lines[0].id,
-  );
+  const [selectedLineId, setSelectedLineId] = useState<string>(repertoire.lines[0].id);
   const [showMasteryInfo, setShowMasteryInfo] = useState(false);
 
+  useEffect(() => {
+    setSelectedLineId(repertoire.lines[0].id);
+  }, [repertoire.id, repertoire.lines]);
+
   const selectedLine = useMemo(
-    () =>
-      CARO_KANN_REPERTOIRE.lines.find((l) => l.id === selectedLineId) ??
-      CARO_KANN_REPERTOIRE.lines[0],
-    [selectedLineId],
+    () => repertoire.lines.find((l) => l.id === selectedLineId) ?? repertoire.lines[0],
+    [repertoire.lines, selectedLineId],
   );
 
   const nowMs = Date.now();
@@ -125,7 +125,7 @@ export function OpeningsPathView({
       let needsReview = 0;
       let nextTarget: { line: OpeningLine; chunk: TheoryChunk } | null = null;
 
-      for (const line of CARO_KANN_REPERTOIRE.lines) {
+      for (const line of repertoire.lines) {
         for (const chunk of line.chunks) {
           total += 1;
           const prog = progressMap.get(chunk.id);
@@ -143,11 +143,11 @@ export function OpeningsPathView({
         needsMasteryReviewCount: needsReview,
         firstUnlearnedTarget:
           nextTarget ?? {
-            line: CARO_KANN_REPERTOIRE.lines[0],
-            chunk: CARO_KANN_REPERTOIRE.lines[0].chunks[0],
+            line: repertoire.lines[0],
+            chunk: repertoire.lines[0].chunks[0],
           },
       };
-    }, [progressMap, nowMs]);
+    }, [repertoire.lines, progressMap, nowMs]);
 
   const rankInfo = useMemo(() => computeLotusRank(masteredChunksCount), [masteredChunksCount]);
 
@@ -159,13 +159,13 @@ export function OpeningsPathView({
   }, [selectedLine, progressMap, nowMs]);
 
   return (
-    <div className="w-full max-w-[680px] mx-auto px-3 pt-2 pb-24 space-y-4">
-      {/* Exact Lotus Top Sub-Tabs inside Opening: Curso | Variantes | Planes */}
+    <div className="w-full max-w-[680px] mx-auto px-3 pt-2 pb-32 space-y-4">
+      {/* Top Sub-Tabs inside Opening: Curso | Variantes (10) | Planes */}
       <div className="grid grid-cols-3 border-b border-[var(--border)]">
         {(
           [
             { id: 'curso', label: 'Curso' },
-            { id: 'variantes', label: 'Variantes (7)' },
+            { id: 'variantes', label: `Variantes (${repertoire.lines.length})` },
             { id: 'planes', label: 'Planes' },
           ] as const
         ).map((tab) => {
@@ -187,12 +187,9 @@ export function OpeningsPathView({
         })}
       </div>
 
-      {/* ================================================================= */}
-      {/* SUB-TAB 1: CURSO (LOTUS PATH + 0/10 MASTERY RINGS + RANK TEST)    */}
-      {/* ================================================================= */}
+      {/* SUB-TAB 1: CURSO */}
       {subTab === 'curso' && (
         <>
-          {/* Lotus Rank Slider Card */}
           <div className="lotus-card rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -230,7 +227,6 @@ export function OpeningsPathView({
             </div>
           </div>
 
-          {/* Exact Lotus Mastery Tooltip Callout (seen in video 17.56.47!) */}
           <div className="lotus-card rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-full border-[3px] border-[#42C946] border-t-[#FF6600] flex items-center justify-center text-[#2F8D1B] shrink-0">
@@ -240,9 +236,7 @@ export function OpeningsPathView({
                 <span className="font-bold text-[var(--ink)]">
                   El dominio (0/10 → 10/10) muestra cuánta confianza tienes en una línea.
                 </span>{' '}
-                <span className="text-[var(--ink-50)]">
-                  Crece repasando en días distintos y baja si pasa tiempo sin practicarla.
-                </span>
+                <span className="text-[var(--ink-50)]">Crece con el tiempo.</span>
               </div>
             </div>
             <button
@@ -257,35 +251,34 @@ export function OpeningsPathView({
 
           {showMasteryInfo && (
             <div className="rounded-2xl bg-[var(--inset)] px-4 py-3 text-xs text-[var(--ink-70)] space-y-1">
-              <p>• <strong>Día 1:</strong> completar un bloque con su test final te da <strong>2/10</strong>.</p>
-              <p>• <strong>Días seguidos/espaciados:</strong> cada nuevo día repasado sin errores suma <strong>+2/10</strong> (intervalos: 1d → 2d → 4d → 7d → 14d → 30d).</p>
-              <p>• <strong>Decaimiento:</strong> si pasas de la fecha de repaso, el anillo se marca en <strong>naranja</strong> y el dominio desciende progresivamente hasta que lo repases.</p>
+              <p>• <strong>Día 1:</strong> completar un bloque con su test final da <strong>2/10</strong>.</p>
+              <p>• <strong>Días distintos:</strong> cada nuevo día repasado sin errores suma <strong>+2/10</strong> hasta <strong>10/10</strong>.</p>
+              <p>• <strong>Decaimiento:</strong> si pasan días sin repasar, el anillo se marca en naranja y baja gradualmente.</p>
             </div>
           )}
 
-          {/* Dynamic Rank Section Banner */}
+          {/* Opening Section Banner */}
           <div className={`rounded-2xl bg-gradient-to-r ${rankInfo.current.bannerGradient} text-white px-4 py-4 shadow-md space-y-1`}>
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold tracking-wider uppercase text-white/85">
-                {rankInfo.current.name.toUpperCase()} · CARO-KANN (ORDEN PROGRESIVO)
+                {repertoire.sectionLabel}
               </span>
               <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-black">
-                7 líneas · 1→7
+                {repertoire.color === 'w' ? '♔ Blancas' : '♚ Negras'} · {repertoire.ecoRange}
               </span>
             </div>
-            <h2 className="text-lg font-black">{rankInfo.current.tagline}</h2>
+            <h2 className="text-lg font-black">{repertoire.name}</h2>
+            <p className="text-xs text-white/90">{repertoire.tagline}</p>
           </div>
 
-          {/* 7 Lines Ordered from Easiest (1) to Hardest (7) */}
+          {/* All 10 Named Variations ordered 1 -> 10 */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <h3 className="text-xs font-black uppercase tracking-wider text-[var(--ink-50)]">
-                Progresión: de más intuitiva (1) a más aguda (7)
-              </h3>
+            <div className="px-1 text-xs font-black uppercase tracking-wider text-[var(--ink-50)]">
+              Progresión: de más intuitiva (1) a más aguda ({repertoire.lines.length})
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {CARO_KANN_REPERTOIRE.lines.map((line) => {
+              {repertoire.lines.map((line) => {
                 const lm = computeLineMastery(line, progressMap, nowMs);
                 const selected = line.id === selectedLine.id;
                 return (
@@ -332,7 +325,7 @@ export function OpeningsPathView({
             </div>
           </div>
 
-          {/* Selected Line Lotus Vertical Curved Node Path */}
+          {/* Selected Line Lotus Vertical Node Path */}
           <div className="lotus-card rounded-3xl p-4 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
               <div>
@@ -369,7 +362,6 @@ export function OpeningsPathView({
             </div>
 
             <div className="relative py-4 flex flex-col items-center gap-5">
-              {/* Decorative Lotus flower */}
               <svg
                 viewBox="0 0 100 80"
                 className="pointer-events-none absolute left-4 sm:left-10 top-14 w-20 h-16 opacity-85"
@@ -450,37 +442,35 @@ export function OpeningsPathView({
                 );
               })}
 
-              {/* Exact Lotus Shield Node: Test de Rango */}
               <button
                 type="button"
-                onClick={() => onLaunchMasterySession('rank_test')}
+                onClick={() => onLaunchMasterySession('rank_test', repertoire.id)}
                 className="group flex flex-col items-center pt-2 focus:outline-none"
               >
                 <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#2FA934] to-[#46CE4B] text-white flex items-center justify-center shadow-lg ring-4 ring-[#42C946]/25 transition group-hover:scale-105">
                   <Shield className="w-8 h-8" />
                 </div>
                 <span className="mt-1.5 text-xs font-black text-[#2F8D1B]">
-                  Test de Rango (Aleatorio)
+                  Test de Rango ({repertoire.name})
                 </span>
                 <span className="text-[10px] text-[var(--ink-50)]">
-                  Mezcla posiciones de tus líneas estudiadas
+                  Mezcla posiciones de tus variantes estudiadas
                 </span>
               </button>
             </div>
           </div>
 
-          {/* EXACT Lotus Floating Bottom Action Pills above floating nav */}
           <div className="fixed bottom-19 inset-x-0 z-30 pointer-events-none px-3">
             <div className="max-w-[540px] mx-auto grid grid-cols-2 gap-2 pointer-events-auto">
               <button
                 type="button"
-                onClick={() => onLaunchMasterySession('mastery')}
+                onClick={() => onLaunchMasterySession('mastery', repertoire.id)}
                 className="py-2.5 px-3 rounded-2xl lotus-btn-orange text-xs font-black shadow-lg inline-flex items-center justify-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Mejora tu dominio
                 {needsMasteryReviewCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-[10px] num-t">
+                  <span className="px-1.5 rounded-full bg-white/25 text-[10px] num-t">
                     {needsMasteryReviewCount}
                   </span>
                 )}
@@ -501,17 +491,15 @@ export function OpeningsPathView({
         </>
       )}
 
-      {/* ================================================================= */}
-      {/* SUB-TAB 2: VARIANTES (EXACT LOTUS 2-COLUMN MINI-BOARDS GRID!)     */}
-      {/* ================================================================= */}
+      {/* SUB-TAB 2: VARIANTES (10 VISUAL MINI-BOARDS) */}
       {subTab === 'variantes' && (
         <div className="space-y-3">
           <div className="px-1 text-xs text-[var(--ink-50)]">
-            Las 7 variantes de la Defensa Caro-Kann ordenadas de menor a mayor dificultad. Pulsa cualquiera para entrenarla o estudiar sus planes.
+            Las {repertoire.lines.length} variantes de {repertoire.name} ordenadas de menor a mayor dificultad.
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            {CARO_KANN_REPERTOIRE.lines.map((line) => {
+            {repertoire.lines.map((line) => {
               const preview = getPositionAtPly(line.plies, line.previewPly ?? 10);
               const lm = computeLineMastery(line, progressMap, nowMs);
               return (
@@ -543,7 +531,7 @@ export function OpeningsPathView({
 
                   <MiniBoardPreview
                     fen={preview.fen}
-                    orientation="b"
+                    orientation={repertoire.color}
                     lastMove={preview.lastMove}
                   />
 
@@ -558,12 +546,10 @@ export function OpeningsPathView({
         </div>
       )}
 
-      {/* ================================================================= */}
-      {/* SUB-TAB 3: PLANES ESTRATÉGICOS COMPARADOS                         */}
-      {/* ================================================================= */}
+      {/* SUB-TAB 3: PLANES */}
       {subTab === 'planes' && (
         <div className="space-y-3">
-          {CARO_KANN_REPERTOIRE.lines.map((line) => (
+          {repertoire.lines.map((line) => (
             <div key={line.id} className="lotus-card rounded-2xl p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
@@ -577,7 +563,7 @@ export function OpeningsPathView({
                   onClick={() => onOpenTrainer(line, line.chunks[0], true)}
                   className="text-xs font-black text-[#FF6600] shrink-0"
                 >
-                  Abrir →
+                  Explicaciones →
                 </button>
               </div>
               <p className="text-xs text-[var(--ink-70)] leading-relaxed">

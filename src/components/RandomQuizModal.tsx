@@ -13,6 +13,7 @@ import {
 import { ChessBoard } from './ChessBoard';
 import { ExplanationsModal } from './ExplanationsModal';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
+import { findRepertoireById } from '../data/openings/repertoires';
 import {
   formatEval,
   getExpectedMoveUci,
@@ -364,6 +365,10 @@ export function RandomQuizModal({
 
   const remainingToDo = Math.max(0, queue.length - errorIds.size);
 
+  const activeOpeningName = current
+    ? findRepertoireById(current.line.repertoireId)?.name ?? openingName
+    : openingName;
+
   return (
     <div className="fixed inset-0 z-50 h-dvh bg-[var(--page)] flex flex-col overflow-hidden">
       {/* Header ALWAYS showing Opening + Exact Line + Top-right Orange Book */}
@@ -379,7 +384,7 @@ export function RandomQuizModal({
           </button>
 
           <div className="text-center min-w-0 flex-1">
-            <h2 className="text-sm font-black leading-tight truncate">{openingName}</h2>
+            <h2 className="text-sm font-black leading-tight truncate">{activeOpeningName}</h2>
             <p className="text-[11px] text-[var(--ink-50)] truncate">
               {current ? `${current.line.shortName} · ${current.line.eco}` : title}
             </p>
@@ -547,7 +552,7 @@ export function RandomQuizModal({
 
       {explanationsOpen && current && (
         <ExplanationsModal
-          openingName={openingName}
+          openingName={activeOpeningName}
           line={current.line}
           initialPlyIndex={current.plyIndex}
           settings={settings}
@@ -560,7 +565,7 @@ export function RandomQuizModal({
           initialFen={inspectorFen}
           orientation={current.line.color}
           depth={settings.analysisDepth}
-          openingName={openingName}
+          openingName={activeOpeningName}
           lineName={current.line.shortName}
           onClose={() => setInspectorFen(null)}
         />

@@ -16,6 +16,8 @@ interface ChessBoardProps {
   arrows?: CoachArrow[];
   hintSquare?: string | null;
   highlightRingSquare?: string | null;
+  highlightSquares?: Array<{ square: string; brush: 'green' | 'red' | 'blue' | 'yellow' }>;
+  boardResetKey?: number;
   squareBadge?: { square: string; kind: 'book' | 'good' | 'wrong' } | null;
   onMove: (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => void;
   maxWidthClass?: string;
@@ -70,6 +72,8 @@ export function ChessBoard({
   arrows = [],
   hintSquare = null,
   highlightRingSquare = null,
+  highlightSquares = [],
+  boardResetKey = 0,
   squareBadge = null,
   onMove,
   maxWidthClass = 'max-w-[500px]',
@@ -167,6 +171,9 @@ export function ChessBoard({
     if (highlightRingSquare) {
       shapes.push({ orig: highlightRingSquare as Key, brush: 'red' });
     }
+    for (const hs of highlightSquares) {
+      shapes.push({ orig: hs.square as Key, brush: hs.brush });
+    }
 
     const config: Config = {
       fen,
@@ -186,7 +193,17 @@ export function ChessBoard({
     };
 
     api.set(config);
-  }, [fen, orientation, interactive, lastMove, arrows, hintSquare, highlightRingSquare]);
+  }, [
+    fen,
+    orientation,
+    interactive,
+    lastMove,
+    arrows,
+    hintSquare,
+    highlightRingSquare,
+    highlightSquares,
+    boardResetKey,
+  ]);
 
   const handlePromoPick = (promo: 'q' | 'r' | 'b' | 'n') => {
     if (!pendingPromo) return;

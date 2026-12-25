@@ -1,0 +1,5779 @@
+{
+  "ck-exchange-classic": {
+    "opening": "caro-kann",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 34
+      },
+      {
+        "san": "c6",
+        "evalCp": 69
+      },
+      {
+        "san": "d4",
+        "evalCp": 46
+      },
+      {
+        "san": "d5",
+        "evalCp": 46
+      },
+      {
+        "san": "exd5",
+        "evalCp": 14
+      },
+      {
+        "san": "cxd5",
+        "evalCp": 24
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 12
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 12
+      },
+      {
+        "san": "c3",
+        "evalCp": 17
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 16
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 24
+      },
+      {
+        "san": "Bg4",
+        "evalCp": 24
+      },
+      {
+        "san": "Qb3",
+        "evalCp": 22
+      },
+      {
+        "san": "Qd7",
+        "evalCp": 29
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 32
+      },
+      {
+        "san": "e6",
+        "evalCp": 21
+      },
+      {
+        "san": "Ngf3",
+        "evalCp": 27
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 24
+      },
+      {
+        "san": "Bxd6",
+        "evalCp": 19
+      },
+      {
+        "san": "Qxd6",
+        "evalCp": 18
+      },
+      {
+        "san": "O-O",
+        "evalCp": 18
+      },
+      {
+        "san": "O-O",
+        "evalCp": 18
+      },
+      {
+        "san": "h3",
+        "evalCp": 17
+      },
+      {
+        "san": "Bh5",
+        "evalCp": 14
+      },
+      {
+        "san": "Rfe1",
+        "evalCp": 19
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 23
+      }
+    ]
+  },
+  "ck-advance-c5": {
+    "opening": "caro-kann",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 30
+      },
+      {
+        "san": "c6",
+        "evalCp": 46
+      },
+      {
+        "san": "d4",
+        "evalCp": 44
+      },
+      {
+        "san": "d5",
+        "evalCp": 44
+      },
+      {
+        "san": "e5",
+        "evalCp": 47
+      },
+      {
+        "san": "c5",
+        "evalCp": 43
+      },
+      {
+        "san": "dxc5",
+        "evalCp": 25
+      },
+      {
+        "san": "e6",
+        "evalCp": 31
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 35
+      },
+      {
+        "san": "Bxc5",
+        "evalCp": 33
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 33
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 31
+      },
+      {
+        "san": "O-O",
+        "evalCp": 34
+      },
+      {
+        "san": "Nge7",
+        "evalCp": 34
+      },
+      {
+        "san": "c3",
+        "evalCp": 39
+      },
+      {
+        "san": "Ng6",
+        "evalCp": 31
+      },
+      {
+        "san": "Re1",
+        "evalCp": 22
+      },
+      {
+        "san": "O-O",
+        "evalCp": 28
+      },
+      {
+        "san": "b4",
+        "evalCp": 26
+      },
+      {
+        "san": "Be7",
+        "evalCp": 25
+      },
+      {
+        "san": "b5",
+        "evalCp": 29
+      },
+      {
+        "san": "Na5",
+        "evalCp": 27
+      },
+      {
+        "san": "h4",
+        "evalCp": -1
+      },
+      {
+        "san": "Nxh4",
+        "evalCp": 16
+      },
+      {
+        "san": "Nxh4",
+        "evalCp": 16
+      },
+      {
+        "san": "Bxh4",
+        "evalCp": 0
+      }
+    ]
+  },
+  "ck-karpov-smyslov": {
+    "opening": "caro-kann",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 27
+      },
+      {
+        "san": "c6",
+        "evalCp": 46
+      },
+      {
+        "san": "d4",
+        "evalCp": 47
+      },
+      {
+        "san": "d5",
+        "evalCp": 47
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 25
+      },
+      {
+        "san": "dxe4",
+        "evalCp": 18
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 17
+      },
+      {
+        "san": "Nd7",
+        "evalCp": 39
+      },
+      {
+        "san": "Ng5",
+        "evalCp": 26
+      },
+      {
+        "san": "Ngf6",
+        "evalCp": 26
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 30
+      },
+      {
+        "san": "e6",
+        "evalCp": 31
+      },
+      {
+        "san": "N1f3",
+        "evalCp": 33
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 28
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 39
+      },
+      {
+        "san": "h6",
+        "evalCp": 48
+      },
+      {
+        "san": "Ne4",
+        "evalCp": 49
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 44
+      },
+      {
+        "san": "Qxe4",
+        "evalCp": 45
+      },
+      {
+        "san": "c5",
+        "evalCp": 43
+      },
+      {
+        "san": "Be3",
+        "evalCp": 35
+      },
+      {
+        "san": "Qa5+",
+        "evalCp": 17
+      },
+      {
+        "san": "c3",
+        "evalCp": 17
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 17
+      },
+      {
+        "san": "Qh4",
+        "evalCp": 24
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 38
+      }
+    ]
+  },
+  "it-giuoco-pianissimo": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 27
+      },
+      {
+        "san": "e5",
+        "evalCp": 31
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 32
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 32
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 11
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 22
+      },
+      {
+        "san": "d3",
+        "evalCp": 22
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 8
+      },
+      {
+        "san": "c3",
+        "evalCp": 13
+      },
+      {
+        "san": "d6",
+        "evalCp": 7
+      },
+      {
+        "san": "O-O",
+        "evalCp": 17
+      },
+      {
+        "san": "a6",
+        "evalCp": 12
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 8
+      },
+      {
+        "san": "Ba7",
+        "evalCp": 9
+      },
+      {
+        "san": "h3",
+        "evalCp": 6
+      },
+      {
+        "san": "O-O",
+        "evalCp": 25
+      },
+      {
+        "san": "Re1",
+        "evalCp": 23
+      },
+      {
+        "san": "Be6",
+        "evalCp": 21
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 21
+      },
+      {
+        "san": "h6",
+        "evalCp": 25
+      },
+      {
+        "san": "Nf1",
+        "evalCp": 21
+      },
+      {
+        "san": "Re8",
+        "evalCp": 21
+      },
+      {
+        "san": "Be3",
+        "evalCp": 16
+      },
+      {
+        "san": "Bxe3",
+        "evalCp": 17
+      },
+      {
+        "san": "Nxe3",
+        "evalCp": 17
+      },
+      {
+        "san": "Bxb3",
+        "evalCp": 13
+      }
+    ]
+  },
+  "it-hungarian": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 27
+      },
+      {
+        "san": "e5",
+        "evalCp": 27
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 28
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 32
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 20
+      },
+      {
+        "san": "Be7",
+        "evalCp": 50
+      },
+      {
+        "san": "d4",
+        "evalCp": 46
+      },
+      {
+        "san": "d6",
+        "evalCp": 61
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 41
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 59
+      },
+      {
+        "san": "O-O",
+        "evalCp": 30
+      },
+      {
+        "san": "O-O",
+        "evalCp": 50
+      },
+      {
+        "san": "h3",
+        "evalCp": 25
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 14
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 13
+      },
+      {
+        "san": "d5",
+        "evalCp": 14
+      },
+      {
+        "san": "Nxe5",
+        "evalCp": 14
+      },
+      {
+        "san": "Nxe5",
+        "evalCp": 17
+      },
+      {
+        "san": "dxe5",
+        "evalCp": 23
+      },
+      {
+        "san": "dxc4",
+        "evalCp": 29
+      },
+      {
+        "san": "Qh5",
+        "evalCp": 21
+      },
+      {
+        "san": "a5",
+        "evalCp": 13
+      },
+      {
+        "san": "Rd1",
+        "evalCp": 18
+      },
+      {
+        "san": "Qe8",
+        "evalCp": 18
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 16
+      },
+      {
+        "san": "Qc6",
+        "evalCp": -13
+      }
+    ]
+  },
+  "it-modern-d3-a4": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 26
+      },
+      {
+        "san": "e5",
+        "evalCp": 26
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 33
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 31
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 18
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 32
+      },
+      {
+        "san": "c3",
+        "evalCp": 9
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 15
+      },
+      {
+        "san": "d3",
+        "evalCp": 9
+      },
+      {
+        "san": "a6",
+        "evalCp": 14
+      },
+      {
+        "san": "O-O",
+        "evalCp": 19
+      },
+      {
+        "san": "d6",
+        "evalCp": 25
+      },
+      {
+        "san": "a4",
+        "evalCp": 12
+      },
+      {
+        "san": "Ba7",
+        "evalCp": 15
+      },
+      {
+        "san": "Re1",
+        "evalCp": 11
+      },
+      {
+        "san": "O-O",
+        "evalCp": 10
+      },
+      {
+        "san": "h3",
+        "evalCp": 12
+      },
+      {
+        "san": "h6",
+        "evalCp": 11
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 13
+      },
+      {
+        "san": "Be6",
+        "evalCp": 12
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 12
+      },
+      {
+        "san": "Re8",
+        "evalCp": 9
+      },
+      {
+        "san": "a5",
+        "evalCp": 11
+      },
+      {
+        "san": "Bxb3",
+        "evalCp": 12
+      },
+      {
+        "san": "Qxb3",
+        "evalCp": 7
+      },
+      {
+        "san": "Qd7",
+        "evalCp": 7
+      }
+    ]
+  },
+  "it-two-knights-d3": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 31
+      },
+      {
+        "san": "e5",
+        "evalCp": 31
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 31
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 31
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 20
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 20
+      },
+      {
+        "san": "d3",
+        "evalCp": 11
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 11
+      },
+      {
+        "san": "c3",
+        "evalCp": 12
+      },
+      {
+        "san": "d6",
+        "evalCp": 13
+      },
+      {
+        "san": "O-O",
+        "evalCp": 16
+      },
+      {
+        "san": "a5",
+        "evalCp": 12
+      },
+      {
+        "san": "Re1",
+        "evalCp": 12
+      },
+      {
+        "san": "O-O",
+        "evalCp": 13
+      },
+      {
+        "san": "h3",
+        "evalCp": 27
+      },
+      {
+        "san": "Be6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 30
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 29
+      },
+      {
+        "san": "d4",
+        "evalCp": 29
+      },
+      {
+        "san": "Bb6",
+        "evalCp": 29
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 24
+      },
+      {
+        "san": "Ng6",
+        "evalCp": 23
+      },
+      {
+        "san": "a4",
+        "evalCp": 22
+      },
+      {
+        "san": "exd4",
+        "evalCp": 15
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 28
+      },
+      {
+        "san": "c6",
+        "evalCp": 35
+      }
+    ]
+  },
+  "it-giuoco-piano-c3": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 29
+      },
+      {
+        "san": "e5",
+        "evalCp": 29
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 29
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 30
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 20
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 16
+      },
+      {
+        "san": "c3",
+        "evalCp": 16
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 20
+      },
+      {
+        "san": "d4",
+        "evalCp": 12
+      },
+      {
+        "san": "exd4",
+        "evalCp": 8
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 8
+      },
+      {
+        "san": "Bb4+",
+        "evalCp": 6
+      },
+      {
+        "san": "Bd2",
+        "evalCp": 6
+      },
+      {
+        "san": "Bxd2+",
+        "evalCp": 3
+      },
+      {
+        "san": "Nbxd2",
+        "evalCp": 1
+      },
+      {
+        "san": "d5",
+        "evalCp": 1
+      },
+      {
+        "san": "exd5",
+        "evalCp": 0
+      },
+      {
+        "san": "Nxd5",
+        "evalCp": 0
+      },
+      {
+        "san": "O-O",
+        "evalCp": 0
+      },
+      {
+        "san": "O-O",
+        "evalCp": -5
+      },
+      {
+        "san": "Qc2",
+        "evalCp": -2
+      },
+      {
+        "san": "Nb6",
+        "evalCp": -3
+      },
+      {
+        "san": "Bd3",
+        "evalCp": -10
+      },
+      {
+        "san": "h6",
+        "evalCp": -8
+      },
+      {
+        "san": "Qc5",
+        "evalCp": -3
+      },
+      {
+        "san": "Be6",
+        "evalCp": -11
+      }
+    ]
+  },
+  "it-scotch-gambit": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 29
+      },
+      {
+        "san": "e5",
+        "evalCp": 27
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 27
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 31
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 19
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 18
+      },
+      {
+        "san": "d4",
+        "evalCp": -1
+      },
+      {
+        "san": "exd4",
+        "evalCp": -2
+      },
+      {
+        "san": "O-O",
+        "evalCp": 4
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 3
+      },
+      {
+        "san": "Re1",
+        "evalCp": -7
+      },
+      {
+        "san": "d5",
+        "evalCp": -32
+      },
+      {
+        "san": "Bxd5",
+        "evalCp": -32
+      },
+      {
+        "san": "Qxd5",
+        "evalCp": -31
+      },
+      {
+        "san": "Nc3",
+        "evalCp": -18
+      },
+      {
+        "san": "Qa5",
+        "evalCp": -2
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": -2
+      },
+      {
+        "san": "Be6",
+        "evalCp": -2
+      },
+      {
+        "san": "Neg5",
+        "evalCp": -4
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": -4
+      },
+      {
+        "san": "Nxe6",
+        "evalCp": -4
+      },
+      {
+        "san": "fxe6",
+        "evalCp": -4
+      },
+      {
+        "san": "Rxe6",
+        "evalCp": -10
+      },
+      {
+        "san": "Qd5",
+        "evalCp": 12
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 11
+      },
+      {
+        "san": "h6",
+        "evalCp": 24
+      }
+    ]
+  },
+  "it-evans-gambit": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 29
+      },
+      {
+        "san": "e5",
+        "evalCp": 33
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 35
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 36
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 20
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 17
+      },
+      {
+        "san": "b4",
+        "evalCp": -23
+      },
+      {
+        "san": "Bxb4",
+        "evalCp": -21
+      },
+      {
+        "san": "c3",
+        "evalCp": -4
+      },
+      {
+        "san": "Ba5",
+        "evalCp": 0
+      },
+      {
+        "san": "d4",
+        "evalCp": -11
+      },
+      {
+        "san": "exd4",
+        "evalCp": 2
+      },
+      {
+        "san": "O-O",
+        "evalCp": 2
+      },
+      {
+        "san": "Nge7",
+        "evalCp": 4
+      },
+      {
+        "san": "cxd4",
+        "evalCp": -16
+      },
+      {
+        "san": "d5",
+        "evalCp": -3
+      },
+      {
+        "san": "exd5",
+        "evalCp": -3
+      },
+      {
+        "san": "Nxd5",
+        "evalCp": -5
+      },
+      {
+        "san": "Ba3",
+        "evalCp": -9
+      },
+      {
+        "san": "Be6",
+        "evalCp": -13
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": -13
+      },
+      {
+        "san": "Bb4",
+        "evalCp": -13
+      },
+      {
+        "san": "Bxb4",
+        "evalCp": -13
+      },
+      {
+        "san": "Ncxb4",
+        "evalCp": -5
+      },
+      {
+        "san": "Ne4",
+        "evalCp": -11
+      },
+      {
+        "san": "O-O",
+        "evalCp": -6
+      }
+    ]
+  },
+  "it-greco-attack": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 31
+      },
+      {
+        "san": "e5",
+        "evalCp": 27
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 33
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 34
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 19
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 19
+      },
+      {
+        "san": "c3",
+        "evalCp": 19
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 20
+      },
+      {
+        "san": "d4",
+        "evalCp": -1
+      },
+      {
+        "san": "exd4",
+        "evalCp": 4
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 1
+      },
+      {
+        "san": "Bb4+",
+        "evalCp": 0
+      },
+      {
+        "san": "Nc3",
+        "evalCp": -33
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": -54
+      },
+      {
+        "san": "O-O",
+        "evalCp": -49
+      },
+      {
+        "san": "Bxc3",
+        "evalCp": -52
+      },
+      {
+        "san": "d5",
+        "evalCp": -48
+      },
+      {
+        "san": "Bf6",
+        "evalCp": -49
+      },
+      {
+        "san": "Re1",
+        "evalCp": -49
+      },
+      {
+        "san": "Ne7",
+        "evalCp": -49
+      },
+      {
+        "san": "Rxe4",
+        "evalCp": -49
+      },
+      {
+        "san": "d6",
+        "evalCp": -31
+      },
+      {
+        "san": "Rf4",
+        "evalCp": -22
+      },
+      {
+        "san": "O-O",
+        "evalCp": -17
+      },
+      {
+        "san": "Rxf6",
+        "evalCp": -14
+      },
+      {
+        "san": "gxf6",
+        "evalCp": -13
+      }
+    ]
+  },
+  "it-two-knights-polerio": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 34
+      },
+      {
+        "san": "e5",
+        "evalCp": 39
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 32
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 30
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 21
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 23
+      },
+      {
+        "san": "Ng5",
+        "evalCp": 25
+      },
+      {
+        "san": "d5",
+        "evalCp": 28
+      },
+      {
+        "san": "exd5",
+        "evalCp": 28
+      },
+      {
+        "san": "Na5",
+        "evalCp": 28
+      },
+      {
+        "san": "Bb5+",
+        "evalCp": 8
+      },
+      {
+        "san": "c6",
+        "evalCp": 8
+      },
+      {
+        "san": "dxc6",
+        "evalCp": 25
+      },
+      {
+        "san": "bxc6",
+        "evalCp": 9
+      },
+      {
+        "san": "Be2",
+        "evalCp": -11
+      },
+      {
+        "san": "h6",
+        "evalCp": -7
+      },
+      {
+        "san": "Nf3",
+        "evalCp": -104
+      },
+      {
+        "san": "e4",
+        "evalCp": -55
+      },
+      {
+        "san": "Ne5",
+        "evalCp": -40
+      },
+      {
+        "san": "Bc5",
+        "evalCp": -50
+      },
+      {
+        "san": "c3",
+        "evalCp": -48
+      },
+      {
+        "san": "Bd6",
+        "evalCp": -47
+      },
+      {
+        "san": "d4",
+        "evalCp": -47
+      },
+      {
+        "san": "exd3",
+        "evalCp": -53
+      },
+      {
+        "san": "Nxd3",
+        "evalCp": -51
+      },
+      {
+        "san": "O-O",
+        "evalCp": -36
+      }
+    ]
+  },
+  "it-fried-liver": {
+    "opening": "italian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 35
+      },
+      {
+        "san": "e5",
+        "evalCp": 35
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 31
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 29
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 21
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 21
+      },
+      {
+        "san": "Ng5",
+        "evalCp": 23
+      },
+      {
+        "san": "d5",
+        "evalCp": 6
+      },
+      {
+        "san": "exd5",
+        "evalCp": 6
+      },
+      {
+        "san": "Nxd5",
+        "evalCp": 136
+      },
+      {
+        "san": "Nxf7",
+        "evalCp": 128
+      },
+      {
+        "san": "Kxf7",
+        "evalCp": 131
+      },
+      {
+        "san": "Qf3+",
+        "evalCp": 115
+      },
+      {
+        "san": "Ke6",
+        "evalCp": 126
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 112
+      },
+      {
+        "san": "Nb4",
+        "evalCp": 118
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 116
+      },
+      {
+        "san": "c6",
+        "evalCp": 103
+      },
+      {
+        "san": "a3",
+        "evalCp": 101
+      },
+      {
+        "san": "Qf6",
+        "evalCp": 101
+      },
+      {
+        "san": "Qxf6+",
+        "evalCp": 101
+      },
+      {
+        "san": "gxf6",
+        "evalCp": 76
+      },
+      {
+        "san": "axb4",
+        "evalCp": 88
+      },
+      {
+        "san": "Bxb4",
+        "evalCp": 66
+      },
+      {
+        "san": "f4",
+        "evalCp": 82
+      },
+      {
+        "san": "a5",
+        "evalCp": 78
+      }
+    ]
+  },
+  "sp-exchange": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 29
+      },
+      {
+        "san": "e5",
+        "evalCp": 33
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 33
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 33
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 36
+      },
+      {
+        "san": "a6",
+        "evalCp": 23
+      },
+      {
+        "san": "Bxc6",
+        "evalCp": 10
+      },
+      {
+        "san": "dxc6",
+        "evalCp": 13
+      },
+      {
+        "san": "O-O",
+        "evalCp": 10
+      },
+      {
+        "san": "f6",
+        "evalCp": 25
+      },
+      {
+        "san": "d4",
+        "evalCp": 24
+      },
+      {
+        "san": "exd4",
+        "evalCp": 28
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 24
+      },
+      {
+        "san": "c5",
+        "evalCp": 25
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 25
+      },
+      {
+        "san": "Qxd1",
+        "evalCp": 24
+      },
+      {
+        "san": "Rxd1",
+        "evalCp": 24
+      },
+      {
+        "san": "Bg4",
+        "evalCp": 7
+      },
+      {
+        "san": "f3",
+        "evalCp": 7
+      },
+      {
+        "san": "Be6",
+        "evalCp": 7
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 7
+      },
+      {
+        "san": "c4",
+        "evalCp": 7
+      },
+      {
+        "san": "Nd4",
+        "evalCp": 7
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 7
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 17
+      },
+      {
+        "san": "Bf7",
+        "evalCp": 10
+      }
+    ]
+  },
+  "sp-anti-berlin": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 33
+      },
+      {
+        "san": "e5",
+        "evalCp": 33
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 33
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 30
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 27
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 40
+      },
+      {
+        "san": "d3",
+        "evalCp": 22
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 25
+      },
+      {
+        "san": "c3",
+        "evalCp": 23
+      },
+      {
+        "san": "O-O",
+        "evalCp": 20
+      },
+      {
+        "san": "O-O",
+        "evalCp": 14
+      },
+      {
+        "san": "d6",
+        "evalCp": 18
+      },
+      {
+        "san": "h3",
+        "evalCp": 17
+      },
+      {
+        "san": "a6",
+        "evalCp": 29
+      },
+      {
+        "san": "Ba4",
+        "evalCp": 23
+      },
+      {
+        "san": "Ba7",
+        "evalCp": 22
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 24
+      },
+      {
+        "san": "Nh5",
+        "evalCp": 24
+      },
+      {
+        "san": "d4",
+        "evalCp": 17
+      },
+      {
+        "san": "Nf4",
+        "evalCp": -5
+      },
+      {
+        "san": "Re1",
+        "evalCp": -5
+      },
+      {
+        "san": "Nd3",
+        "evalCp": -2
+      },
+      {
+        "san": "Re3",
+        "evalCp": 6
+      },
+      {
+        "san": "Nxc1",
+        "evalCp": 12
+      },
+      {
+        "san": "Bxc6",
+        "evalCp": 9
+      },
+      {
+        "san": "bxc6",
+        "evalCp": 10
+      }
+    ]
+  },
+  "sp-steinitz-deferred": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 30
+      },
+      {
+        "san": "e5",
+        "evalCp": 31
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 32
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 30
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 28
+      },
+      {
+        "san": "a6",
+        "evalCp": 31
+      },
+      {
+        "san": "Ba4",
+        "evalCp": 29
+      },
+      {
+        "san": "d6",
+        "evalCp": 47
+      },
+      {
+        "san": "O-O",
+        "evalCp": 40
+      },
+      {
+        "san": "Bd7",
+        "evalCp": 47
+      },
+      {
+        "san": "c3",
+        "evalCp": 54
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 46
+      },
+      {
+        "san": "d4",
+        "evalCp": 48
+      },
+      {
+        "san": "Be7",
+        "evalCp": 62
+      },
+      {
+        "san": "Re1",
+        "evalCp": 69
+      },
+      {
+        "san": "O-O",
+        "evalCp": 66
+      },
+      {
+        "san": "Bc2",
+        "evalCp": 64
+      },
+      {
+        "san": "Re8",
+        "evalCp": 58
+      },
+      {
+        "san": "h3",
+        "evalCp": 62
+      },
+      {
+        "san": "Bf8",
+        "evalCp": 61
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 56
+      },
+      {
+        "san": "a5",
+        "evalCp": 57
+      },
+      {
+        "san": "b3",
+        "evalCp": 57
+      },
+      {
+        "san": "g6",
+        "evalCp": 56
+      },
+      {
+        "san": "d5",
+        "evalCp": 58
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 58
+      }
+    ]
+  },
+  "sp-anti-marshall": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 30
+      },
+      {
+        "san": "e5",
+        "evalCp": 30
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 30
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 30
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 21
+      },
+      {
+        "san": "a6",
+        "evalCp": 28
+      },
+      {
+        "san": "Ba4",
+        "evalCp": 22
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 27
+      },
+      {
+        "san": "O-O",
+        "evalCp": 35
+      },
+      {
+        "san": "Be7",
+        "evalCp": 35
+      },
+      {
+        "san": "Re1",
+        "evalCp": 41
+      },
+      {
+        "san": "b5",
+        "evalCp": 40
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 39
+      },
+      {
+        "san": "O-O",
+        "evalCp": 49
+      },
+      {
+        "san": "a4",
+        "evalCp": 11
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 11
+      },
+      {
+        "san": "d3",
+        "evalCp": 35
+      },
+      {
+        "san": "d6",
+        "evalCp": 29
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 30
+      },
+      {
+        "san": "Na5",
+        "evalCp": 29
+      },
+      {
+        "san": "Ba2",
+        "evalCp": 38
+      },
+      {
+        "san": "c5",
+        "evalCp": 36
+      },
+      {
+        "san": "Nf1",
+        "evalCp": 30
+      },
+      {
+        "san": "Rb8",
+        "evalCp": 24
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 24
+      },
+      {
+        "san": "h6",
+        "evalCp": 19
+      }
+    ]
+  },
+  "sp-berlin-endgame": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 32
+      },
+      {
+        "san": "e5",
+        "evalCp": 37
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 40
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 40
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 37
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 37
+      },
+      {
+        "san": "O-O",
+        "evalCp": 40
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 30
+      },
+      {
+        "san": "d4",
+        "evalCp": 4
+      },
+      {
+        "san": "Nd6",
+        "evalCp": 3
+      },
+      {
+        "san": "Bxc6",
+        "evalCp": 1
+      },
+      {
+        "san": "dxc6",
+        "evalCp": 13
+      },
+      {
+        "san": "dxe5",
+        "evalCp": 23
+      },
+      {
+        "san": "Nf5",
+        "evalCp": 19
+      },
+      {
+        "san": "Qxd8+",
+        "evalCp": 9
+      },
+      {
+        "san": "Kxd8",
+        "evalCp": 4
+      },
+      {
+        "san": "Rd1+",
+        "evalCp": -3
+      },
+      {
+        "san": "Ke8",
+        "evalCp": 7
+      },
+      {
+        "san": "h3",
+        "evalCp": 12
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 8
+      },
+      {
+        "san": "a4",
+        "evalCp": 7
+      },
+      {
+        "san": "a5",
+        "evalCp": 7
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 8
+      },
+      {
+        "san": "Ng6",
+        "evalCp": 9
+      },
+      {
+        "san": "Nd4",
+        "evalCp": 6
+      },
+      {
+        "san": "Be7",
+        "evalCp": 2
+      }
+    ]
+  },
+  "sp-closed-chigorin": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 30
+      },
+      {
+        "san": "e5",
+        "evalCp": 30
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 31
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 35
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 33
+      },
+      {
+        "san": "a6",
+        "evalCp": 31
+      },
+      {
+        "san": "Ba4",
+        "evalCp": 38
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 38
+      },
+      {
+        "san": "O-O",
+        "evalCp": 33
+      },
+      {
+        "san": "Be7",
+        "evalCp": 41
+      },
+      {
+        "san": "Re1",
+        "evalCp": 48
+      },
+      {
+        "san": "b5",
+        "evalCp": 48
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 42
+      },
+      {
+        "san": "d6",
+        "evalCp": 37
+      },
+      {
+        "san": "c3",
+        "evalCp": 40
+      },
+      {
+        "san": "O-O",
+        "evalCp": 44
+      },
+      {
+        "san": "h3",
+        "evalCp": 37
+      },
+      {
+        "san": "Na5",
+        "evalCp": 54
+      },
+      {
+        "san": "Bc2",
+        "evalCp": 59
+      },
+      {
+        "san": "c5",
+        "evalCp": 66
+      },
+      {
+        "san": "d4",
+        "evalCp": 46
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 71
+      },
+      {
+        "san": "d5",
+        "evalCp": 75
+      },
+      {
+        "san": "Kh8",
+        "evalCp": 78
+      },
+      {
+        "san": "b3",
+        "evalCp": 92
+      },
+      {
+        "san": "g6",
+        "evalCp": 99
+      }
+    ]
+  },
+  "sp-closed-breyer": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 28
+      },
+      {
+        "san": "e5",
+        "evalCp": 27
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 28
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 29
+      },
+      {
+        "san": "a6",
+        "evalCp": 37
+      },
+      {
+        "san": "Ba4",
+        "evalCp": 37
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 37
+      },
+      {
+        "san": "O-O",
+        "evalCp": 37
+      },
+      {
+        "san": "Be7",
+        "evalCp": 37
+      },
+      {
+        "san": "Re1",
+        "evalCp": 37
+      },
+      {
+        "san": "b5",
+        "evalCp": 37
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 37
+      },
+      {
+        "san": "d6",
+        "evalCp": 37
+      },
+      {
+        "san": "c3",
+        "evalCp": 37
+      },
+      {
+        "san": "O-O",
+        "evalCp": 36
+      },
+      {
+        "san": "h3",
+        "evalCp": 41
+      },
+      {
+        "san": "Nb8",
+        "evalCp": 46
+      },
+      {
+        "san": "d4",
+        "evalCp": 40
+      },
+      {
+        "san": "Nbd7",
+        "evalCp": 43
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 44
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 42
+      },
+      {
+        "san": "Bc2",
+        "evalCp": 40
+      },
+      {
+        "san": "Re8",
+        "evalCp": 53
+      },
+      {
+        "san": "Nf1",
+        "evalCp": 55
+      },
+      {
+        "san": "d5",
+        "evalCp": 40
+      }
+    ]
+  },
+  "sp-closed-zaitsev": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 27
+      },
+      {
+        "san": "e5",
+        "evalCp": 28
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 28
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 27
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 29
+      },
+      {
+        "san": "a6",
+        "evalCp": 32
+      },
+      {
+        "san": "Ba4",
+        "evalCp": 32
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 37
+      },
+      {
+        "san": "O-O",
+        "evalCp": 40
+      },
+      {
+        "san": "Be7",
+        "evalCp": 40
+      },
+      {
+        "san": "Re1",
+        "evalCp": 40
+      },
+      {
+        "san": "b5",
+        "evalCp": 41
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 40
+      },
+      {
+        "san": "d6",
+        "evalCp": 41
+      },
+      {
+        "san": "c3",
+        "evalCp": 38
+      },
+      {
+        "san": "O-O",
+        "evalCp": 38
+      },
+      {
+        "san": "h3",
+        "evalCp": 41
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 54
+      },
+      {
+        "san": "d4",
+        "evalCp": 54
+      },
+      {
+        "san": "Re8",
+        "evalCp": 43
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 37
+      },
+      {
+        "san": "Bf8",
+        "evalCp": 29
+      },
+      {
+        "san": "a4",
+        "evalCp": 29
+      },
+      {
+        "san": "exd4",
+        "evalCp": 31
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 35
+      },
+      {
+        "san": "h6",
+        "evalCp": 37
+      }
+    ]
+  },
+  "sp-open-defense": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 29
+      },
+      {
+        "san": "e5",
+        "evalCp": 29
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 34
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 35
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 35
+      },
+      {
+        "san": "a6",
+        "evalCp": 38
+      },
+      {
+        "san": "Ba4",
+        "evalCp": 36
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 36
+      },
+      {
+        "san": "O-O",
+        "evalCp": 36
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 43
+      },
+      {
+        "san": "d4",
+        "evalCp": 43
+      },
+      {
+        "san": "b5",
+        "evalCp": 33
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 28
+      },
+      {
+        "san": "d5",
+        "evalCp": 40
+      },
+      {
+        "san": "dxe5",
+        "evalCp": 39
+      },
+      {
+        "san": "Be6",
+        "evalCp": 39
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 27
+      },
+      {
+        "san": "Nc5",
+        "evalCp": 27
+      },
+      {
+        "san": "c3",
+        "evalCp": 27
+      },
+      {
+        "san": "Be7",
+        "evalCp": 43
+      },
+      {
+        "san": "Bc2",
+        "evalCp": 34
+      },
+      {
+        "san": "d4",
+        "evalCp": 31
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 39
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 35
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 35
+      },
+      {
+        "san": "Qxd4",
+        "evalCp": 35
+      }
+    ]
+  },
+  "sp-schliemann": {
+    "opening": "spanish",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 25
+      },
+      {
+        "san": "e5",
+        "evalCp": 29
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 29
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 29
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 29
+      },
+      {
+        "san": "f5",
+        "evalCp": 46
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 48
+      },
+      {
+        "san": "fxe4",
+        "evalCp": 54
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 66
+      },
+      {
+        "san": "d5",
+        "evalCp": 71
+      },
+      {
+        "san": "Nxe5",
+        "evalCp": 96
+      },
+      {
+        "san": "dxe4",
+        "evalCp": 95
+      },
+      {
+        "san": "Nxc6",
+        "evalCp": 93
+      },
+      {
+        "san": "Qd5",
+        "evalCp": 112
+      },
+      {
+        "san": "c4",
+        "evalCp": 85
+      },
+      {
+        "san": "Qd6",
+        "evalCp": 77
+      },
+      {
+        "san": "Nxa7+",
+        "evalCp": 113
+      },
+      {
+        "san": "Bd7",
+        "evalCp": 119
+      },
+      {
+        "san": "Bxd7+",
+        "evalCp": 118
+      },
+      {
+        "san": "Qxd7",
+        "evalCp": 102
+      },
+      {
+        "san": "Qh5+",
+        "evalCp": 122
+      },
+      {
+        "san": "Kd8",
+        "evalCp": 122
+      },
+      {
+        "san": "Nb5",
+        "evalCp": 121
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 121
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 121
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 125
+      }
+    ]
+  },
+  "lo-classic-solid": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 19
+      },
+      {
+        "san": "d5",
+        "evalCp": 25
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 15
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 15
+      },
+      {
+        "san": "e3",
+        "evalCp": 5
+      },
+      {
+        "san": "e6",
+        "evalCp": 12
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 3
+      },
+      {
+        "san": "c5",
+        "evalCp": 13
+      },
+      {
+        "san": "c3",
+        "evalCp": 10
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 5
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 12
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 20
+      },
+      {
+        "san": "Bg3",
+        "evalCp": 18
+      },
+      {
+        "san": "O-O",
+        "evalCp": 20
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 30
+      },
+      {
+        "san": "g6",
+        "evalCp": 24
+      },
+      {
+        "san": "O-O",
+        "evalCp": 17
+      },
+      {
+        "san": "Bxg3",
+        "evalCp": 19
+      },
+      {
+        "san": "hxg3",
+        "evalCp": 20
+      },
+      {
+        "san": "b6",
+        "evalCp": 38
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 13
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 15
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 10
+      },
+      {
+        "san": "Qe7",
+        "evalCp": 14
+      },
+      {
+        "san": "Rfd1",
+        "evalCp": 11
+      },
+      {
+        "san": "Rad8",
+        "evalCp": 17
+      }
+    ]
+  },
+  "lo-vs-c5-e6": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 20
+      },
+      {
+        "san": "d5",
+        "evalCp": 24
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 14
+      },
+      {
+        "san": "c5",
+        "evalCp": 17
+      },
+      {
+        "san": "e3",
+        "evalCp": 8
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 8
+      },
+      {
+        "san": "c3",
+        "evalCp": 8
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 8
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 9
+      },
+      {
+        "san": "e6",
+        "evalCp": 19
+      },
+      {
+        "san": "Ngf3",
+        "evalCp": 14
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 20
+      },
+      {
+        "san": "Bg3",
+        "evalCp": 22
+      },
+      {
+        "san": "c4",
+        "evalCp": 11
+      },
+      {
+        "san": "a4",
+        "evalCp": 12
+      },
+      {
+        "san": "O-O",
+        "evalCp": 7
+      },
+      {
+        "san": "b3",
+        "evalCp": 12
+      },
+      {
+        "san": "cxb3",
+        "evalCp": 11
+      },
+      {
+        "san": "Qxb3",
+        "evalCp": 9
+      },
+      {
+        "san": "Bxg3",
+        "evalCp": 13
+      },
+      {
+        "san": "hxg3",
+        "evalCp": 1
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 14
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 12
+      },
+      {
+        "san": "e5",
+        "evalCp": 18
+      },
+      {
+        "san": "dxe5",
+        "evalCp": 17
+      },
+      {
+        "san": "Nxe5",
+        "evalCp": 16
+      }
+    ]
+  },
+  "lo-ne5-attack": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 25
+      },
+      {
+        "san": "d5",
+        "evalCp": 25
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 8
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 9
+      },
+      {
+        "san": "e3",
+        "evalCp": 7
+      },
+      {
+        "san": "e6",
+        "evalCp": 19
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 18
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 17
+      },
+      {
+        "san": "Bg3",
+        "evalCp": 16
+      },
+      {
+        "san": "O-O",
+        "evalCp": 11
+      },
+      {
+        "san": "Ngf3",
+        "evalCp": 15
+      },
+      {
+        "san": "b6",
+        "evalCp": 11
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 12
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 10
+      },
+      {
+        "san": "Ne5",
+        "evalCp": 7
+      },
+      {
+        "san": "c5",
+        "evalCp": 5
+      },
+      {
+        "san": "c3",
+        "evalCp": 6
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 12
+      },
+      {
+        "san": "O-O",
+        "evalCp": 1
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 4
+      },
+      {
+        "san": "Nxc6",
+        "evalCp": 1
+      },
+      {
+        "san": "Bxc6",
+        "evalCp": 1
+      },
+      {
+        "san": "Bxd6",
+        "evalCp": -2
+      },
+      {
+        "san": "Qxd6",
+        "evalCp": 1
+      },
+      {
+        "san": "f4",
+        "evalCp": -2
+      },
+      {
+        "san": "b5",
+        "evalCp": 0
+      }
+    ]
+  },
+  "lo-vs-bf5": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 26
+      },
+      {
+        "san": "d5",
+        "evalCp": 25
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 5
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 8
+      },
+      {
+        "san": "e3",
+        "evalCp": 8
+      },
+      {
+        "san": "Bf5",
+        "evalCp": 13
+      },
+      {
+        "san": "c4",
+        "evalCp": 13
+      },
+      {
+        "san": "e6",
+        "evalCp": 19
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 2
+      },
+      {
+        "san": "Bb4",
+        "evalCp": 0
+      },
+      {
+        "san": "Qb3",
+        "evalCp": -17
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 10
+      },
+      {
+        "san": "Nf3",
+        "evalCp": -25
+      },
+      {
+        "san": "a5",
+        "evalCp": -16
+      },
+      {
+        "san": "a4",
+        "evalCp": -8
+      },
+      {
+        "san": "Ne4",
+        "evalCp": -5
+      },
+      {
+        "san": "cxd5",
+        "evalCp": -5
+      },
+      {
+        "san": "exd5",
+        "evalCp": -5
+      },
+      {
+        "san": "Bb5",
+        "evalCp": -5
+      },
+      {
+        "san": "O-O",
+        "evalCp": -6
+      },
+      {
+        "san": "O-O",
+        "evalCp": -16
+      },
+      {
+        "san": "Ne7",
+        "evalCp": -11
+      },
+      {
+        "san": "Na2",
+        "evalCp": -12
+      },
+      {
+        "san": "c6",
+        "evalCp": -9
+      },
+      {
+        "san": "Nxb4",
+        "evalCp": 6
+      },
+      {
+        "san": "cxb5",
+        "evalCp": 6
+      }
+    ]
+  },
+  "lo-vs-slav-bf5": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 22
+      },
+      {
+        "san": "d5",
+        "evalCp": 25
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 7
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 13
+      },
+      {
+        "san": "e3",
+        "evalCp": 17
+      },
+      {
+        "san": "c6",
+        "evalCp": 45
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 32
+      },
+      {
+        "san": "Bf5",
+        "evalCp": 29
+      },
+      {
+        "san": "c4",
+        "evalCp": 29
+      },
+      {
+        "san": "e6",
+        "evalCp": 26
+      },
+      {
+        "san": "Qb3",
+        "evalCp": 22
+      },
+      {
+        "san": "Qb6",
+        "evalCp": 67
+      },
+      {
+        "san": "c5",
+        "evalCp": 69
+      },
+      {
+        "san": "Qxb3",
+        "evalCp": 68
+      },
+      {
+        "san": "axb3",
+        "evalCp": 67
+      },
+      {
+        "san": "Be7",
+        "evalCp": 88
+      },
+      {
+        "san": "b4",
+        "evalCp": 76
+      },
+      {
+        "san": "O-O",
+        "evalCp": 78
+      },
+      {
+        "san": "h4",
+        "evalCp": 77
+      },
+      {
+        "san": "Nbd7",
+        "evalCp": 83
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 82
+      },
+      {
+        "san": "Rfc8",
+        "evalCp": 82
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 82
+      },
+      {
+        "san": "a6",
+        "evalCp": 82
+      },
+      {
+        "san": "h5",
+        "evalCp": 75
+      },
+      {
+        "san": "h6",
+        "evalCp": 77
+      }
+    ]
+  },
+  "lo-vs-qb6": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 22
+      },
+      {
+        "san": "d5",
+        "evalCp": 26
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 16
+      },
+      {
+        "san": "c5",
+        "evalCp": 13
+      },
+      {
+        "san": "e3",
+        "evalCp": 13
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 5
+      },
+      {
+        "san": "c3",
+        "evalCp": 8
+      },
+      {
+        "san": "Qb6",
+        "evalCp": 6
+      },
+      {
+        "san": "Qb3",
+        "evalCp": 8
+      },
+      {
+        "san": "c4",
+        "evalCp": 2
+      },
+      {
+        "san": "Qc2",
+        "evalCp": -21
+      },
+      {
+        "san": "Bf5",
+        "evalCp": 114
+      },
+      {
+        "san": "Qc1",
+        "evalCp": -58
+      },
+      {
+        "san": "f6",
+        "evalCp": -63
+      },
+      {
+        "san": "Nf3",
+        "evalCp": -53
+      },
+      {
+        "san": "g5",
+        "evalCp": -53
+      },
+      {
+        "san": "Bg3",
+        "evalCp": -53
+      },
+      {
+        "san": "h5",
+        "evalCp": -53
+      },
+      {
+        "san": "h4",
+        "evalCp": -68
+      },
+      {
+        "san": "g4",
+        "evalCp": -68
+      },
+      {
+        "san": "Nfd2",
+        "evalCp": -68
+      },
+      {
+        "san": "e5",
+        "evalCp": -68
+      },
+      {
+        "san": "e4",
+        "evalCp": -18
+      },
+      {
+        "san": "Bxe4",
+        "evalCp": -18
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": -21
+      },
+      {
+        "san": "dxe4",
+        "evalCp": -21
+      }
+    ]
+  },
+  "lo-modern-nh5": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 28
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 22
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 19
+      },
+      {
+        "san": "d5",
+        "evalCp": 14
+      },
+      {
+        "san": "e3",
+        "evalCp": 18
+      },
+      {
+        "san": "e6",
+        "evalCp": 18
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 17
+      },
+      {
+        "san": "c5",
+        "evalCp": 17
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 15
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 14
+      },
+      {
+        "san": "c3",
+        "evalCp": 12
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 23
+      },
+      {
+        "san": "exd4",
+        "evalCp": 20
+      },
+      {
+        "san": "Nh5",
+        "evalCp": 41
+      },
+      {
+        "san": "Be3",
+        "evalCp": 34
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 34
+      },
+      {
+        "san": "Ne5",
+        "evalCp": 38
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 38
+      },
+      {
+        "san": "f4",
+        "evalCp": 53
+      },
+      {
+        "san": "Qb6",
+        "evalCp": 48
+      },
+      {
+        "san": "Qb3",
+        "evalCp": 25
+      },
+      {
+        "san": "Ng8",
+        "evalCp": 22
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 22
+      },
+      {
+        "san": "Nge7",
+        "evalCp": 22
+      },
+      {
+        "san": "O-O",
+        "evalCp": 24
+      },
+      {
+        "san": "Qxb3",
+        "evalCp": 29
+      }
+    ]
+  },
+  "lo-vs-kid": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 26
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 26
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 17
+      },
+      {
+        "san": "g6",
+        "evalCp": 41
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 14
+      },
+      {
+        "san": "d5",
+        "evalCp": 14
+      },
+      {
+        "san": "e3",
+        "evalCp": 0
+      },
+      {
+        "san": "Bg7",
+        "evalCp": 0
+      },
+      {
+        "san": "h4",
+        "evalCp": -13
+      },
+      {
+        "san": "c5",
+        "evalCp": 52
+      },
+      {
+        "san": "Nb5",
+        "evalCp": 53
+      },
+      {
+        "san": "Na6",
+        "evalCp": 59
+      },
+      {
+        "san": "c3",
+        "evalCp": 63
+      },
+      {
+        "san": "Bd7",
+        "evalCp": 60
+      },
+      {
+        "san": "a4",
+        "evalCp": 60
+      },
+      {
+        "san": "O-O",
+        "evalCp": 55
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 63
+      },
+      {
+        "san": "Bxb5",
+        "evalCp": 60
+      },
+      {
+        "san": "axb5",
+        "evalCp": 67
+      },
+      {
+        "san": "Nc7",
+        "evalCp": 59
+      },
+      {
+        "san": "Be2",
+        "evalCp": 62
+      },
+      {
+        "san": "c4",
+        "evalCp": 61
+      },
+      {
+        "san": "Ne5",
+        "evalCp": 61
+      },
+      {
+        "san": "Nxb5",
+        "evalCp": 66
+      },
+      {
+        "san": "h5",
+        "evalCp": 57
+      },
+      {
+        "san": "a5",
+        "evalCp": 63
+      }
+    ]
+  },
+  "lo-jobava": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 25
+      },
+      {
+        "san": "d5",
+        "evalCp": 30
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 7
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 2
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 2
+      },
+      {
+        "san": "a6",
+        "evalCp": 6
+      },
+      {
+        "san": "e3",
+        "evalCp": 6
+      },
+      {
+        "san": "e6",
+        "evalCp": 6
+      },
+      {
+        "san": "g4",
+        "evalCp": 5
+      },
+      {
+        "san": "c5",
+        "evalCp": 16
+      },
+      {
+        "san": "g5",
+        "evalCp": 23
+      },
+      {
+        "san": "Nfd7",
+        "evalCp": 26
+      },
+      {
+        "san": "Qg4",
+        "evalCp": 42
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 40
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 42
+      },
+      {
+        "san": "b5",
+        "evalCp": 38
+      },
+      {
+        "san": "Qg3",
+        "evalCp": 46
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 32
+      },
+      {
+        "san": "Bc7",
+        "evalCp": 29
+      },
+      {
+        "san": "Qc8",
+        "evalCp": 29
+      },
+      {
+        "san": "h4",
+        "evalCp": 44
+      },
+      {
+        "san": "Na7",
+        "evalCp": 41
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 41
+      },
+      {
+        "san": "b4",
+        "evalCp": 41
+      },
+      {
+        "san": "Na4",
+        "evalCp": 45
+      },
+      {
+        "san": "c4",
+        "evalCp": 48
+      }
+    ]
+  },
+  "lo-vs-benoni": {
+    "opening": "london",
+    "plies": [
+      {
+        "san": "d4",
+        "evalCp": 22
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 31
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 17
+      },
+      {
+        "san": "c5",
+        "evalCp": 34
+      },
+      {
+        "san": "d5",
+        "evalCp": 23
+      },
+      {
+        "san": "Qb6",
+        "evalCp": 51
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 46
+      },
+      {
+        "san": "Qxb2",
+        "evalCp": 28
+      },
+      {
+        "san": "Bd2",
+        "evalCp": 32
+      },
+      {
+        "san": "Qb6",
+        "evalCp": 32
+      },
+      {
+        "san": "e4",
+        "evalCp": 32
+      },
+      {
+        "san": "d6",
+        "evalCp": 38
+      },
+      {
+        "san": "f4",
+        "evalCp": 40
+      },
+      {
+        "san": "e6",
+        "evalCp": 40
+      },
+      {
+        "san": "Rb1",
+        "evalCp": 42
+      },
+      {
+        "san": "Qd8",
+        "evalCp": 66
+      },
+      {
+        "san": "Bb5+",
+        "evalCp": 63
+      },
+      {
+        "san": "Bd7",
+        "evalCp": 62
+      },
+      {
+        "san": "dxe6",
+        "evalCp": 63
+      },
+      {
+        "san": "fxe6",
+        "evalCp": 65
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 70
+      },
+      {
+        "san": "Bxb5",
+        "evalCp": 64
+      },
+      {
+        "san": "Nxb5",
+        "evalCp": 62
+      },
+      {
+        "san": "a6",
+        "evalCp": 62
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 62
+      },
+      {
+        "san": "Be7",
+        "evalCp": 89
+      }
+    ]
+  },
+  "si-alapin": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 33
+      },
+      {
+        "san": "c5",
+        "evalCp": 57
+      },
+      {
+        "san": "c3",
+        "evalCp": 22
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 23
+      },
+      {
+        "san": "e5",
+        "evalCp": 24
+      },
+      {
+        "san": "Nd5",
+        "evalCp": 16
+      },
+      {
+        "san": "d4",
+        "evalCp": 18
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 12
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 14
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 13
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 23
+      },
+      {
+        "san": "d6",
+        "evalCp": 21
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 21
+      },
+      {
+        "san": "Nb6",
+        "evalCp": 17
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 14
+      },
+      {
+        "san": "dxe5",
+        "evalCp": 14
+      },
+      {
+        "san": "Nxe5",
+        "evalCp": 6
+      },
+      {
+        "san": "Bd7",
+        "evalCp": 15
+      },
+      {
+        "san": "Nxd7",
+        "evalCp": 13
+      },
+      {
+        "san": "Qxd7",
+        "evalCp": 14
+      },
+      {
+        "san": "O-O",
+        "evalCp": 10
+      },
+      {
+        "san": "e6",
+        "evalCp": 10
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 10
+      },
+      {
+        "san": "Rd8",
+        "evalCp": 10
+      },
+      {
+        "san": "Qb3",
+        "evalCp": 8
+      },
+      {
+        "san": "Be7",
+        "evalCp": 1
+      }
+    ]
+  },
+  "si-closed": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 25
+      },
+      {
+        "san": "c5",
+        "evalCp": 41
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 20
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 26
+      },
+      {
+        "san": "g3",
+        "evalCp": -1
+      },
+      {
+        "san": "g6",
+        "evalCp": -3
+      },
+      {
+        "san": "Bg2",
+        "evalCp": -2
+      },
+      {
+        "san": "Bg7",
+        "evalCp": -1
+      },
+      {
+        "san": "d3",
+        "evalCp": -3
+      },
+      {
+        "san": "d6",
+        "evalCp": -3
+      },
+      {
+        "san": "f4",
+        "evalCp": -8
+      },
+      {
+        "san": "e6",
+        "evalCp": -17
+      },
+      {
+        "san": "Nf3",
+        "evalCp": -16
+      },
+      {
+        "san": "Nge7",
+        "evalCp": -13
+      },
+      {
+        "san": "O-O",
+        "evalCp": -26
+      },
+      {
+        "san": "O-O",
+        "evalCp": -33
+      },
+      {
+        "san": "Qe1",
+        "evalCp": -29
+      },
+      {
+        "san": "b6",
+        "evalCp": -34
+      },
+      {
+        "san": "e5",
+        "evalCp": -40
+      },
+      {
+        "san": "Bb7",
+        "evalCp": -34
+      },
+      {
+        "san": "Rf2",
+        "evalCp": -24
+      },
+      {
+        "san": "Nf5",
+        "evalCp": -33
+      },
+      {
+        "san": "g4",
+        "evalCp": -58
+      },
+      {
+        "san": "Nh4",
+        "evalCp": -53
+      },
+      {
+        "san": "Nxh4",
+        "evalCp": -52
+      },
+      {
+        "san": "Qxh4",
+        "evalCp": -51
+      }
+    ]
+  },
+  "si-rossolimo": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 29
+      },
+      {
+        "san": "c5",
+        "evalCp": 46
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 46
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 49
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 24
+      },
+      {
+        "san": "g6",
+        "evalCp": 21
+      },
+      {
+        "san": "O-O",
+        "evalCp": 19
+      },
+      {
+        "san": "Bg7",
+        "evalCp": 19
+      },
+      {
+        "san": "Re1",
+        "evalCp": -3
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 22
+      },
+      {
+        "san": "c3",
+        "evalCp": 22
+      },
+      {
+        "san": "O-O",
+        "evalCp": 22
+      },
+      {
+        "san": "h3",
+        "evalCp": 13
+      },
+      {
+        "san": "e5",
+        "evalCp": 0
+      },
+      {
+        "san": "d3",
+        "evalCp": 1
+      },
+      {
+        "san": "d6",
+        "evalCp": 13
+      },
+      {
+        "san": "Be3",
+        "evalCp": 18
+      },
+      {
+        "san": "a6",
+        "evalCp": 2
+      },
+      {
+        "san": "Bxc6",
+        "evalCp": 2
+      },
+      {
+        "san": "bxc6",
+        "evalCp": 4
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 5
+      },
+      {
+        "san": "a5",
+        "evalCp": 7
+      },
+      {
+        "san": "Rc1",
+        "evalCp": -7
+      },
+      {
+        "san": "Re8",
+        "evalCp": -1
+      },
+      {
+        "san": "Qc2",
+        "evalCp": -11
+      },
+      {
+        "san": "Ba6",
+        "evalCp": 4
+      }
+    ]
+  },
+  "si-kan": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 32
+      },
+      {
+        "san": "c5",
+        "evalCp": 43
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 43
+      },
+      {
+        "san": "e6",
+        "evalCp": 44
+      },
+      {
+        "san": "d4",
+        "evalCp": 44
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 49
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 36
+      },
+      {
+        "san": "a6",
+        "evalCp": 62
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 44
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 22
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 37
+      },
+      {
+        "san": "Ba7",
+        "evalCp": 33
+      },
+      {
+        "san": "O-O",
+        "evalCp": 23
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 29
+      },
+      {
+        "san": "Qg4",
+        "evalCp": 36
+      },
+      {
+        "san": "Qf6",
+        "evalCp": 31
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 37
+      },
+      {
+        "san": "Nge7",
+        "evalCp": 30
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 31
+      },
+      {
+        "san": "Qg6",
+        "evalCp": 18
+      },
+      {
+        "san": "Qh4",
+        "evalCp": 9
+      },
+      {
+        "san": "f6",
+        "evalCp": 8
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 3
+      },
+      {
+        "san": "h5",
+        "evalCp": 3
+      },
+      {
+        "san": "Be2",
+        "evalCp": 3
+      },
+      {
+        "san": "d5",
+        "evalCp": -1
+      }
+    ]
+  },
+  "si-taimanov": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 30
+      },
+      {
+        "san": "c5",
+        "evalCp": 36
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 38
+      },
+      {
+        "san": "e6",
+        "evalCp": 35
+      },
+      {
+        "san": "d4",
+        "evalCp": 32
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 48
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 42
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 42
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 40
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 49
+      },
+      {
+        "san": "Be3",
+        "evalCp": 53
+      },
+      {
+        "san": "a6",
+        "evalCp": 60
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 55
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 56
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 55
+      },
+      {
+        "san": "Bb4",
+        "evalCp": 60
+      },
+      {
+        "san": "f3",
+        "evalCp": 54
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 40
+      },
+      {
+        "san": "g4",
+        "evalCp": 51
+      },
+      {
+        "san": "d5",
+        "evalCp": 47
+      },
+      {
+        "san": "g5",
+        "evalCp": 46
+      },
+      {
+        "san": "Nd7",
+        "evalCp": 49
+      },
+      {
+        "san": "h4",
+        "evalCp": 39
+      },
+      {
+        "san": "dxe4",
+        "evalCp": 42
+      },
+      {
+        "san": "fxe4",
+        "evalCp": 61
+      },
+      {
+        "san": "b5",
+        "evalCp": 64
+      }
+    ]
+  },
+  "si-najdorf-be2": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 33
+      },
+      {
+        "san": "c5",
+        "evalCp": 32
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 36
+      },
+      {
+        "san": "d6",
+        "evalCp": 45
+      },
+      {
+        "san": "d4",
+        "evalCp": 39
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 32
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 43
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 47
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 49
+      },
+      {
+        "san": "a6",
+        "evalCp": 49
+      },
+      {
+        "san": "Be2",
+        "evalCp": 25
+      },
+      {
+        "san": "e5",
+        "evalCp": 15
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 28
+      },
+      {
+        "san": "Be7",
+        "evalCp": 36
+      },
+      {
+        "san": "O-O",
+        "evalCp": 28
+      },
+      {
+        "san": "O-O",
+        "evalCp": 32
+      },
+      {
+        "san": "Be3",
+        "evalCp": 33
+      },
+      {
+        "san": "Be6",
+        "evalCp": 33
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 25
+      },
+      {
+        "san": "a5",
+        "evalCp": 11
+      },
+      {
+        "san": "Rfd1",
+        "evalCp": 17
+      },
+      {
+        "san": "a4",
+        "evalCp": 17
+      },
+      {
+        "san": "Nc1",
+        "evalCp": 10
+      },
+      {
+        "san": "a3",
+        "evalCp": 14
+      },
+      {
+        "san": "bxa3",
+        "evalCp": 15
+      },
+      {
+        "san": "Rxa3",
+        "evalCp": 21
+      }
+    ]
+  },
+  "si-classical-rauzer": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 33
+      },
+      {
+        "san": "c5",
+        "evalCp": 35
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 35
+      },
+      {
+        "san": "d6",
+        "evalCp": 48
+      },
+      {
+        "san": "d4",
+        "evalCp": 47
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 48
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 48
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 43
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 43
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 55
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 57
+      },
+      {
+        "san": "e6",
+        "evalCp": 56
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 57
+      },
+      {
+        "san": "a6",
+        "evalCp": 55
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 54
+      },
+      {
+        "san": "Bd7",
+        "evalCp": 36
+      },
+      {
+        "san": "f3",
+        "evalCp": 59
+      },
+      {
+        "san": "h6",
+        "evalCp": 60
+      },
+      {
+        "san": "Be3",
+        "evalCp": 55
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 62
+      },
+      {
+        "san": "Kb1",
+        "evalCp": 59
+      },
+      {
+        "san": "b5",
+        "evalCp": 59
+      },
+      {
+        "san": "Nxc6",
+        "evalCp": 52
+      },
+      {
+        "san": "Bxc6",
+        "evalCp": 50
+      },
+      {
+        "san": "h4",
+        "evalCp": 49
+      },
+      {
+        "san": "Be7",
+        "evalCp": 55
+      }
+    ]
+  },
+  "si-najdorf-english": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 23
+      },
+      {
+        "san": "c5",
+        "evalCp": 36
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 27
+      },
+      {
+        "san": "d6",
+        "evalCp": 44
+      },
+      {
+        "san": "d4",
+        "evalCp": 44
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 50
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 50
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 50
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 49
+      },
+      {
+        "san": "a6",
+        "evalCp": 38
+      },
+      {
+        "san": "Be3",
+        "evalCp": 27
+      },
+      {
+        "san": "e5",
+        "evalCp": 25
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 31
+      },
+      {
+        "san": "Be6",
+        "evalCp": 56
+      },
+      {
+        "san": "f3",
+        "evalCp": 59
+      },
+      {
+        "san": "Be7",
+        "evalCp": 24
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 26
+      },
+      {
+        "san": "O-O",
+        "evalCp": 42
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 27
+      },
+      {
+        "san": "Nbd7",
+        "evalCp": 26
+      },
+      {
+        "san": "g4",
+        "evalCp": 26
+      },
+      {
+        "san": "b5",
+        "evalCp": 36
+      },
+      {
+        "san": "a3",
+        "evalCp": 43
+      },
+      {
+        "san": "Qc7",
+        "evalCp": -1
+      },
+      {
+        "san": "g5",
+        "evalCp": 3
+      },
+      {
+        "san": "Nh5",
+        "evalCp": 7
+      }
+    ]
+  },
+  "si-sveshnikov": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 22
+      },
+      {
+        "san": "c5",
+        "evalCp": 25
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 25
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 25
+      },
+      {
+        "san": "d4",
+        "evalCp": 25
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 41
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 45
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 46
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 42
+      },
+      {
+        "san": "e5",
+        "evalCp": 42
+      },
+      {
+        "san": "Ndb5",
+        "evalCp": 36
+      },
+      {
+        "san": "d6",
+        "evalCp": 33
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 31
+      },
+      {
+        "san": "a6",
+        "evalCp": 36
+      },
+      {
+        "san": "Na3",
+        "evalCp": 36
+      },
+      {
+        "san": "b5",
+        "evalCp": 44
+      },
+      {
+        "san": "Nd5",
+        "evalCp": 26
+      },
+      {
+        "san": "Be7",
+        "evalCp": 26
+      },
+      {
+        "san": "Bxf6",
+        "evalCp": 23
+      },
+      {
+        "san": "Bxf6",
+        "evalCp": 27
+      },
+      {
+        "san": "c3",
+        "evalCp": 25
+      },
+      {
+        "san": "O-O",
+        "evalCp": 33
+      },
+      {
+        "san": "Nc2",
+        "evalCp": 45
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 45
+      },
+      {
+        "san": "h4",
+        "evalCp": 45
+      },
+      {
+        "san": "Bh6",
+        "evalCp": 23
+      }
+    ]
+  },
+  "si-dragon-yugoslav": {
+    "opening": "sicilian",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 22
+      },
+      {
+        "san": "c5",
+        "evalCp": 46
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 44
+      },
+      {
+        "san": "d6",
+        "evalCp": 50
+      },
+      {
+        "san": "d4",
+        "evalCp": 50
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 45
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 44
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 45
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 40
+      },
+      {
+        "san": "g6",
+        "evalCp": 56
+      },
+      {
+        "san": "Be3",
+        "evalCp": 62
+      },
+      {
+        "san": "Bg7",
+        "evalCp": 59
+      },
+      {
+        "san": "f3",
+        "evalCp": 61
+      },
+      {
+        "san": "O-O",
+        "evalCp": 100
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 103
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 95
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 47
+      },
+      {
+        "san": "Bd7",
+        "evalCp": 47
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 69
+      },
+      {
+        "san": "Rc8",
+        "evalCp": 59
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 59
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 57
+      },
+      {
+        "san": "Bxd4",
+        "evalCp": 57
+      },
+      {
+        "san": "b5",
+        "evalCp": 51
+      },
+      {
+        "san": "h4",
+        "evalCp": 75
+      },
+      {
+        "san": "a5",
+        "evalCp": 75
+      }
+    ]
+  },
+  "fr-exchange": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 31
+      },
+      {
+        "san": "e6",
+        "evalCp": 40
+      },
+      {
+        "san": "d4",
+        "evalCp": 39
+      },
+      {
+        "san": "d5",
+        "evalCp": 56
+      },
+      {
+        "san": "exd5",
+        "evalCp": 21
+      },
+      {
+        "san": "exd5",
+        "evalCp": 18
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 15
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 20
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 21
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 10
+      },
+      {
+        "san": "O-O",
+        "evalCp": 11
+      },
+      {
+        "san": "O-O",
+        "evalCp": 10
+      },
+      {
+        "san": "Re1",
+        "evalCp": 15
+      },
+      {
+        "san": "Bf5",
+        "evalCp": 11
+      },
+      {
+        "san": "Bxf5",
+        "evalCp": 12
+      },
+      {
+        "san": "Nxf5",
+        "evalCp": 19
+      },
+      {
+        "san": "Qd3",
+        "evalCp": 17
+      },
+      {
+        "san": "Nh4",
+        "evalCp": 17
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 13
+      },
+      {
+        "san": "Nd7",
+        "evalCp": 6
+      },
+      {
+        "san": "a4",
+        "evalCp": 14
+      },
+      {
+        "san": "Nxf3+",
+        "evalCp": 13
+      },
+      {
+        "san": "Nxf3",
+        "evalCp": 13
+      },
+      {
+        "san": "c6",
+        "evalCp": 13
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 13
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 6
+      }
+    ]
+  },
+  "fr-kia": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 33
+      },
+      {
+        "san": "e6",
+        "evalCp": 45
+      },
+      {
+        "san": "d3",
+        "evalCp": 6
+      },
+      {
+        "san": "d5",
+        "evalCp": 1
+      },
+      {
+        "san": "Nd2",
+        "evalCp": -5
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 9
+      },
+      {
+        "san": "Ngf3",
+        "evalCp": 2
+      },
+      {
+        "san": "c5",
+        "evalCp": 0
+      },
+      {
+        "san": "g3",
+        "evalCp": -17
+      },
+      {
+        "san": "Nc6",
+        "evalCp": -18
+      },
+      {
+        "san": "Bg2",
+        "evalCp": -9
+      },
+      {
+        "san": "Be7",
+        "evalCp": -6
+      },
+      {
+        "san": "O-O",
+        "evalCp": -14
+      },
+      {
+        "san": "O-O",
+        "evalCp": -11
+      },
+      {
+        "san": "Re1",
+        "evalCp": -6
+      },
+      {
+        "san": "h6",
+        "evalCp": -12
+      },
+      {
+        "san": "c3",
+        "evalCp": -2
+      },
+      {
+        "san": "b5",
+        "evalCp": 8
+      },
+      {
+        "san": "d4",
+        "evalCp": 8
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 24
+      },
+      {
+        "san": "dxc5",
+        "evalCp": 39
+      },
+      {
+        "san": "Bxc5",
+        "evalCp": 28
+      },
+      {
+        "san": "exd5",
+        "evalCp": 35
+      },
+      {
+        "san": "exd5",
+        "evalCp": 35
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 35
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 34
+      }
+    ]
+  },
+  "fr-rubinstein": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 33
+      },
+      {
+        "san": "e6",
+        "evalCp": 41
+      },
+      {
+        "san": "d4",
+        "evalCp": 39
+      },
+      {
+        "san": "d5",
+        "evalCp": 35
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 34
+      },
+      {
+        "san": "dxe4",
+        "evalCp": 48
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 43
+      },
+      {
+        "san": "Nd7",
+        "evalCp": 42
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 48
+      },
+      {
+        "san": "Ngf6",
+        "evalCp": 66
+      },
+      {
+        "san": "Nxf6+",
+        "evalCp": 64
+      },
+      {
+        "san": "Nxf6",
+        "evalCp": 64
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 64
+      },
+      {
+        "san": "c5",
+        "evalCp": 40
+      },
+      {
+        "san": "Be3",
+        "evalCp": 57
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 67
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 39
+      },
+      {
+        "san": "a6",
+        "evalCp": 34
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 35
+      },
+      {
+        "san": "b5",
+        "evalCp": 35
+      },
+      {
+        "san": "dxc5",
+        "evalCp": 36
+      },
+      {
+        "san": "Bxc5",
+        "evalCp": 18
+      },
+      {
+        "san": "Bxc5",
+        "evalCp": 41
+      },
+      {
+        "san": "Qxc5",
+        "evalCp": 34
+      },
+      {
+        "san": "Ne5",
+        "evalCp": 8
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 19
+      }
+    ]
+  },
+  "fr-advance": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 33
+      },
+      {
+        "san": "e6",
+        "evalCp": 37
+      },
+      {
+        "san": "d4",
+        "evalCp": 37
+      },
+      {
+        "san": "d5",
+        "evalCp": 35
+      },
+      {
+        "san": "e5",
+        "evalCp": 22
+      },
+      {
+        "san": "c5",
+        "evalCp": 27
+      },
+      {
+        "san": "c3",
+        "evalCp": 33
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 34
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 34
+      },
+      {
+        "san": "Qb6",
+        "evalCp": 31
+      },
+      {
+        "san": "a3",
+        "evalCp": 29
+      },
+      {
+        "san": "Nh6",
+        "evalCp": 61
+      },
+      {
+        "san": "b4",
+        "evalCp": 44
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 28
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 2
+      },
+      {
+        "san": "Nf5",
+        "evalCp": 22
+      },
+      {
+        "san": "Bb2",
+        "evalCp": 6
+      },
+      {
+        "san": "Be7",
+        "evalCp": 6
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 16
+      },
+      {
+        "san": "a5",
+        "evalCp": 16
+      },
+      {
+        "san": "b5",
+        "evalCp": -1
+      },
+      {
+        "san": "Ncxd4",
+        "evalCp": 0
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 0
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 4
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 3
+      },
+      {
+        "san": "a4",
+        "evalCp": -1
+      }
+    ]
+  },
+  "fr-tarrasch-c5": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 25
+      },
+      {
+        "san": "e6",
+        "evalCp": 30
+      },
+      {
+        "san": "d4",
+        "evalCp": 32
+      },
+      {
+        "san": "d5",
+        "evalCp": 28
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 26
+      },
+      {
+        "san": "c5",
+        "evalCp": 25
+      },
+      {
+        "san": "exd5",
+        "evalCp": 14
+      },
+      {
+        "san": "Qxd5",
+        "evalCp": 44
+      },
+      {
+        "san": "Ngf3",
+        "evalCp": 35
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 17
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 19
+      },
+      {
+        "san": "Qd6",
+        "evalCp": 21
+      },
+      {
+        "san": "O-O",
+        "evalCp": 21
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 21
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 21
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 18
+      },
+      {
+        "san": "Nbxd4",
+        "evalCp": 17
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 16
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 17
+      },
+      {
+        "san": "Be7",
+        "evalCp": 21
+      },
+      {
+        "san": "Re1",
+        "evalCp": 16
+      },
+      {
+        "san": "O-O",
+        "evalCp": 13
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 14
+      },
+      {
+        "san": "Bd7",
+        "evalCp": 15
+      },
+      {
+        "san": "c3",
+        "evalCp": 15
+      },
+      {
+        "san": "a5",
+        "evalCp": 15
+      }
+    ]
+  },
+  "fr-tarrasch-nf6": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 20
+      },
+      {
+        "san": "e6",
+        "evalCp": 30
+      },
+      {
+        "san": "d4",
+        "evalCp": 30
+      },
+      {
+        "san": "d5",
+        "evalCp": 30
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 19
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 106
+      },
+      {
+        "san": "e5",
+        "evalCp": 91
+      },
+      {
+        "san": "Nfd7",
+        "evalCp": 80
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 80
+      },
+      {
+        "san": "c5",
+        "evalCp": 90
+      },
+      {
+        "san": "c3",
+        "evalCp": 90
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 49
+      },
+      {
+        "san": "Ne2",
+        "evalCp": 43
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 45
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 37
+      },
+      {
+        "san": "f6",
+        "evalCp": 37
+      },
+      {
+        "san": "exf6",
+        "evalCp": 30
+      },
+      {
+        "san": "Nxf6",
+        "evalCp": 30
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 29
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 30
+      },
+      {
+        "san": "O-O",
+        "evalCp": 28
+      },
+      {
+        "san": "O-O",
+        "evalCp": 50
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 48
+      },
+      {
+        "san": "Bxf4",
+        "evalCp": 42
+      },
+      {
+        "san": "Nxf4",
+        "evalCp": 42
+      },
+      {
+        "san": "Ne4",
+        "evalCp": 39
+      }
+    ]
+  },
+  "fr-burn": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 18
+      },
+      {
+        "san": "e6",
+        "evalCp": 30
+      },
+      {
+        "san": "d4",
+        "evalCp": 30
+      },
+      {
+        "san": "d5",
+        "evalCp": 30
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 28
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 27
+      },
+      {
+        "san": "dxe4",
+        "evalCp": 24
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 24
+      },
+      {
+        "san": "Be7",
+        "evalCp": 22
+      },
+      {
+        "san": "Bxf6",
+        "evalCp": 24
+      },
+      {
+        "san": "Bxf6",
+        "evalCp": 34
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 35
+      },
+      {
+        "san": "O-O",
+        "evalCp": 32
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 16
+      },
+      {
+        "san": "Nd7",
+        "evalCp": 18
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 25
+      },
+      {
+        "san": "b6",
+        "evalCp": 37
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 40
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 40
+      },
+      {
+        "san": "d5",
+        "evalCp": 40
+      },
+      {
+        "san": "b5",
+        "evalCp": 41
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 40
+      },
+      {
+        "san": "Nb6",
+        "evalCp": 40
+      },
+      {
+        "san": "Nxf6+",
+        "evalCp": 39
+      },
+      {
+        "san": "Qxf6",
+        "evalCp": 45
+      }
+    ]
+  },
+  "fr-classical-steinitz": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 24
+      },
+      {
+        "san": "e6",
+        "evalCp": 31
+      },
+      {
+        "san": "d4",
+        "evalCp": 27
+      },
+      {
+        "san": "d5",
+        "evalCp": 26
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 29
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 29
+      },
+      {
+        "san": "e5",
+        "evalCp": 29
+      },
+      {
+        "san": "Nfd7",
+        "evalCp": 29
+      },
+      {
+        "san": "f4",
+        "evalCp": 14
+      },
+      {
+        "san": "c5",
+        "evalCp": 34
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 25
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 13
+      },
+      {
+        "san": "Be3",
+        "evalCp": 19
+      },
+      {
+        "san": "Be7",
+        "evalCp": 24
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 31
+      },
+      {
+        "san": "O-O",
+        "evalCp": 32
+      },
+      {
+        "san": "h4",
+        "evalCp": 44
+      },
+      {
+        "san": "a6",
+        "evalCp": 42
+      },
+      {
+        "san": "h5",
+        "evalCp": 53
+      },
+      {
+        "san": "b5",
+        "evalCp": 56
+      },
+      {
+        "san": "h6",
+        "evalCp": 54
+      },
+      {
+        "san": "g6",
+        "evalCp": 57
+      },
+      {
+        "san": "dxc5",
+        "evalCp": 56
+      },
+      {
+        "san": "Rb8",
+        "evalCp": 76
+      },
+      {
+        "san": "a3",
+        "evalCp": 78
+      },
+      {
+        "san": "Nxc5",
+        "evalCp": 77
+      }
+    ]
+  },
+  "fr-maccutcheon": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 14
+      },
+      {
+        "san": "e6",
+        "evalCp": 29
+      },
+      {
+        "san": "d4",
+        "evalCp": 29
+      },
+      {
+        "san": "d5",
+        "evalCp": 39
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 39
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 39
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 28
+      },
+      {
+        "san": "Bb4",
+        "evalCp": 45
+      },
+      {
+        "san": "e5",
+        "evalCp": 47
+      },
+      {
+        "san": "h6",
+        "evalCp": 54
+      },
+      {
+        "san": "Bd2",
+        "evalCp": 43
+      },
+      {
+        "san": "Bxc3",
+        "evalCp": 43
+      },
+      {
+        "san": "bxc3",
+        "evalCp": 45
+      },
+      {
+        "san": "Ne4",
+        "evalCp": 45
+      },
+      {
+        "san": "Qg4",
+        "evalCp": 41
+      },
+      {
+        "san": "g6",
+        "evalCp": 48
+      },
+      {
+        "san": "Be3",
+        "evalCp": 56
+      },
+      {
+        "san": "c5",
+        "evalCp": 36
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 40
+      },
+      {
+        "san": "h5",
+        "evalCp": 37
+      },
+      {
+        "san": "Qf3",
+        "evalCp": 14
+      },
+      {
+        "san": "Nxc3",
+        "evalCp": 12
+      },
+      {
+        "san": "dxc5",
+        "evalCp": 16
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 25
+      },
+      {
+        "san": "Qf4",
+        "evalCp": 16
+      },
+      {
+        "san": "d4",
+        "evalCp": 24
+      }
+    ]
+  },
+  "fr-winawer-main": {
+    "opening": "french",
+    "plies": [
+      {
+        "san": "e4",
+        "evalCp": 18
+      },
+      {
+        "san": "e6",
+        "evalCp": 39
+      },
+      {
+        "san": "d4",
+        "evalCp": 41
+      },
+      {
+        "san": "d5",
+        "evalCp": 29
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 30
+      },
+      {
+        "san": "Bb4",
+        "evalCp": 60
+      },
+      {
+        "san": "e5",
+        "evalCp": 60
+      },
+      {
+        "san": "c5",
+        "evalCp": 68
+      },
+      {
+        "san": "a3",
+        "evalCp": 87
+      },
+      {
+        "san": "Bxc3+",
+        "evalCp": 75
+      },
+      {
+        "san": "bxc3",
+        "evalCp": 74
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 87
+      },
+      {
+        "san": "Qg4",
+        "evalCp": 83
+      },
+      {
+        "san": "O-O",
+        "evalCp": 83
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 77
+      },
+      {
+        "san": "Nbc6",
+        "evalCp": 89
+      },
+      {
+        "san": "Qh5",
+        "evalCp": 68
+      },
+      {
+        "san": "Ng6",
+        "evalCp": 54
+      },
+      {
+        "san": "Nh3",
+        "evalCp": 39
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 39
+      },
+      {
+        "san": "O-O",
+        "evalCp": 37
+      },
+      {
+        "san": "c4",
+        "evalCp": 39
+      },
+      {
+        "san": "Bxg6",
+        "evalCp": 41
+      },
+      {
+        "san": "fxg6",
+        "evalCp": 38
+      },
+      {
+        "san": "Qg4",
+        "evalCp": 39
+      },
+      {
+        "san": "Qa5",
+        "evalCp": 40
+      }
+    ]
+  }
+}

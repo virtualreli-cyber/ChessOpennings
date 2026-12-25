@@ -1,35 +1,33 @@
 # ChessOpennings
 
-PWA de entrenamiento determinista de aperturas y finales de ajedrez inspirada en **Lotus Chess**, con teoría profunda hasta el final de la teoría moderna, explicaciones narradas jugada a jugada (texto + voz en español) y motor local **Stockfish 19 NNUE WASM**.
+PWA móvil-first de entrenamiento determinista de aperturas, táctica y finales de ajedrez inspirada fielmente en **Lotus Chess**, con teoría profunda verificada por **Stockfish 19 NNUE WASM**, explicaciones narradas jugada a jugada (texto + síntesis de voz en español) y **12.000 puzzles reales de Lichess.org**.
 
 ## Características principales
 
-- **Método Lotus Chess (Chunking + Active Recall + Repetición Espaciada SM-2)**:
-  - Aprendizaje incremental por bloques hasta la última posición de teoría conocida + reto de línea completa.
-  - Transición automática de **Aprendizaje Guiado** (flecha verde) a **Recuerdo Activo** (sin pistas).
-  - Registro persistente en IndexedDB (`Dexie`) de dominio, racha diaria, rangos (*Iniciado → Leyenda*) y cola de **Puntos Débiles**.
-- **Explicaciones narradas completas (Blancas y Negras)**:
-  - **Cada semijugada de ambos colores** incluye *Narración*, *Sentido*, *Amenaza* e *Intención* + síntesis de voz opcional en español (`SpeechSynthesis`).
-  - **Briefing estratégico** por variante con *Estructura de peones*, *Planes estratégicos de las Blancas*, *Planes estratégicos de las Negras* y *Transición al medio juego*.
-- **MVP Inicial — Defensa Caro-Kann (`1.e4 c6`, 7 líneas · 212 semijugadas)**:
-  1. Variante del Avance — Sistema Short (`B12`, 15 jugadas)
-  2. Variante del Avance — Ataque Tal (`B12`, 15 jugadas)
-  3. Variante Clásica — Línea Principal Capablanca (`B19`, 16 jugadas)
-  4. Variante Tartakower / Korchnoi (`B15`, 15 jugadas)
-  5. Ataque Panov-Botvinnik — Línea Principal (`B14`, 15 jugadas)
-  6. Variante de los Dos Caballos (`B11`, 15 jugadas)
-  7. Variante Fantasía (`B12`, 15 jugadas)
-- **Finales técnicos contra Stockfish 19**: 3 finales verificados (*Caballo dominante vs. Alfil malo*, *Oposición y Casillas Clave* y *Posición de Lucena*).
-- **Rigor absoluto**:
-  - Reglas 100% deterministas con `chess.js` y `Chessground`.
-  - Análisis en vivo e inspector **Stockfish 19 NNUE** (MultiPV 3) integrado desde cualquier posición del entrenamiento.
+- **6 Aperturas principales × 10 variantes profundas = 60 líneas (1.590 semijugadas verificadas por Stockfish 19)**:
+  - **Con Blancas**:
+    1. **Apertura Italiana** (`C50–C59`, 10 variantes: Giuoco Pianissimo, Giuoco Piano c3-d4, Dos Caballos Cg5, Polerio, Gambito Evans, Defensa Húngara, Fegatello, etc.)
+    2. **Apertura Española / Ruy López** (`C60–C99`, 10 variantes: Defensa Berlín, Cambio, Morphy a6, Cerrada Chigorin, Breyer, Zaitsev, Abierta, Ataque Marshall, Schliemann, Steinitz Diferida)
+    3. **Sistema Londres** (`D00–D02`, 10 variantes: Clásico d5/Cf6, contra ...c5, contra India de Rey, contra ...Af5, Jobava Londres, Variante ...Db6, etc.)
+  - **Con Negras**:
+    4. **Defensa Caro-Kann** (`B10–B19`, 10 variantes: Dos Caballos, Avance Short, Cambio, Panov-Botvinnik, Clásica Capablanca, Tartakower, Fantasía, Avance Tal, Ataque Indio de Rey, Variante Karpov Nd7)
+    5. **Defensa Siciliana** (`B20–B99`, 10 variantes: Cerrada, Alapin c3, Rossolimo, Moscú, Dragón Acelerado, Dragón Yugoslavo, Clásica Richter-Rauzer, Taimanov, Sveshnikov, Najdorf 6.Ag5)
+    6. **Defensa Francesa** (`C00–C19`, 10 variantes: Cambio, Avance 3.e5, Tarrasch 3.Cd2 c5, Tarrasch Cerrada Cf6, Clásica 3.Cc3 Cf6, Burn 4.Ag5 dxe4, Rubinstein, Steinitz 4.e5, MacCutcheon, Winawer 3...Ab4)
+- **Método Lotus Chess completo**:
+  - Entrenamiento por bloques incrementales (Guiado → Recuerdo Activo → Repaso obligatorio de *Error anterior* → Mini-test aleatorio de 4 contadores).
+  - Dominio basado en días distintos (`0/10 → 10/10`) con decaimiento temporal cuando se deja de repasar.
+  - Modal de **Explicaciones** estático con scroll interno en el texto y 3 diapositivas visuales de **El plan** (estructura central, plan blanco y plan negro con flechas).
+- **12.000 Puzzles reales de Lichess.org**:
+  - Mezclados por Elo adaptativo (600–2500+) o filtrados por 21 temáticas reales, sin spoilers del tema durante la resolución, movimiento inicial animado y retroceso limpio al instante tras un fallo.
+- **Análisis Stockfish 19 NNUE + Vinculación de cuenta Lichess**:
+  - Barra vertical de evaluación (`EvalBar`) visible siempre en todos los motores de análisis (Inspector azul, Tablero libre/Sparring, Revisión de partidas Lichess y Finales).
 
 ## Scripts
 
 ```bash
 npm install
 npm run dev            # Servidor de desarrollo
-npm test               # Suite determinista Vitest (legalidad, narración, SRS, parser UCI)
-npm run verify:theory  # Auditoría real de las 7 líneas Caro-Kann con Stockfish 19 NNUE
+npm test               # Suite determinista Vitest (60 líneas, 12.000 puzzles, SRS, Stockfish parser)
+npm run verify:theory  # Auditoría con Stockfish 19 NNUE
 npm run build          # Compilación estricta TypeScript + PWA lista para GitHub Pages
 ```

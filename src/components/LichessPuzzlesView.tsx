@@ -15,14 +15,13 @@ import { ChessBoard } from './ChessBoard';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
 import {
   BUNDLED_LICHESS_PUZZLES,
+  countThemeIn12kPack,
+  loadLichess12kPack,
   pickNextLichessPuzzle,
   PUZZLE_THEME_FILTERS,
   translateLichessTheme,
 } from '../data/lichessPuzzles';
-import {
-  fetchLichessDailyPuzzle,
-  fetchLichessLiveBatch,
-} from '../services/lichessService';
+import { fetchLichessDailyPuzzle } from '../services/lichessService';
 import { listSolvedPuzzleIds, recordSolvedPuzzle } from '../db/database';
 import { soundEngine } from '../engine/soundEngine';
 import type { AppSettings, CoachArrow, LichessPuzzle, PieceColor } from '../types/chess';
@@ -33,19 +32,18 @@ interface LichessPuzzlesViewProps {
 }
 
 /**
- * Exact Lichess.org Puzzle Experience (Mobile-first ZERO-SCROLL):
- * - Authentic real Lichess.org puzzles (188 bundled verified + live Lichess API daily & fresh batches!).
- * - Filterable by "Todos mezclados" OR by Lichess theme.
- * - NEVER reveals puzzle themes while solving (revealed ONLY after finishing or revealing solution!).
- * - Animates opponent's setup move automatically on puzzle load (exact Lichess feel!).
- * - Supports full multi-move sequences with automatic opponent replies.
- * - Tracks real Elo-like puzzle rating with instant +delta / -delta.
+ * Exact Lichess.org Puzzle Experience powered by 12,000+ real verified Lichess puzzles:
+ * - On wrong move: flashes red briefly and cleanly REVERTS piece back to previous position so user can try again!
+ * - Zero theme spoilers during play (themes revealed ONLY after solving or showing solution).
+ * - Automatic opponent setup move & multi-move replies.
+ * - Real Elo matchmaking across 600..2700+ and 20+ Lichess themes + live Daily Puzzle.
  */
 export function LichessPuzzlesView({
   settings,
   onUpdateSettings,
 }: LichessPuzzlesViewProps) {
-  const [pool, setPool] = useState<LichessPuzzle[]>(BUNDLED_LICHESS_PUZZLES);
+  const [pack12k, setPack12k] = useState<Awaited<ReturnType<typeof loadLichess12kPack>>>(null);
+  const [extraPool, setExtraPool] = useState<LichessPuzzle[]>(BUNDLED_LICHESS_PUZZLES);
   const [themeKey, setThemeKey] = useState<string>('mix');
   const [themePickerOpen, setThemePickerOpen] = useState(false);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(new Set());
@@ -54,26 +52,36 @@ export function LichessPuzzlesView({
   const [puzzle, setPuzzle] = useState<LichessPuzzle | null>(null);
   const [fen, setFen] = useState<string>(new Chess().fen());
   const [lastMove, setLastMove] = useState<[string, string] | undefined>(undefined);
-  const [stepIndex, setStepIndex] = useState<number>(0); // 0..solution.length
+  const [stepIndex, setStepIndex] = useState<number>(0);
   const [status, setStatus] = useState<'animating_setup' | 'playing' | 'wrong' | 'solved' | 'failed'>('playing');
   const [hadMistake, setHadMistake] = useState(false);
   const [lastDelta, setLastDelta] = useState<number | null>(null);
   const [statusText, setStatusText] = useState('');
   const [hintArrow, setHintArrow] = useState<CoachArrow[]>([]);
+  const [wrongBadgeSq, setWrongBadgeSq] = useState<string | null>(null);
+  const [boardResetKey, setBoardResetKey] = useState<number>(0);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   const timerRef = useRef<number | null>(null);
+  const revertTimerRef = useRef<number | null>(null);
 
-  const clearTimer = () => {
+  const clearTimers = () => {
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
+    }
+    if (revertTimerRef.current !== null) {
+      window.clearTimeout(revertTimerRef.current);
+      revertTimerRef.current = null;
     }
   };
 
   useEffect(() => {
     void listSolvedPuzzleIds().then((ids) => setSolvedIds(ids));
-    return () => clearTimer();
+    void loadLichess12kPack().then((loaded) => {
+      if (loaded) setPack12k(loaded);
+    });
+    return () => clearTimers();
   }, []);
 
   const orientation: PieceColor = useMemo(() => {
@@ -82,19 +90,20 @@ export function LichessPuzzlesView({
   }, [puzzle]);
 
   const startPuzzle = useCallback((target: LichessPuzzle) => {
-    clearTimer();
+    clearTimers();
     setPuzzle(target);
     setStepIndex(0);
     setHadMistake(false);
     setLastDelta(null);
     setHintArrow([]);
+    setWrongBadgeSq(null);
 
-    // Show position BEFORE opponent's setup move, then animate setup move (exact Lichess.org!)
     setFen(target.preSetupFen);
     setLastMove(undefined);
+    setBoardResetKey((k) => k + 1);
     setStatus('animating_setup');
     const playerTurn = target.fen.split(' ')[1] === 'b' ? 'Negras' : 'Blancas';
-    setStatusText(`Preparando posición...`);
+    setStatusText('Preparando posición...');
 
     timerRef.current = window.setTimeout(() => {
       const from = target.setupUci.slice(0, 2);
@@ -104,32 +113,32 @@ export function LichessPuzzlesView({
       setLastMove([from, to]);
       setStatus('playing');
       setStatusText(`Tu turno · Encuentra la mejor jugada para ${playerTurn}`);
-    }, 380);
+    }, 360);
   }, []);
 
   const loadNextPuzzle = useCallback(
-    (overrideTheme?: string, customPool?: LichessPuzzle[]) => {
+    (overrideTheme?: string) => {
       const activeTheme = overrideTheme ?? themeKey;
-      const activePool = customPool ?? pool;
       const exclude = new Set(solvedIds);
       if (puzzle) exclude.add(puzzle.id);
 
       const next = pickNextLichessPuzzle({
-        pool: activePool,
+        pack: pack12k,
+        fallbackPool: extraPool,
         themeKey: activeTheme,
         userRating: settings.puzzleRating,
         excludeIds: exclude,
       });
       if (next) startPuzzle(next);
     },
-    [pool, puzzle, settings.puzzleRating, solvedIds, startPuzzle, themeKey],
+    [extraPool, pack12k, puzzle, settings.puzzleRating, solvedIds, startPuzzle, themeKey],
   );
 
-  // Load initial puzzle on mount
   useEffect(() => {
     if (!puzzle) {
       const first = pickNextLichessPuzzle({
-        pool: BUNDLED_LICHESS_PUZZLES,
+        pack: pack12k,
+        fallbackPool: extraPool,
         themeKey: 'mix',
         userRating: settings.puzzleRating,
         excludeIds: solvedIds,
@@ -141,15 +150,14 @@ export function LichessPuzzlesView({
 
   const computeEloDelta = (puzzleRating: number, win: boolean): number => {
     const expected = 1 / (1 + Math.pow(10, (puzzleRating - settings.puzzleRating) / 400));
-    const k = 28;
-    const raw = Math.round(k * ((win ? 1 : 0) - expected));
+    const raw = Math.round(28 * ((win ? 1 : 0) - expected));
     return win ? Math.max(4, raw) : Math.min(-4, raw);
   };
 
   const applyRatingOutcome = async (target: LichessPuzzle, solvedClean: boolean) => {
-    if (lastDelta !== null) return; // already scored this puzzle
+    if (lastDelta !== null) return;
     const delta = computeEloDelta(target.rating, solvedClean);
-    const nextRating = Math.max(800, settings.puzzleRating + delta);
+    const nextRating = Math.max(600, settings.puzzleRating + delta);
     setLastDelta(delta);
 
     await recordSolvedPuzzle({
@@ -178,26 +186,37 @@ export function LichessPuzzlesView({
     try {
       mv = chess.move({ from, to, promotion });
     } catch {
+      setBoardResetKey((k) => k + 1);
       return;
     }
-    if (!mv) return;
+    if (!mv) {
+      setBoardResetKey((k) => k + 1);
+      return;
+    }
 
-    // Exact Lichess rule: also accept ANY immediate checkmate even if alternate mate-in-1!
     const isExactMatch = playedUci === expectedUci || chess.isCheckmate();
 
     if (!isExactMatch) {
       soundEngine.playError();
       setHadMistake(true);
       setStatus('wrong');
+      setWrongBadgeSq(to);
       setStatusText('Esa no es la jugada · Inténtalo de nuevo');
-      // Score loss once on first mistake (exact Lichess behavior)
+
+      // ALWAYS revert piece cleanly back to previous position after brief 240ms visual feedback!
+      if (revertTimerRef.current !== null) window.clearTimeout(revertTimerRef.current);
+      revertTimerRef.current = window.setTimeout(() => {
+        setBoardResetKey((k) => k + 1);
+        setWrongBadgeSq(null);
+      }, 240);
+
       if (!hadMistake) {
         await applyRatingOutcome(puzzle, false);
       }
       return;
     }
 
-    // Correct tactical move! Keep piece on its destination square!
+    // Correct tactical move -> keep piece settled!
     soundEngine.playMoveEvent({
       san: mv.san,
       captured: Boolean(mv.captured),
@@ -210,8 +229,8 @@ export function LichessPuzzlesView({
     setLastMove([mv.from, mv.to]);
     setStepIndex(nextIdx);
     setHintArrow([]);
+    setWrongBadgeSq(null);
 
-    // Finished the whole puzzle?
     if (nextIdx >= puzzle.solution.length || chess.isCheckmate()) {
       soundEngine.playSuccess();
       setStatus('solved');
@@ -222,7 +241,7 @@ export function LichessPuzzlesView({
       return;
     }
 
-    // Multi-move puzzle -> opponent plays automatic reply!
+    // Opponent auto-reply
     setStatus('animating_setup');
     setStatusText('¡Buen movimiento! ¡Sigue así!');
 
@@ -250,11 +269,11 @@ export function LichessPuzzlesView({
 
   const handleRevealSolution = async () => {
     if (!puzzle || status === 'solved' || status === 'failed') return;
-    clearTimer();
+    clearTimers();
     setHadMistake(true);
+    setWrongBadgeSq(null);
     await applyRatingOutcome(puzzle, false);
 
-    // Step through remaining solution on board so user sees the final position + green arrow of next move
     const expectedUci = puzzle.solution[stepIndex];
     if (expectedUci && expectedUci.length >= 4) {
       setHintArrow([{ from: expectedUci.slice(0, 2), to: expectedUci.slice(2, 4), brush: 'green' }]);
@@ -283,7 +302,7 @@ export function LichessPuzzlesView({
     try {
       const daily = await fetchLichessDailyPuzzle();
       if (daily) {
-        setPool((prev) => (prev.some((p) => p.id === daily.id) ? prev : [daily, ...prev]));
+        setExtraPool((prev) => (prev.some((p) => p.id === daily.id) ? prev : [daily, ...prev]));
         startPuzzle(daily);
       }
     } finally {
@@ -291,37 +310,15 @@ export function LichessPuzzlesView({
     }
   };
 
-  const handleSelectTheme = async (nextKey: string) => {
-    setThemeKey(nextKey);
-    setThemePickerOpen(false);
-    loadNextPuzzle(nextKey);
-
-    // Quietly fetch a fresh live Lichess batch for this angle in the background so pool stays infinite!
-    const filter = PUZZLE_THEME_FILTERS.find((f) => f.key === nextKey);
-    if (filter) {
-      setLoadingLive(true);
-      try {
-        const live = await fetchLichessLiveBatch(filter.lichessAngle, 12);
-        if (live.length > 0) {
-          setPool((prev) => {
-            const ids = new Set(prev.map((p) => p.id));
-            return [...prev, ...live.filter((x) => !ids.has(x.id))];
-          });
-        }
-      } finally {
-        setLoadingLive(false);
-      }
-    }
-  };
-
   const activeFilterLabel =
     PUZZLE_THEME_FILTERS.find((f) => f.key === themeKey)?.label ?? 'Todos mezclados';
 
+  const totalPuzzlesAvailable = pack12k ? pack12k.puzzles.length : extraPool.length;
   const isFinished = status === 'solved' || status === 'failed';
 
   return (
-    <div className="h-[calc(100dvh-116px)] max-w-[540px] w-full mx-auto flex flex-col overflow-hidden px-2 pt-1.5">
-      {/* Compact Lichess Top Bar: Rating + Delta | Theme Selector (NEVER spoils current puzzle theme!) */}
+    <div className="h-[calc(100dvh-116px)] max-w-[540px] w-full mx-auto flex flex-col overflow-hidden overscroll-none px-2 pt-1.5">
+      {/* Compact Lichess Top Bar: Rating + Delta | Theme Selector */}
       <div className="flex items-center justify-between gap-2 pb-1.5 shrink-0 px-1">
         <div className="flex items-center gap-2">
           <div className="px-2.5 py-1 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center gap-1.5">
@@ -355,7 +352,7 @@ export function LichessPuzzlesView({
         </button>
       </div>
 
-      {/* Zero-scroll Chessboard */}
+      {/* Zero-scroll Chessboard with guaranteed wrong-move revert via boardResetKey */}
       <div className="shrink-0 flex justify-center">
         <ChessBoard
           fen={fen}
@@ -363,11 +360,12 @@ export function LichessPuzzlesView({
           interactive={status === 'playing' || status === 'wrong'}
           lastMove={lastMove}
           arrows={hintArrow}
+          boardResetKey={boardResetKey}
           squareBadge={
             status === 'solved' && lastMove
               ? { square: lastMove[1], kind: 'good' }
-              : status === 'wrong' && lastMove
-                ? { square: lastMove[1], kind: 'wrong' }
+              : wrongBadgeSq
+                ? { square: wrongBadgeSq, kind: 'wrong' }
                 : null
           }
           onMove={handlePlayerMove}
@@ -388,7 +386,7 @@ export function LichessPuzzlesView({
         {statusText}
       </div>
 
-      {/* Post-puzzle Area (Themes are revealed ONLY AFTER finishing — ZERO spoilers during play!) */}
+      {/* Bottom Area (Themes revealed ONLY after solving/failing!) */}
       <div className="flex-1 min-h-0 flex flex-col justify-between pt-2 pb-1 overflow-y-auto">
         {isFinished && puzzle ? (
           <div className="space-y-2">
@@ -444,8 +442,8 @@ export function LichessPuzzlesView({
               Ver solución
             </button>
 
-            <span className="text-[11px] font-semibold text-[var(--ink-50)]">
-              Puzzles reales de Lichess.org
+            <span className="text-[11px] font-semibold text-[var(--ink-50)] num-t">
+              {totalPuzzlesAvailable.toLocaleString('es-ES')} puzzles Lichess
             </span>
 
             <button
@@ -459,7 +457,7 @@ export function LichessPuzzlesView({
         )}
       </div>
 
-      {/* Theme Selector Modal (Mixed / Themes / Lichess Daily Puzzle) */}
+      {/* Theme Selector Modal */}
       {themePickerOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
@@ -471,9 +469,11 @@ export function LichessPuzzlesView({
           >
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
               <div>
-                <h3 className="text-sm font-black">Temas de Puzzles (Lichess.org)</h3>
+                <h3 className="text-sm font-black">
+                  Temas ({totalPuzzlesAvailable.toLocaleString('es-ES')} puzzles Lichess.org)
+                </h3>
                 <p className="text-[11px] text-[var(--ink-50)]">
-                  El tema nunca se muestra durante el puzzle
+                  El tema nunca se revela mientras resuelves
                 </p>
               </div>
               <button
@@ -485,7 +485,7 @@ export function LichessPuzzlesView({
               </button>
             </div>
 
-            <div className="overflow-y-auto py-2.5 space-y-1.5">
+            <div className="overflow-y-auto overscroll-contain py-2.5 space-y-1.5">
               <button
                 type="button"
                 onClick={() => void handleFetchDailyLichess()}
@@ -503,15 +503,16 @@ export function LichessPuzzlesView({
 
               {PUZZLE_THEME_FILTERS.map((f) => {
                 const active = f.key === themeKey;
-                const count =
-                  f.key === 'mix'
-                    ? pool.length
-                    : pool.filter((p) => p.themes.includes(f.key)).length;
+                const count = countThemeIn12kPack(pack12k, f.key);
                 return (
                   <button
                     key={f.key}
                     type="button"
-                    onClick={() => void handleSelectTheme(f.key)}
+                    onClick={() => {
+                      setThemeKey(f.key);
+                      setThemePickerOpen(false);
+                      loadNextPuzzle(f.key);
+                    }}
                     className={`w-full text-left px-3 py-2.5 rounded-2xl flex items-center justify-between transition ${
                       active
                         ? 'bg-[var(--orange-soft)] border border-[#FF6600]'
@@ -523,7 +524,9 @@ export function LichessPuzzlesView({
                       <div className="text-[10px] text-[var(--ink-50)] truncate">{f.description}</div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] font-bold text-[var(--ink-50)] num-t">{count}</span>
+                      <span className="text-[10px] font-bold text-[var(--ink-50)] num-t">
+                        {count.toLocaleString('es-ES')}
+                      </span>
                       {active && <Check className="w-4 h-4 text-[#FF6600]" />}
                     </div>
                   </button>

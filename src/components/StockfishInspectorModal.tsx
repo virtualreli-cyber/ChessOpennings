@@ -9,6 +9,7 @@ import {
   FlipVertical2,
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
+import { EvalBar } from './EvalBar';
 import { stockfish } from '../engine/stockfishService';
 import { formatEval, uciPvToSpanishSan } from '../engine/chessNotation';
 import { soundEngine } from '../engine/soundEngine';
@@ -152,17 +153,24 @@ export function StockfishInspectorModal({
           </span>
         </div>
 
-        {/* Full-Width Responsive Board capped to fit 100dvh cleanly */}
-        <div className="px-1 sm:px-2 shrink-0 flex justify-center">
-          <ChessBoard
-            fen={currentFen}
+        {/* Full-Width Responsive Board WITH Vertical EvalBar (Always Visible!) */}
+        <div className="px-1.5 sm:px-2 shrink-0 flex items-stretch justify-center gap-1.5">
+          <EvalBar
+            scoreCp={analysis?.scoreCp ?? 0}
+            mate={analysis?.mate ?? null}
             orientation={orientation}
-            interactive={true}
-            lastMove={currentLastMove}
-            arrows={candidateArrows}
-            onMove={applyMove}
-            maxWidthClass="max-w-[min(100%,48dvh)]"
           />
+          <div className="flex-1 min-w-0 max-w-[min(calc(100%-34px),48dvh)]">
+            <ChessBoard
+              fen={currentFen}
+              orientation={orientation}
+              interactive={true}
+              lastMove={currentLastMove}
+              arrows={candidateArrows}
+              onMove={applyMove}
+              maxWidthClass="max-w-full"
+            />
+          </div>
         </div>
 
         {/* Stockfish 19 MultiPV 3 Engine Lines Strip (Exact Lotus!) */}

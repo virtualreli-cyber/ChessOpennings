@@ -10,7 +10,7 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react';
-import { CARO_KANN_LINES, findChunkById } from '../data/openings/caroKann';
+import { ALL_OPENING_LINES, ALL_REPERTOIRES, findChunkById } from '../data/openings/repertoires';
 import {
   buildDailyWorkoutQueue,
   computeEffectiveMastery,
@@ -47,12 +47,12 @@ export function DailyWorkoutView({
   const nowMs = Date.now();
 
   const queue = useMemo(
-    () => buildDailyWorkoutQueue(CARO_KANN_LINES, progressMap, nowMs),
+    () => buildDailyWorkoutQueue(ALL_OPENING_LINES, progressMap, nowMs),
     [progressMap, nowMs],
   );
 
   const stats = useMemo(() => {
-    const totalChunks = CARO_KANN_LINES.reduce((s, l) => s + l.chunks.length, 0);
+    const totalChunks = ALL_OPENING_LINES.reduce((s, l) => s + l.chunks.length, 0);
     let started = 0;
     let totalSteps = 0;
     let decayedCount = 0;
@@ -69,7 +69,7 @@ export function DailyWorkoutView({
       started,
       decayedCount,
       avgOutOf10: (totalSteps / Math.max(1, totalChunks)).toFixed(1),
-      totalPlies: CARO_KANN_LINES.reduce((s, l) => s + l.plies.length, 0),
+      totalPlies: ALL_OPENING_LINES.reduce((s, l) => s + l.plies.length, 0),
     };
   }, [progressMap, nowMs]);
 
@@ -86,10 +86,10 @@ export function DailyWorkoutView({
               Entreno Diario · Método Lotus 0/10
             </div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-              Domina la Defensa Caro-Kann
+              Tu Repertorio de Aperturas
             </h1>
             <p className="text-xs sm:text-sm text-white/90">
-              7 líneas de menor a mayor dificultad ({stats.totalPlies} semijugadas narradas · Stockfish 19 NNUE).
+              {ALL_REPERTOIRES.length} aperturas · {ALL_OPENING_LINES.length} líneas verificadas ({stats.totalPlies} semijugadas narradas · Stockfish 19).
             </p>
           </div>
 
@@ -222,7 +222,7 @@ export function DailyWorkoutView({
             onClick={onGoToOpenings}
             className="text-xs font-bold text-[#FF6600] hover:underline"
           >
-            Ver 7 líneas
+            Ver 6 aperturas
           </button>
         </div>
 
@@ -285,7 +285,7 @@ export function DailyWorkoutView({
           <BookOpen className="w-5 h-5 text-[#C6283B]" />
           <div className="text-sm font-black">Curso y Variantes</div>
           <div className="text-[11px] text-[var(--ink-50)]">
-            Mapa 0/10 y mini-tableros de las 7 líneas
+            6 aperturas · 60 líneas narradas
           </div>
         </button>
 

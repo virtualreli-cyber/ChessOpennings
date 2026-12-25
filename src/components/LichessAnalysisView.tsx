@@ -13,6 +13,7 @@ import {
   Unlink,
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
+import { EvalBar } from './EvalBar';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
 import { AnalysisBoardView } from './AnalysisBoardView';
 import {
@@ -306,27 +307,36 @@ export function LichessAnalysisView({
             />
           </div>
 
-          {/* Board */}
-          <div className="shrink-0 flex justify-center">
+          {/* Board WITH Vertical EvalBar Always Visible */}
+          <div className="shrink-0 flex items-stretch justify-center gap-1.5">
             {mv && (
-              <ChessBoard
-                fen={mv.fenAfter}
-                orientation={reviewRecord.userColor}
-                interactive={false}
-                lastMove={[mv.uci.slice(0, 2), mv.uci.slice(2, 4)]}
-                arrows={arrows}
-                squareBadge={{
-                  square: mv.uci.slice(2, 4),
-                  kind:
-                    mv.classification === 'blunder' || mv.classification === 'mistake'
-                      ? 'wrong'
-                      : mv.classification === 'book'
-                        ? 'book'
-                        : 'good',
-                }}
-                onMove={() => {}}
-                maxWidthClass="max-w-[min(100%,42dvh)]"
-              />
+              <>
+                <EvalBar
+                  scoreCp={mv.evalAfterCp}
+                  mate={mv.mateAfter}
+                  orientation={reviewRecord.userColor}
+                />
+                <div className="flex-1 min-w-0 max-w-[min(calc(100%-34px),42dvh)]">
+                  <ChessBoard
+                    fen={mv.fenAfter}
+                    orientation={reviewRecord.userColor}
+                    interactive={false}
+                    lastMove={[mv.uci.slice(0, 2), mv.uci.slice(2, 4)]}
+                    arrows={arrows}
+                    squareBadge={{
+                      square: mv.uci.slice(2, 4),
+                      kind:
+                        mv.classification === 'blunder' || mv.classification === 'mistake'
+                          ? 'wrong'
+                          : mv.classification === 'book'
+                            ? 'book'
+                            : 'good',
+                    }}
+                    onMove={() => {}}
+                    maxWidthClass="max-w-full"
+                  />
+                </div>
+              </>
             )}
           </div>
 

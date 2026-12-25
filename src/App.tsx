@@ -22,7 +22,11 @@ import {
   RandomQuizModal,
   type QuizPositionItem,
 } from './components/RandomQuizModal';
-import { CARO_KANN_LINES, findChunkById } from './data/openings/caroKann';
+import {
+  ALL_OPENING_LINES,
+  findChunkById,
+  findRepertoireById,
+} from './data/openings/repertoires';
 import {
   listUnresolvedMistakes,
   loadAllChunkProgress,
@@ -50,9 +54,7 @@ type LearnSubTab = 'workout' | 'openings' | 'endgames';
 export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('learn');
   const [learnSubTab, setLearnSubTab] = useState<LearnSubTab>('openings');
-  const [inCaroKannCourse, setInCaroKannCourse] = useState<{ active: boolean; lineId?: string }>({
-    active: false,
-  });
+  const [activeRepertoireId, setActiveRepertoireId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -60,6 +62,7 @@ export function App() {
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
 
   const [trainerSession, setTrainerSession] = useState<{
+    openingName: string;
     line: OpeningLine;
     chunk: TheoryChunk;
     openExplanations?: boolean;
@@ -67,6 +70,7 @@ export function App() {
 
   const [globalQuiz, setGlobalQuiz] = useState<{
     kind: 'mastery' | 'rank_test';
+    openingName: string;
     title: string;
     subtitle: string;
     items: QuizPositionItem[];
@@ -121,7 +125,8 @@ export function App() {
   const handleOpenTrainer = useCallback(
     (line: OpeningLine, chunk: TheoryChunk, openExplanations = false) => {
       window.scrollTo({ top: 0, behavior: 'instant' });
-      setTrainerSession({ line, chunk, openExplanations });
+      const repName = findRepertoireById(line.repertoireId)?.name ?? 'Apertura';
+      setTrainerSession({ openingName: repName, line, chunk, openExplanations });
     },
     [],
   );
@@ -135,16 +140,19 @@ export function App() {
   }, []);
 
   const handleLaunchMasterySession = useCallback(
-    (kind: 'mastery' | 'rank_test') => {
+    (kind: 'mastery' | 'rank_test', filterRepertoireId?: string) => {
       const now = Date.now();
+      const targetRep = filterRepertoireId ? findRepertoireById(filterRepertoireId) : undefined;
       const sources: Array<{ line: OpeningLine; startPly: number; endPly: number }> = [];
       const involvedChunkIds: string[] = [];
 
-      const practiced = Array.from(progressMap.values()).sort((a, b) => {
-        const ea = computeEffectiveMastery(a, now);
-        const eb = computeEffectiveMastery(b, now);
-        return ea.steps - eb.steps;
-      });
+      const practiced = Array.from(progressMap.values())
+        .filter((p) => !filterRepertoireId || p.repertoireId === filterRepertoireId)
+        .sort((a, b) => {
+          const ea = computeEffectiveMastery(a, now);
+          const eb = computeEffectiveMastery(b, now);
+          return ea.steps - eb.steps;
+        });
 
       if (practiced.length > 0) {
         for (const p of practiced.slice(0, 6)) {
@@ -159,7 +167,8 @@ export function App() {
           }
         }
       } else {
-        for (const line of CARO_KANN_LINES.slice(0, 2)) {
+        const seedLines = targetRep ? targetRep.lines.slice(0, 2) : ALL_OPENING_LINES.slice(0, 2);
+        for (const line of seedLines) {
           const c = line.chunks[0];
           sources.push({ line, startPly: c.startPly, endPly: c.endPly });
           involvedChunkIds.push(c.id);
@@ -168,10 +177,12 @@ export function App() {
 
       const maxCount = kind === 'rank_test' ? 12 : 8;
       const items = buildRandomQuizItems(sources, maxCount);
+      const openingLabel = targetRep?.name ?? 'Repertorio General';
 
       setGlobalQuiz({
         kind,
-        title: kind === 'rank_test' ? 'Test de Rango · Caro-Kann' : 'Mejora tu dominio',
+        openingName: openingLabel,
+        title: kind === 'rank_test' ? `Test de Rango · ${openingLabel}` : 'Mejora tu dominio',
         subtitle:
           kind === 'rank_test'
             ? 'Posiciones aleatorias de tus variantes'
@@ -206,11 +217,10 @@ export function App() {
     setGlobalQuiz(null);
   };
 
-  // Show full-screen zero-scroll Opening Trainer when active
   if (trainerSession) {
     return (
       <OpeningTrainerView
-        openingName="Defensa Caro-Kann"
+        openingName={trainerSession.openingName}
         line={trainerSession.line}
         initialChunk={trainerSession.chunk}
         initialOpenExplanations={trainerSession.openExplanations}
@@ -224,11 +234,12 @@ export function App() {
     );
   }
 
-  const showingCaroCourse = mainTab === 'learn' && learnSubTab === 'openings' && inCaroKannCourse.active && !settingsOpen;
+  const activeRepertoire = activeRepertoireId ? findRepertoireById(activeRepertoireId) : undefined;
+  const showingCourse =
+    mainTab === 'learn' && learnSubTab === 'openings' && Boolean(activeRepertoire) && !settingsOpen;
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--page)] text-[var(--ink)] transition-colors duration-200">
-      {/* Exact Lotus Chess Top Header: Brand / "< Caro-Kann" | Flame Streak + Theme + Profile */}
       <header className="sticky top-0 z-30 bg-[var(--page)]/95 backdrop-blur-md border-b border-[var(--border)]">
         <div className="max-w-[680px] mx-auto px-3 h-12 flex items-center justify-between">
           {settingsOpen ? (
@@ -240,14 +251,14 @@ export function App() {
               <ArrowLeft className="w-5 h-5" />
               Ajustes y Voces
             </button>
-          ) : showingCaroCourse ? (
+          ) : showingCourse && activeRepertoire ? (
             <button
               type="button"
-              onClick={() => setInCaroKannCourse({ active: false })}
-              className="flex items-center gap-1.5 font-black text-base"
+              onClick={() => setActiveRepertoireId(null)}
+              className="flex items-center gap-1.5 font-black text-base truncate"
             >
-              <ArrowLeft className="w-5 h-5" />
-              Caro-Kann
+              <ArrowLeft className="w-5 h-5 shrink-0" />
+              <span className="truncate">{activeRepertoire.name}</span>
             </button>
           ) : (
             <button
@@ -255,7 +266,7 @@ export function App() {
               onClick={() => {
                 setMainTab('learn');
                 setLearnSubTab('openings');
-                setInCaroKannCourse({ active: false });
+                setActiveRepertoireId(null);
               }}
               className="flex items-center gap-2 focus:outline-none"
             >
@@ -268,7 +279,7 @@ export function App() {
             </button>
           )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <span
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--orange-soft)] text-[#FF6600] text-xs font-black num-t"
               title="Racha diaria"
@@ -307,8 +318,7 @@ export function App() {
           </div>
         </div>
 
-        {/* Exact Lotus Top Sub-Tabs under "Aprender" when on home shelf: Entreno | Aperturas | Finales */}
-        {!settingsOpen && mainTab === 'learn' && !showingCaroCourse && (
+        {!settingsOpen && mainTab === 'learn' && !showingCourse && (
           <div className="max-w-[680px] mx-auto grid grid-cols-3 px-2">
             {(
               [
@@ -337,7 +347,6 @@ export function App() {
         )}
       </header>
 
-      {/* Main Content Area */}
       <main className="flex-1">
         {settingsOpen ? (
           <SettingsView
@@ -358,29 +367,29 @@ export function App() {
               onStartDrill={(line, chunk, mode) =>
                 handleOpenTrainer(line, chunk, mode === 'briefing' || mode === 'study')
               }
-              onLaunchMasterySession={handleLaunchMasterySession}
+              onLaunchMasterySession={(kind) => handleLaunchMasterySession(kind)}
               onGoToOpenings={() => {
                 setLearnSubTab('openings');
-                setInCaroKannCourse({ active: true });
+                setActiveRepertoireId(null);
               }}
               onGoToEndgames={() => setLearnSubTab('endgames')}
             />
           ) : learnSubTab === 'openings' ? (
-            inCaroKannCourse.active ? (
+            activeRepertoire ? (
               <OpeningsPathView
+                repertoire={activeRepertoire}
                 settings={settings}
                 progressMap={progressMap}
-                initialSelectedLineId={inCaroKannCourse.lineId}
-                onBackToShelf={() => setInCaroKannCourse({ active: false })}
                 onOpenTrainer={handleOpenTrainer}
-                onLaunchMasterySession={handleLaunchMasterySession}
+                onLaunchMasterySession={(kind, repId) => handleLaunchMasterySession(kind, repId)}
               />
             ) : (
               <OpeningsHomeView
                 progressMap={progressMap}
-                onOpenCaroKannCourse={(lineId) =>
-                  setInCaroKannCourse({ active: true, lineId })
-                }
+                onOpenRepertoire={(repId) => {
+                  window.scrollTo({ top: 0, behavior: 'instant' });
+                  setActiveRepertoireId(repId);
+                }}
                 onLaunchQuickMastery={() => handleLaunchMasterySession('mastery')}
               />
             )
@@ -402,10 +411,9 @@ export function App() {
         )}
       </main>
 
-      {/* Global Lotus Mastery Review / Rank Test Modal */}
       {globalQuiz && (
         <RandomQuizModal
-          openingName="Defensa Caro-Kann"
+          openingName={globalQuiz.openingName}
           title={globalQuiz.title}
           subtitle={globalQuiz.subtitle}
           items={globalQuiz.items}
@@ -416,7 +424,6 @@ export function App() {
         />
       )}
 
-      {/* Exact Lotus Floating Capsule Bottom Navigation Bar (Aprender | Analizar | Puzzles) */}
       <nav className="fixed bottom-3 inset-x-0 z-40 pointer-events-none px-4 pb-safe">
         <div className="max-w-[360px] mx-auto pointer-events-auto rounded-full bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-xl grid grid-cols-3 p-1">
           {(
