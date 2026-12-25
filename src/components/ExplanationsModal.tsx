@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  Compass,
-  ShieldAlert,
-  Sparkles,
-  Target,
   Volume2,
   VolumeX,
   X,
@@ -20,26 +16,29 @@ import { speechNarrator } from '../engine/speechNarrator';
 import type { AppSettings, CoachArrow, OpeningLine } from '../types/chess';
 
 interface ExplanationsModalProps {
+  openingName?: string;
   line: OpeningLine;
-  initialPlyIndex?: number; // 0-based ply index to start viewing
+  initialPlyIndex?: number;
   settings: AppSettings;
   onClose: () => void;
 }
 
 /**
- * Exact Lotus Chess "Explicaciones" step-by-step modal (seen in video 22.34.49 at 01:46-02:46):
- * - Walks move by move through BOTH White and Black with full narration, Sentido, Amenaza & Intención.
- * - Ends with dedicated green "El plan" slides (Structure + White plan + Black plan + Middlegame transition).
- * - NEVER disappears on its own: always waits for the user to tap "Continuar" or "←".
+ * Pixel-accurate zero-scroll Lotus Chess "Explicaciones" modal (from video 23.29.05 rows 2-5):
+ * - Always displays Opening Name + Line Name at the top.
+ * - Full-width board + glued Lotus explanation strip (soft gray for moves, solid bright green for "El plan").
+ * - Keeps our richer, developed coaching text + compact Sentido / Amenaza / Intención breakdown.
+ * - NEVER disappears on its own: always waits for manual ← or orange "Continuar".
+ * - Fits cleanly in 100dvh on mobile with ZERO outer page scrolling.
  */
 export function ExplanationsModal({
+  openingName = 'Defensa Caro-Kann',
   line,
   initialPlyIndex = 0,
   settings,
   onClose,
 }: ExplanationsModalProps) {
-  // Steps: 0..line.plies.length-1 are individual plies, then 2 final "El plan" slides
-  const totalSteps = line.plies.length + 2;
+  const totalSteps = line.plies.length + 2; // all plies + 2 green "El plan" slides
   const [step, setStep] = useState<number>(
     Math.max(0, Math.min(totalSteps - 1, initialPlyIndex)),
   );
@@ -53,16 +52,15 @@ export function ExplanationsModal({
     };
   }, []);
 
-  const isPlanWhiteSlide = step === line.plies.length;
-  const isPlanBlackSlide = step === line.plies.length + 1;
-  const isPlanSlide = isPlanWhiteSlide || isPlanBlackSlide;
+  const isPlanWhite = step === line.plies.length;
+  const isPlanBlack = step === line.plies.length + 1;
+  const isPlanSlide = isPlanWhite || isPlanBlack;
 
-  const plyCountToRender = isPlanSlide ? line.plies.length : step + 1;
+  const plyCount = isPlanSlide ? line.plies.length : step + 1;
   const boardPos = useMemo(
-    () => getPositionAtPly(line.plies, plyCountToRender),
-    [line.plies, plyCountToRender],
+    () => getPositionAtPly(line.plies, plyCount),
+    [line.plies, plyCount],
   );
-
   const currentPly = !isPlanSlide ? line.plies[step] : null;
   const progressPct = Math.round(((step + 1) / totalSteps) * 100);
 
@@ -77,7 +75,7 @@ export function ExplanationsModal({
     ];
   }, [isPlanSlide, boardPos.lastMove, step]);
 
-  const speakCurrentSlide = () => {
+  const toggleVoice = () => {
     if (!settings.voiceNarrationEnabled || !speechNarrator.isSupported()) return;
     if (isSpeaking) {
       speechNarrator.stop();
@@ -85,13 +83,13 @@ export function ExplanationsModal({
     }
     if (currentPly) {
       speechNarrator.speakPly(currentPly, step, true);
-    } else if (isPlanWhiteSlide) {
+    } else if (isPlanWhite) {
       speechNarrator.speakText(
         `El plan en ${line.shortName}. Estructura: ${line.plans.estructuraPeones} Planes de las Blancas: ${line.plans.planesBlancas.join(' ')}`,
       );
-    } else if (isPlanBlackSlide) {
+    } else {
       speechNarrator.speakText(
-        `Planes estratégicos de las Negras: ${line.plans.planesNegras.join(' ')} Transición al medio juego: ${line.plans.transicionMedioJuego}`,
+        `Planes de las Negras: ${line.plans.planesNegras.join(' ')} ${line.plans.transicionMedioJuego}`,
       );
     }
   };
@@ -99,27 +97,27 @@ export function ExplanationsModal({
   useEffect(() => {
     speechNarrator.stop();
     if (settings.voiceAutoPlay && settings.voiceNarrationEnabled) {
-      if (currentPly) {
-        speechNarrator.speakPly(currentPly, step, false);
-      } else if (isPlanWhiteSlide) {
-        speechNarrator.speakText(`El plan de las Blancas. ${line.plans.planesBlancas[0]}`);
-      } else if (isPlanBlackSlide) {
-        speechNarrator.speakText(`Tu plan con Negras. ${line.plans.planesNegras[0]}`);
-      }
+      if (currentPly) speechNarrator.speakPly(currentPly, step, false);
+      else if (isPlanWhite) speechNarrator.speakText(`El plan de las Blancas. ${line.plans.planesBlancas[0]}`);
+      else if (isPlanBlack) speechNarrator.speakText(`Tu plan con Negras. ${line.plans.planesNegras[0]}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[var(--page)] flex flex-col">
-      {/* Top Bar matching Lotus Explicaciones */}
-      <div className="max-w-[680px] w-full mx-auto px-3 pt-3 pb-2 space-y-2">
+    <div className="fixed inset-0 z-50 h-dvh bg-[var(--page)] flex flex-col overflow-hidden">
+      {/* Compact Header (Always showing Opening + Line) */}
+      <div className="max-w-[540px] w-full mx-auto px-3 pt-2 pb-1.5 shrink-0 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="w-9" />
-          <div className="text-center">
-            <h2 className="text-base font-black">Explicaciones</h2>
-            <p className="text-[11px] text-[var(--ink-50)]">
-              {line.shortName} · {isPlanSlide ? 'El plan estratégico' : `Jugada ${step + 1} de ${line.plies.length}`}
+          <div className="w-8 text-[11px] font-black text-[var(--ink-50)] num-t">
+            {step + 1}/{totalSteps}
+          </div>
+          <div className="text-center min-w-0 flex-1">
+            <h2 className="text-sm font-black leading-tight truncate">
+              Explicaciones · {openingName}
+            </h2>
+            <p className="text-[11px] text-[var(--ink-50)] truncate">
+              {line.shortName} ({line.eco})
             </p>
           </div>
           <button
@@ -128,26 +126,26 @@ export function ExplanationsModal({
               speechNarrator.stop();
               onClose();
             }}
-            className="w-9 h-9 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--ink-70)] hover:text-[var(--ink)]"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-70)] hover:bg-[var(--inset)]"
             aria-label="Cerrar explicaciones"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Orange Lotus progress bar (turns green on final Plan slides!) */}
-        <div className="w-full h-1.5 rounded-full bg-[var(--inset)] overflow-hidden">
+        {/* Exact 4px Lotus Progress Bar */}
+        <div className="w-full h-1 rounded-full bg-[var(--inset)] overflow-hidden">
           <div
             className={`h-full transition-all duration-300 ${
-              isPlanSlide ? 'bg-[#42C946]' : 'bg-[#FF8500]'
+              isPlanSlide ? 'bg-[#38BA3C]' : 'bg-[#FF7A00]'
             }`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        {/* Eval + Voice button row */}
+        {/* Single-line Eval + Voice row */}
         <div className="flex items-center justify-between text-xs pt-0.5">
-          <span className="font-semibold text-[var(--ink-70)]">
+          <span className="text-[var(--ink-70)]">
             Evaluación:{' '}
             <strong className="num-t text-[var(--ink)]">
               {formatEval(currentPly ? currentPly.evalCp : line.plies[line.plies.length - 1].evalCp)}
@@ -157,163 +155,138 @@ export function ExplanationsModal({
           {settings.voiceNarrationEnabled && speechNarrator.isSupported() && (
             <button
               type="button"
-              onClick={speakCurrentSlide}
-              className={`px-3 py-1 rounded-xl text-xs font-black inline-flex items-center gap-1.5 transition ${
+              onClick={toggleVoice}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-black inline-flex items-center gap-1 transition ${
                 isSpeaking ? 'bg-[#FF6600] text-white' : 'lotus-btn-peach'
               }`}
             >
-              {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-              {isSpeaking ? 'Parar voz' : 'Escuchar'}
+              {isSpeaking ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+              {isSpeaking ? 'Parar' : 'Escuchar'}
             </button>
           )}
         </div>
       </div>
 
-      {/* Scrollable Middle: Board + Glued Explanation Panel */}
-      <div className="flex-1 overflow-y-auto px-3 pb-4">
-        <div className="max-w-[680px] mx-auto space-y-0">
-          <div className="max-w-[440px] mx-auto">
-            <ChessBoard
-              fen={boardPos.fen}
-              orientation={line.color}
-              interactive={false}
-              lastMove={boardPos.lastMove}
-              arrows={arrows}
-              onMove={() => {}}
-              maxWidthClass="max-w-[440px]"
-            />
-          </div>
+      {/* Zero-scroll Main Stack: Board + Glued Lotus Explanation Strip */}
+      <div className="flex-1 min-h-0 flex flex-col max-w-[540px] w-full mx-auto">
+        <div className="px-1 sm:px-2 shrink-0 flex justify-center">
+          <ChessBoard
+            fen={boardPos.fen}
+            orientation={line.color}
+            interactive={false}
+            lastMove={boardPos.lastMove}
+            arrows={arrows}
+            onMove={() => {}}
+            maxWidthClass="max-w-[min(100%,45dvh)]"
+          />
+        </div>
 
-          {/* Glued Explanation Card (Green header for "El plan", clean neutral card for plies) */}
-          <div className="mt-2">
-            {currentPly ? (
-              <div className="lotus-card rounded-2xl p-4 space-y-3">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`px-2.5 py-1 rounded-lg text-xs font-black num-t ${
-                      step % 2 === 0
-                        ? 'bg-[#f5f2ec] text-[#111820] border border-[var(--border-strong)]'
-                        : 'bg-[#1a2229] text-[#f6f4f1]'
-                    }`}
-                  >
-                    {formatMoveNumber(step)} {toSpanishSan(currentPly.san)}
-                  </span>
-                  <span className="text-xs font-bold text-[var(--ink-50)]">
-                    {step % 2 === 0 ? 'Jugada de las Blancas' : 'Jugada de las Negras'}
-                  </span>
+        {/* Glued Lotus Explanation Box (fills remaining space cleanly without outer scroll!) */}
+        <div
+          className={`flex-1 min-h-0 mt-1.5 mx-1 sm:mx-2 rounded-2xl overflow-y-auto px-3.5 py-2.5 transition-colors ${
+            isPlanSlide
+              ? 'bg-[#38BA3C] text-white shadow-inner'
+              : 'bg-[var(--banner)] text-[var(--ink)]'
+          }`}
+        >
+          {currentPly ? (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-black num-t ${
+                    step % 2 === 0
+                      ? 'bg-white text-[#111820] border border-[var(--border)]'
+                      : 'bg-[#1a2229] text-white'
+                  }`}
+                >
+                  {formatMoveNumber(step)} {toSpanishSan(currentPly.san)}
+                </span>
+                <span className="text-[11px] font-bold text-[var(--ink-50)]">
+                  {step % 2 === 0 ? 'Blancas' : 'Negras'}
+                </span>
+              </div>
+
+              <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">
+                {currentPly.narracion}
+              </p>
+
+              <div className="space-y-1 text-[11.5px] leading-snug pt-0.5 border-t border-[var(--border)]">
+                <div>
+                  <strong className="text-[#2563EB]">Sentido: </strong>
+                  <span className="text-[var(--ink-70)]">{currentPly.sentido}</span>
                 </div>
-
-                <p className="text-sm font-semibold leading-relaxed text-[var(--ink)]">
-                  {currentPly.narracion}
-                </p>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2 text-xs">
-                    <Compass className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-black text-[#2563EB]">Sentido: </span>
-                      <span className="text-[var(--ink-70)]">{currentPly.sentido}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2 text-xs">
-                    <ShieldAlert className="w-4 h-4 text-[#C6283B] shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-black text-[#C6283B]">Amenaza: </span>
-                      <span className="text-[var(--ink-70)]">{currentPly.amenaza}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2 rounded-xl bg-[var(--inset)] px-3 py-2 text-xs">
-                    <Target className="w-4 h-4 text-[#2F8D1B] shrink-0 mt-0.5" />
-                    <div>
-                      <span className="font-black text-[#2F8D1B]">Intención: </span>
-                      <span className="text-[var(--ink-70)]">{currentPly.intencion}</span>
-                    </div>
-                  </div>
+                <div>
+                  <strong className="text-[#C6283B]">Amenaza: </strong>
+                  <span className="text-[var(--ink-70)]">{currentPly.amenaza}</span>
+                </div>
+                <div>
+                  <strong className="text-[#2F8D1B]">Intención: </strong>
+                  <span className="text-[var(--ink-70)]">{currentPly.intencion}</span>
                 </div>
               </div>
-            ) : isPlanWhiteSlide ? (
-              <div className="rounded-2xl overflow-hidden shadow-md border border-[#38BA3C]/30">
-                <div className="bg-gradient-to-r from-[#2FA934] to-[#46CE4B] text-white px-4 py-2.5 flex items-center gap-2 font-black text-sm">
-                  <Sparkles className="w-4 h-4" />
-                  El plan · Estructura y objetivo de las Blancas
-                </div>
-                <div className="bg-[var(--surface)] p-4 space-y-3 text-xs sm:text-sm">
-                  <p className="text-[var(--ink)] font-medium leading-relaxed">
-                    <strong>Estructura:</strong> {line.plans.estructuraPeones}
-                  </p>
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-black uppercase text-[var(--ink-50)]">
-                      ♔ Planes estratégicos de las Blancas
-                    </div>
-                    {line.plans.planesBlancas.map((p, i) => (
-                      <div key={i} className="rounded-xl bg-[var(--inset)] px-3 py-2 text-xs text-[var(--ink-70)]">
-                        <strong>{i + 1}.</strong> {p}
-                      </div>
-                    ))}
-                  </div>
-                </div>
+            </div>
+          ) : isPlanWhite ? (
+            <div className="space-y-1.5 text-white">
+              <div className="text-xs font-black uppercase tracking-wider text-white/85">
+                El plan · Estructura y objetivo de las Blancas
               </div>
-            ) : (
-              <div className="rounded-2xl overflow-hidden shadow-md border border-[#38BA3C]/30">
-                <div className="bg-gradient-to-r from-[#2FA934] to-[#46CE4B] text-white px-4 py-2.5 flex items-center gap-2 font-black text-sm">
-                  <Sparkles className="w-4 h-4" />
-                  El plan · Tu estrategia con Negras y medio juego
-                </div>
-                <div className="bg-[var(--surface)] p-4 space-y-3 text-xs sm:text-sm">
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-black uppercase text-[#FF6600]">
-                      ♚ Planes estratégicos de las Negras
-                    </div>
-                    {line.plans.planesNegras.map((p, i) => (
-                      <div key={i} className="rounded-xl bg-[var(--inset)] px-3 py-2 text-xs text-[var(--ink-70)]">
-                        <strong>{i + 1}.</strong> {p}
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-xs text-[var(--ink-70)] leading-relaxed pt-1 border-t border-[var(--border)]">
-                    <strong className="text-[#2F8D1B]">Transición al medio juego:</strong>{' '}
-                    {line.plans.transicionMedioJuego}
-                  </p>
-                </div>
+              <p className="text-xs leading-snug font-medium text-white/95">
+                {line.plans.estructuraPeones}
+              </p>
+              <ul className="space-y-1 text-xs leading-snug pt-1">
+                {line.plans.planesBlancas.map((p, i) => (
+                  <li key={i}>• {p}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="space-y-1.5 text-white">
+              <div className="text-xs font-black uppercase tracking-wider text-white/85">
+                El plan · Tu estrategia con Negras y medio juego
               </div>
-            )}
-          </div>
+              <ul className="space-y-1 text-xs leading-snug">
+                {line.plans.planesNegras.map((p, i) => (
+                  <li key={i}>• {p}</li>
+                ))}
+              </ul>
+              <p className="text-xs leading-snug font-semibold pt-1 border-t border-white/25">
+                {line.plans.transicionMedioJuego}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Bottom Sticky Lotus Bar: ← Back + Orange "Continuar" (always manual!) */}
-      <div className="border-t border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md px-3 py-3 pb-safe">
-        <div className="max-w-[680px] mx-auto flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
-            disabled={step === 0}
-            className="w-12 h-12 rounded-2xl bg-[var(--inset)] flex items-center justify-center text-[var(--ink)] disabled:opacity-35 transition active:scale-95 shrink-0"
-            aria-label="Jugada anterior"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
+      {/* Pinned Exact Lotus Bottom Bar: ← Back + Wide Orange Continuar */}
+      <footer className="max-w-[540px] w-full mx-auto px-3 py-2.5 pb-safe shrink-0 flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => setStep((s) => Math.max(0, s - 1))}
+          disabled={step === 0}
+          className="w-12 h-11 rounded-2xl bg-[var(--inset)] flex items-center justify-center text-[var(--ink)] disabled:opacity-35 transition active:scale-95 shrink-0"
+          aria-label="Anterior"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (step < totalSteps - 1) {
-                setStep((s) => s + 1);
-              } else {
-                speechNarrator.stop();
-                onClose();
-              }
-            }}
-            className={`flex-1 h-12 rounded-2xl text-sm font-black transition active:scale-98 ${
-              step === totalSteps - 1
-                ? 'bg-[#42C946] text-white shadow-md'
-                : 'lotus-btn-orange'
-            }`}
-          >
-            {step === totalSteps - 1 ? 'Terminar explicaciones' : 'Continuar'}
-          </button>
-        </div>
-      </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (step < totalSteps - 1) setStep((s) => s + 1);
+            else {
+              speechNarrator.stop();
+              onClose();
+            }
+          }}
+          className={`flex-1 h-11 rounded-2xl text-sm font-black transition active:scale-98 ${
+            step === totalSteps - 1
+              ? 'bg-[#38BA3C] text-white shadow-md'
+              : 'lotus-btn-orange'
+          }`}
+        >
+          {step === totalSteps - 1 ? 'Terminar' : 'Continuar'}
+        </button>
+      </footer>
     </div>
   );
 }

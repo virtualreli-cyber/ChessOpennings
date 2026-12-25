@@ -1,15 +1,19 @@
 import Dexie, { type Table } from 'dexie';
 import {
   DEFAULT_SETTINGS,
+  type AnalyzedGameRecord,
   type AppSettings,
   type ChunkProgress,
   type MistakeRecord,
+  type SolvedPuzzleRecord,
 } from '../types/chess';
 
 class ChessOpenningsDB extends Dexie {
   settings!: Table<AppSettings, 'singleton'>;
   chunkProgress!: Table<ChunkProgress, string>;
   mistakes!: Table<MistakeRecord, string>;
+  analyzedGames!: Table<AnalyzedGameRecord, string>;
+  solvedPuzzles!: Table<SolvedPuzzleRecord, string>;
 
   constructor() {
     super('ChessOpenningsDB_v1');
@@ -17,6 +21,13 @@ class ChessOpenningsDB extends Dexie {
       settings: 'id',
       chunkProgress: 'chunkId, lineId, repertoireId, nextReviewAt, mastery',
       mistakes: 'id, lineId, chunkId, resolved, updatedAt',
+    });
+    this.version(2).stores({
+      settings: 'id',
+      chunkProgress: 'chunkId, lineId, repertoireId, nextReviewAt, mastery',
+      mistakes: 'id, lineId, chunkId, resolved, updatedAt',
+      analyzedGames: 'id, analyzedAt',
+      solvedPuzzles: 'puzzleId, solvedAt',
     });
   }
 }
@@ -115,8 +126,32 @@ export async function listUnresolvedMistakes(limit = 20): Promise<MistakeRecord[
   return all.filter((m) => !m.resolved).slice(0, limit);
 }
 
+export async function saveAnalyzedGame(record: AnalyzedGameRecord): Promise<void> {
+  await db.analyzedGames.put(record);
+}
+
+export async function listAnalyzedGames(limit = 30): Promise<AnalyzedGameRecord[]> {
+  return db.analyzedGames.orderBy('analyzedAt').reverse().limit(limit).toArray();
+}
+
+export async function recordSolvedPuzzle(record: SolvedPuzzleRecord): Promise<void> {
+  await db.solvedPuzzles.put(record);
+}
+
+export async function listSolvedPuzzleIds(): Promise<Set<string>> {
+  const all = await db.solvedPuzzles.toArray();
+  return new Set(all.filter((r) => r.solved).map((r) => r.puzzleId));
+}
+
 export async function resetAllProgress(): Promise<void> {
   await db.chunkProgress.clear();
   await db.mistakes.clear();
-  await saveSettings({ dailyStreak: 0, lastPracticeDay: null, totalDrillsCompleted: 0 });
+  await db.solvedPuzzles.clear();
+  await saveSettings({
+    dailyStreak: 0,
+    lastPracticeDay: null,
+    totalDrillsCompleted: 0,
+    puzzleRating: 1500,
+    puzzlesSolvedCount: 0,
+  });
 }

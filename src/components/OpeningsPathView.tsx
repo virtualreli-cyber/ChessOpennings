@@ -24,10 +24,12 @@ import type { AppSettings, ChunkProgress, OpeningLine, TheoryChunk } from '../ty
 interface OpeningsPathViewProps {
   settings: AppSettings;
   progressMap: Map<string, ChunkProgress>;
+  initialSelectedLineId?: string;
+  onBackToShelf?: () => void;
   onOpenTrainer: (
     line: OpeningLine,
     chunk: TheoryChunk,
-    mode: 'briefing' | 'study' | 'drill',
+    openExplanations?: boolean,
   ) => void;
   onLaunchMasterySession: (kind: 'mastery' | 'rank_test') => void;
 }
@@ -97,11 +99,14 @@ function MasteryNodeRing({
 export function OpeningsPathView({
   settings,
   progressMap,
+  initialSelectedLineId,
   onOpenTrainer,
   onLaunchMasterySession,
 }: OpeningsPathViewProps) {
   const [subTab, setSubTab] = useState<'curso' | 'variantes' | 'planes'>('curso');
-  const [selectedLineId, setSelectedLineId] = useState<string>(CARO_KANN_REPERTOIRE.lines[0].id);
+  const [selectedLineId, setSelectedLineId] = useState<string>(
+    initialSelectedLineId ?? CARO_KANN_REPERTOIRE.lines[0].id,
+  );
   const [showMasteryInfo, setShowMasteryInfo] = useState(false);
 
   const selectedLine = useMemo(
@@ -346,19 +351,19 @@ export function OpeningsPathView({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => onOpenTrainer(selectedLine, selectedLine.chunks[0], 'briefing')}
-                  className="px-3 py-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] text-xs font-bold inline-flex items-center gap-1.5"
+                  onClick={() => onOpenTrainer(selectedLine, selectedLine.chunks[0], true)}
+                  className="px-3 py-2 rounded-xl lotus-btn-peach text-xs font-black inline-flex items-center gap-1.5"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-[#C6283B]" />
-                  Planes
+                  <BookOpen className="w-3.5 h-3.5" />
+                  Explicaciones
                 </button>
                 <button
                   type="button"
-                  onClick={() => onOpenTrainer(selectedLine, selectedLine.chunks[0], 'study')}
-                  className="px-3 py-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] text-xs font-bold inline-flex items-center gap-1.5"
+                  onClick={() => onOpenTrainer(selectedLine, selectedLine.chunks[0], false)}
+                  className="px-3 py-2 rounded-xl lotus-btn-orange text-xs font-black inline-flex items-center gap-1.5"
                 >
-                  <Play className="w-3.5 h-3.5 text-[#FF6600]" />
-                  Narración
+                  <Play className="w-3.5 h-3.5" />
+                  Entrenar
                 </button>
               </div>
             </div>
@@ -397,7 +402,7 @@ export function OpeningsPathView({
 
                     <button
                       type="button"
-                      onClick={() => onOpenTrainer(selectedLine, chunk, 'drill')}
+                      onClick={() => onOpenTrainer(selectedLine, chunk, false)}
                       className="group flex flex-col items-center focus:outline-none"
                     >
                       <MasteryNodeRing
@@ -464,8 +469,8 @@ export function OpeningsPathView({
             </div>
           </div>
 
-          {/* EXACT Lotus Floating Bottom Action Pills ("Mejora tu dominio" | "Aprende nuevas líneas") */}
-          <div className="fixed bottom-16 inset-x-0 z-30 pointer-events-none px-3">
+          {/* EXACT Lotus Floating Bottom Action Pills above floating nav */}
+          <div className="fixed bottom-19 inset-x-0 z-30 pointer-events-none px-3">
             <div className="max-w-[540px] mx-auto grid grid-cols-2 gap-2 pointer-events-auto">
               <button
                 type="button"
@@ -484,7 +489,7 @@ export function OpeningsPathView({
               <button
                 type="button"
                 onClick={() =>
-                  onOpenTrainer(firstUnlearnedTarget.line, firstUnlearnedTarget.chunk, 'drill')
+                  onOpenTrainer(firstUnlearnedTarget.line, firstUnlearnedTarget.chunk, false)
                 }
                 className="py-2.5 px-3 rounded-2xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-black shadow-lg inline-flex items-center justify-center gap-1.5 transition active:scale-98"
               >
@@ -515,7 +520,7 @@ export function OpeningsPathView({
                   type="button"
                   onClick={() => {
                     setSelectedLineId(line.id);
-                    onOpenTrainer(line, line.chunks[0], 'drill');
+                    onOpenTrainer(line, line.chunks[0], false);
                   }}
                   className="lotus-card rounded-2xl p-2.5 text-left space-y-2 hover:border-[#FF6600] transition active:scale-98"
                 >
@@ -569,7 +574,7 @@ export function OpeningsPathView({
                 </div>
                 <button
                   type="button"
-                  onClick={() => onOpenTrainer(line, line.chunks[0], 'briefing')}
+                  onClick={() => onOpenTrainer(line, line.chunks[0], true)}
                   className="text-xs font-black text-[#FF6600] shrink-0"
                 >
                   Abrir →

@@ -204,7 +204,7 @@ export function AnalysisBoardView({
       : [];
 
   return (
-    <div className="w-full max-w-[940px] mx-auto px-3 pt-3 pb-10 space-y-4">
+    <div className="w-full max-w-[940px] mx-auto px-1 pt-2 pb-24 space-y-3">
       {/* Mode Switcher */}
       <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--inset)] max-w-[460px] mx-auto">
         <button
@@ -254,6 +254,7 @@ export function AnalysisBoardView({
                 lastMove={lastMove}
                 arrows={arrows}
                 onMove={handleMove}
+                maxWidthClass="max-w-[min(100%,44dvh)]"
               />
             </div>
           </div>

@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowLeft,
+  BarChart3,
   BookOpen,
-  Cpu,
   Flame,
-  Home,
   Moon,
-  Settings,
+  Puzzle,
   Sun,
-  Trophy,
-  Volume2,
-  VolumeX,
+  User,
 } from 'lucide-react';
 import { DailyWorkoutView } from './components/DailyWorkoutView';
+import { OpeningsHomeView } from './components/OpeningsHomeView';
 import { OpeningsPathView } from './components/OpeningsPathView';
 import { OpeningTrainerView } from './components/OpeningTrainerView';
 import { EndgamesView } from './components/EndgamesView';
-import { AnalysisBoardView } from './components/AnalysisBoardView';
+import { LichessPuzzlesView } from './components/LichessPuzzlesView';
+import { LichessAnalysisView } from './components/LichessAnalysisView';
 import { SettingsView } from './components/SettingsView';
 import {
   buildRandomQuizItems,
@@ -44,10 +44,17 @@ import {
   type TheoryChunk,
 } from './types/chess';
 
-type TabId = 'home' | 'openings' | 'endgames' | 'analysis' | 'settings';
+type MainTab = 'learn' | 'analyze' | 'puzzles';
+type LearnSubTab = 'workout' | 'openings' | 'endgames';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [mainTab, setMainTab] = useState<MainTab>('learn');
+  const [learnSubTab, setLearnSubTab] = useState<LearnSubTab>('openings');
+  const [inCaroKannCourse, setInCaroKannCourse] = useState<{ active: boolean; lineId?: string }>({
+    active: false,
+  });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [progressMap, setProgressMap] = useState<Map<string, ChunkProgress>>(new Map());
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
@@ -55,10 +62,9 @@ export function App() {
   const [trainerSession, setTrainerSession] = useState<{
     line: OpeningLine;
     chunk: TheoryChunk;
-    mode: 'briefing' | 'study' | 'drill';
+    openExplanations?: boolean;
   } | null>(null);
 
-  // Global Lotus Mastery Review / Rank Test session
   const [globalQuiz, setGlobalQuiz] = useState<{
     kind: 'mastery' | 'rank_test';
     title: string;
@@ -113,9 +119,9 @@ export function App() {
   }, []);
 
   const handleOpenTrainer = useCallback(
-    (line: OpeningLine, chunk: TheoryChunk, mode: 'briefing' | 'study' | 'drill' = 'drill') => {
+    (line: OpeningLine, chunk: TheoryChunk, openExplanations = false) => {
       window.scrollTo({ top: 0, behavior: 'instant' });
-      setTrainerSession({ line, chunk, mode });
+      setTrainerSession({ line, chunk, openExplanations });
     },
     [],
   );
@@ -123,8 +129,9 @@ export function App() {
   const handleLaunchSparring = useCallback((fen: string, title: string, color: PieceColor) => {
     speechNarrator.stop();
     setTrainerSession(null);
+    setSettingsOpen(false);
     setExternalAnalysisPos({ fen, title, color, autoSparring: true });
-    setActiveTab('analysis');
+    setMainTab('analyze');
   }, []);
 
   const handleLaunchMasterySession = useCallback(
@@ -133,7 +140,6 @@ export function App() {
       const sources: Array<{ line: OpeningLine; startPly: number; endPly: number }> = [];
       const involvedChunkIds: string[] = [];
 
-      // Prioritize practiced / decayed chunks; if none practiced yet, pull from first 2 Caro-Kann lines!
       const practiced = Array.from(progressMap.values()).sort((a, b) => {
         const ea = computeEffectiveMastery(a, now);
         const eb = computeEffectiveMastery(b, now);
@@ -200,27 +206,67 @@ export function App() {
     setGlobalQuiz(null);
   };
 
+  // Show full-screen zero-scroll Opening Trainer when active
+  if (trainerSession) {
+    return (
+      <OpeningTrainerView
+        openingName="Defensa Caro-Kann"
+        line={trainerSession.line}
+        initialChunk={trainerSession.chunk}
+        initialOpenExplanations={trainerSession.openExplanations}
+        existingProgress={progressMap.get(trainerSession.chunk.id)}
+        settings={settings}
+        onExit={() => setTrainerSession(null)}
+        onProgressUpdated={refreshData}
+        onStreakUpdated={setSettings}
+        onLaunchSparring={handleLaunchSparring}
+      />
+    );
+  }
+
+  const showingCaroCourse = mainTab === 'learn' && learnSubTab === 'openings' && inCaroKannCourse.active && !settingsOpen;
+
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--page)] text-[var(--ink)] transition-colors duration-200">
-      {/* Compact Sticky Lotus Header */}
-      <header className="sticky top-0 z-30 bg-[var(--page)]/92 backdrop-blur-md border-b border-[var(--border)]">
-        <div className="max-w-[960px] mx-auto px-3 h-12 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              speechNarrator.stop();
-              setTrainerSession(null);
-              setActiveTab('home');
-            }}
-            className="flex items-center gap-2 focus:outline-none"
-          >
-            <div className="w-7 h-7 rounded-xl lotus-btn-orange flex items-center justify-center shadow-sm">
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white" aria-hidden="true">
-                <path d="M12 3c1.8 3.2 1.8 6.8 0 10-1.8-3.2-1.8-6.8 0-10zm0 10c-3-1.2-5.4-3.4-6.4-6.2 2.8.8 5 3 6.4 6.2zm0 0c3-1.2 5.4-3.4 6.4-6.2-2.8.8-5 3-6.4 6.2zm0 1.2c-2.6.8-5.6.4-8-1.2 1.4 2.8 4.4 4.4 8 4.4s6.6-1.6 8-4.4c-2.4 1.6-5.4 2-8 1.2z" />
-              </svg>
-            </div>
-            <span className="text-base font-black tracking-tight">ChessOpennings</span>
-          </button>
+      {/* Exact Lotus Chess Top Header: Brand / "< Caro-Kann" | Flame Streak + Theme + Profile */}
+      <header className="sticky top-0 z-30 bg-[var(--page)]/95 backdrop-blur-md border-b border-[var(--border)]">
+        <div className="max-w-[680px] mx-auto px-3 h-12 flex items-center justify-between">
+          {settingsOpen ? (
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              className="flex items-center gap-1.5 font-black text-sm"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Ajustes y Voces
+            </button>
+          ) : showingCaroCourse ? (
+            <button
+              type="button"
+              onClick={() => setInCaroKannCourse({ active: false })}
+              className="flex items-center gap-1.5 font-black text-base"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Caro-Kann
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMainTab('learn');
+                setLearnSubTab('openings');
+                setInCaroKannCourse({ active: false });
+              }}
+              className="flex items-center gap-2 focus:outline-none"
+            >
+              <div className="w-7 h-7 rounded-xl lotus-btn-orange flex items-center justify-center shadow-sm">
+                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white" aria-hidden="true">
+                  <path d="M12 3c1.8 3.2 1.8 6.8 0 10-1.8-3.2-1.8-6.8 0-10zm0 10c-3-1.2-5.4-3.4-6.4-6.2 2.8.8 5 3 6.4 6.2zm0 0c3-1.2 5.4-3.4 6.4-6.2-2.8.8-5 3-6.4 6.2zm0 1.2c-2.6.8-5.6.4-8-1.2 1.4 2.8 4.4 4.4 8 4.4s6.6-1.6 8-4.4c-2.4 1.6-5.4 2-8 1.2z" />
+                </svg>
+              </div>
+              <span className="text-lg font-black tracking-tight">ChessOpennings</span>
+            </button>
+          )}
 
           <div className="flex items-center gap-1.5">
             <span
@@ -233,32 +279,11 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => {
-                const next = !settings.voiceNarrationEnabled;
-                if (!next) speechNarrator.stop();
-                void handleUpdateSettings({ voiceNarrationEnabled: next });
-              }}
-              title="Activar/desactivar narración por voz"
-              className={`p-1.5 rounded-full border transition ${
-                settings.voiceNarrationEnabled
-                  ? 'bg-[var(--orange-soft)] border-transparent text-[#FF6600]'
-                  : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-50)]'
-              }`}
-            >
-              {settings.voiceNarrationEnabled ? (
-                <Volume2 className="w-3.5 h-3.5" />
-              ) : (
-                <VolumeX className="w-3.5 h-3.5" />
-              )}
-            </button>
-
-            <button
-              type="button"
               onClick={() =>
                 void handleUpdateSettings({ theme: settings.theme === 'light' ? 'dark' : 'light' })
               }
               title="Cambiar tema claro/oscuro"
-              className="p-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--ink-70)] hover:text-[var(--ink)] transition"
+              className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--ink-70)]"
             >
               {settings.theme === 'light' ? (
                 <Moon className="w-3.5 h-3.5" />
@@ -266,75 +291,121 @@ export function App() {
                 <Sun className="w-3.5 h-3.5" />
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((v) => !v)}
+              title="Perfil, voces y ajustes"
+              className={`w-8 h-8 rounded-full flex items-center justify-center border transition ${
+                settingsOpen
+                  ? 'bg-[#FF6600] text-white border-transparent'
+                  : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-70)]'
+              }`}
+            >
+              <User className="w-4 h-4" />
+            </button>
           </div>
         </div>
+
+        {/* Exact Lotus Top Sub-Tabs under "Aprender" when on home shelf: Entreno | Aperturas | Finales */}
+        {!settingsOpen && mainTab === 'learn' && !showingCaroCourse && (
+          <div className="max-w-[680px] mx-auto grid grid-cols-3 px-2">
+            {(
+              [
+                { id: 'workout', label: 'Entreno' },
+                { id: 'openings', label: 'Aperturas' },
+                { id: 'endgames', label: 'Finales' },
+              ] as const
+            ).map((t) => {
+              const active = learnSubTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setLearnSubTab(t.id)}
+                  className={`py-2.5 text-xs sm:text-sm font-black border-b-2 transition ${
+                    active
+                      ? 'border-[var(--ink)] text-[var(--ink)]'
+                      : 'border-transparent text-[var(--ink-50)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 pb-20">
-        {trainerSession ? (
-          <OpeningTrainerView
-            line={trainerSession.line}
-            initialChunk={trainerSession.chunk}
-            initialMode={trainerSession.mode}
-            existingProgress={progressMap.get(trainerSession.chunk.id)}
+      {/* Main Content Area */}
+      <main className="flex-1">
+        {settingsOpen ? (
+          <SettingsView
             settings={settings}
-            onExit={() => setTrainerSession(null)}
-            onProgressUpdated={refreshData}
-            onStreakUpdated={setSettings}
-            onLaunchSparring={handleLaunchSparring}
+            onUpdateSettings={handleUpdateSettings}
+            onProgressReset={async () => {
+              const s = await loadSettings();
+              setSettings(s);
+              await refreshData();
+            }}
           />
-        ) : (
-          <>
-            {activeTab === 'home' && (
-              <DailyWorkoutView
-                settings={settings}
-                progressMap={progressMap}
-                mistakes={mistakes}
-                onStartDrill={handleOpenTrainer}
-                onLaunchMasterySession={handleLaunchMasterySession}
-                onGoToOpenings={() => setActiveTab('openings')}
-                onGoToEndgames={() => setActiveTab('endgames')}
-              />
-            )}
-
-            {activeTab === 'openings' && (
+        ) : mainTab === 'learn' ? (
+          learnSubTab === 'workout' ? (
+            <DailyWorkoutView
+              settings={settings}
+              progressMap={progressMap}
+              mistakes={mistakes}
+              onStartDrill={(line, chunk, mode) =>
+                handleOpenTrainer(line, chunk, mode === 'briefing' || mode === 'study')
+              }
+              onLaunchMasterySession={handleLaunchMasterySession}
+              onGoToOpenings={() => {
+                setLearnSubTab('openings');
+                setInCaroKannCourse({ active: true });
+              }}
+              onGoToEndgames={() => setLearnSubTab('endgames')}
+            />
+          ) : learnSubTab === 'openings' ? (
+            inCaroKannCourse.active ? (
               <OpeningsPathView
                 settings={settings}
                 progressMap={progressMap}
+                initialSelectedLineId={inCaroKannCourse.lineId}
+                onBackToShelf={() => setInCaroKannCourse({ active: false })}
                 onOpenTrainer={handleOpenTrainer}
                 onLaunchMasterySession={handleLaunchMasterySession}
               />
-            )}
-
-            {activeTab === 'endgames' && <EndgamesView settings={settings} />}
-
-            {activeTab === 'analysis' && (
-              <AnalysisBoardView
-                settings={settings}
-                externalPosition={externalAnalysisPos}
-                onClearExternal={() => setExternalAnalysisPos(null)}
+            ) : (
+              <OpeningsHomeView
+                progressMap={progressMap}
+                onOpenCaroKannCourse={(lineId) =>
+                  setInCaroKannCourse({ active: true, lineId })
+                }
+                onLaunchQuickMastery={() => handleLaunchMasterySession('mastery')}
               />
-            )}
-
-            {activeTab === 'settings' && (
-              <SettingsView
-                settings={settings}
-                onUpdateSettings={handleUpdateSettings}
-                onProgressReset={async () => {
-                  const s = await loadSettings();
-                  setSettings(s);
-                  await refreshData();
-                }}
-              />
-            )}
-          </>
+            )
+          ) : (
+            <EndgamesView settings={settings} />
+          )
+        ) : mainTab === 'analyze' ? (
+          <LichessAnalysisView
+            settings={settings}
+            onUpdateSettings={handleUpdateSettings}
+            externalPosition={externalAnalysisPos}
+            onClearExternal={() => setExternalAnalysisPos(null)}
+          />
+        ) : (
+          <LichessPuzzlesView
+            settings={settings}
+            onUpdateSettings={handleUpdateSettings}
+          />
         )}
       </main>
 
       {/* Global Lotus Mastery Review / Rank Test Modal */}
       {globalQuiz && (
         <RandomQuizModal
+          openingName="Defensa Caro-Kann"
           title={globalQuiz.title}
           subtitle={globalQuiz.subtitle}
           items={globalQuiz.items}
@@ -345,35 +416,35 @@ export function App() {
         />
       )}
 
-      {/* Lotus 5-Tab Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-40 bg-[var(--surface)]/95 backdrop-blur-md border-t border-[var(--border)] pb-safe">
-        <div className="max-w-[680px] mx-auto grid grid-cols-5 h-14">
+      {/* Exact Lotus Floating Capsule Bottom Navigation Bar (Aprender | Analizar | Puzzles) */}
+      <nav className="fixed bottom-3 inset-x-0 z-40 pointer-events-none px-4 pb-safe">
+        <div className="max-w-[360px] mx-auto pointer-events-auto rounded-full bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-xl grid grid-cols-3 p-1">
           {(
             [
-              { id: 'home', label: 'Entreno', icon: Home },
-              { id: 'openings', label: 'Aperturas', icon: BookOpen },
-              { id: 'endgames', label: 'Finales', icon: Trophy },
-              { id: 'analysis', label: 'Stockfish', icon: Cpu },
-              { id: 'settings', label: 'Ajustes', icon: Settings },
+              { id: 'learn', label: 'Aprender', icon: BookOpen },
+              { id: 'analyze', label: 'Analizar', icon: BarChart3 },
+              { id: 'puzzles', label: 'Puzzles', icon: Puzzle },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
-            const active = !trainerSession && activeTab === item.id;
+            const active = !settingsOpen && mainTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => {
                   speechNarrator.stop();
-                  setTrainerSession(null);
-                  setActiveTab(item.id);
+                  setSettingsOpen(false);
+                  setMainTab(item.id);
                 }}
-                className={`flex flex-col items-center justify-center gap-0.5 transition ${
-                  active ? 'text-[#FF6600]' : 'text-[var(--ink-50)] hover:text-[var(--ink)]'
+                className={`py-1.5 px-2 rounded-full flex flex-col items-center justify-center gap-0.5 transition ${
+                  active
+                    ? 'bg-[var(--orange-soft)] text-[#FF6600]'
+                    : 'text-[var(--ink-50)] hover:text-[var(--ink)]'
                 }`}
               >
-                <Icon className="w-5 h-5" strokeWidth={active ? 2.4 : 1.9} />
-                <span className={`text-[10px] ${active ? 'font-bold' : 'font-medium'}`}>
+                <Icon className="w-4 h-4" strokeWidth={active ? 2.5 : 2} />
+                <span className={`text-[10px] leading-none ${active ? 'font-black' : 'font-semibold'}`}>
                   {item.label}
                 </span>
               </button>

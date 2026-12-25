@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Chess } from 'chess.js';
-import { Cpu, RotateCcw, Undo2, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  FlipVertical2,
+} from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
-import { EvalBar } from './EvalBar';
 import { stockfish } from '../engine/stockfishService';
-import { formatEval, toSpanishSan, uciPvToSpanishSan } from '../engine/chessNotation';
+import { formatEval, uciPvToSpanishSan } from '../engine/chessNotation';
 import { soundEngine } from '../engine/soundEngine';
 import type { CoachArrow, PieceColor, PositionAnalysis } from '../types/chess';
 
@@ -12,28 +18,37 @@ interface StockfishInspectorModalProps {
   initialFen: string;
   orientation: PieceColor;
   depth: number;
-  title?: string;
+  openingName?: string;
+  lineName?: string;
   onClose: () => void;
 }
 
 /**
- * Live Stockfish 19 NNUE Inspector modal launched from any drill position
- * without losing your active learning progress.
+ * Exact Lotus Chess Blue-Header Stockfish 19 "Análisis" screen (seen in video 23.27.45 part 2 row 4):
+ * - Zero-scroll 100dvh mobile-first layout
+ * - Royal blue header (#1E62D0) with Back arrow and "Análisis"
+ * - Big crisp evaluation number directly above board
+ * - Top 2-3 candidate GREEN arrows rendered live on the board
+ * - "Stockfish 19" | "Profundidad X" + 3 clean single-line MultiPV rows
+ * - Bottom navigation strip: Flip | << | < | > | >>
  */
 export function StockfishInspectorModal({
   initialFen,
-  orientation,
+  orientation: initialOrientation,
   depth,
-  title = 'Inspector Stockfish 19 NNUE',
+  openingName = 'Defensa Caro-Kann',
+  lineName,
   onClose,
 }: StockfishInspectorModalProps) {
-  const [historyFens, setHistoryFens] = useState<string[]>([initialFen]);
-  const [historyMoves, setHistoryMoves] = useState<string[]>([]);
-  const [lastMove, setLastMove] = useState<[string, string] | undefined>(undefined);
+  const [fens, setFens] = useState<string[]>([initialFen]);
+  const [lastMoves, setLastMoves] = useState<Array<[string, string] | undefined>>([undefined]);
+  const [cursor, setCursor] = useState(0);
+  const [orientation, setOrientation] = useState<PieceColor>(initialOrientation);
   const [analysis, setAnalysis] = useState<PositionAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const currentFen = historyFens[historyFens.length - 1];
+  const currentFen = fens[cursor];
+  const currentLastMove = lastMoves[cursor];
 
   const runAnalysis = useCallback(
     async (fen: string) => {
@@ -48,7 +63,7 @@ export function StockfishInspectorModal({
           setAnalysis(res);
         }
       } catch {
-        // Keep last valid state
+        // Ignore superseded search
       } finally {
         setLoading(false);
       }
@@ -63,7 +78,7 @@ export function StockfishInspectorModal({
     };
   }, [currentFen, runAnalysis]);
 
-  const handleMove = (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
+  const applyMove = (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
     const chess = new Chess(currentFen);
     try {
       const mv = chess.move({ from, to, promotion });
@@ -73,159 +88,182 @@ export function StockfishInspectorModal({
         captured: Boolean(mv.captured),
         isCheck: chess.inCheck(),
       });
-      setHistoryFens((prev) => [...prev, chess.fen()]);
-      setHistoryMoves((prev) => [...prev, toSpanishSan(mv.san)]);
-      setLastMove([mv.from, mv.to]);
+      const nextFens = [...fens.slice(0, cursor + 1), chess.fen()];
+      const nextLast = [...lastMoves.slice(0, cursor + 1), [mv.from, mv.to] as [string, string]];
+      setFens(nextFens);
+      setLastMoves(nextLast);
+      setCursor(nextFens.length - 1);
     } catch {
-      // Strictly ignore any invalid move
+      // Strictly reject illegal moves
     }
   };
 
-  const handleUndo = () => {
-    if (historyFens.length <= 1) return;
-    setHistoryFens((prev) => prev.slice(0, -1));
-    setHistoryMoves((prev) => prev.slice(0, -1));
-    setLastMove(undefined);
-  };
+  // Render top 3 candidate arrows directly on board (just like Lotus Chess!)
+  const candidateArrows: CoachArrow[] = (analysis?.lines ?? [])
+    .slice(0, 3)
+    .filter((l) => l.pv[0] && l.pv[0].length >= 4)
+    .map((l, idx) => ({
+      from: l.pv[0].slice(0, 2),
+      to: l.pv[0].slice(2, 4),
+      brush: idx === 0 ? 'green' : idx === 1 ? 'blue' : 'yellow',
+    }));
 
-  const handleReset = () => {
-    setHistoryFens([initialFen]);
-    setHistoryMoves([]);
-    setLastMove(undefined);
-  };
-
-  const bestArrows: CoachArrow[] =
-    analysis?.bestMove && analysis.bestMove.length >= 4
-      ? [
-          {
-            from: analysis.bestMove.slice(0, 2),
-            to: analysis.bestMove.slice(2, 4),
-            brush: 'blue',
-          },
-        ]
-      : [];
+  const evalText = formatEval(analysis?.scoreCp ?? 0, analysis?.mate ?? null);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4">
-      <div className="lotus-card w-full max-w-[580px] max-h-[94dvh] overflow-y-auto rounded-3xl p-4 space-y-3">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-[#2563EB]/12 text-[#2563EB] flex items-center justify-center">
-              <Cpu className="w-4 h-4" />
-            </span>
-            <div>
-              <h3 className="text-sm font-black">{title}</h3>
-              <p className="text-[11px] text-[var(--ink-50)] num-t">
-                {loading
-                  ? `Calculando profundidad ${analysis?.depth ?? 0}/${depth}...`
-                  : `Profundidad ${analysis?.depth ?? depth} · MultiPV 3`}
-              </p>
-            </div>
-          </div>
-
+    <div className="fixed inset-0 z-50 h-dvh bg-[var(--page)] flex flex-col overflow-hidden">
+      {/* Exact Lotus Royal Blue Top Header */}
+      <header className="bg-[#1E62D0] text-white shrink-0">
+        <div className="max-w-[560px] mx-auto px-3 h-12 flex items-center justify-between">
           <button
             type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-[var(--inset)] text-[var(--ink-70)] hover:text-[var(--ink)]"
-            aria-label="Cerrar inspector"
+            onClick={() => {
+              stockfish.stopCurrent();
+              onClose();
+            }}
+            className="p-2 -ml-2 rounded-xl hover:bg-white/15 transition"
+            aria-label="Cerrar análisis"
           >
-            <X className="w-4 h-4" />
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+
+          <div className="text-center min-w-0 flex-1 px-2">
+            <div className="text-base font-bold leading-tight">Análisis</div>
+            {lineName && (
+              <div className="text-[10px] text-white/80 truncate">
+                {openingName} · {lineName}
+              </div>
+            )}
+          </div>
+
+          <div className="w-9" />
+        </div>
+      </header>
+
+      {/* Main Zero-Scroll Body */}
+      <div className="flex-1 min-h-0 flex flex-col max-w-[560px] w-full mx-auto">
+        {/* Big Clean Eval Number Above Board (Exact Lotus!) */}
+        <div className="px-3 py-1.5 flex items-center justify-between shrink-0">
+          <span className="text-lg font-black num-t tracking-tight text-[var(--ink)]">
+            {evalText}
+          </span>
+          <span className="text-[11px] font-semibold text-[var(--ink-50)]">
+            Mueve piezas libremente para explorar
+          </span>
+        </div>
+
+        {/* Full-Width Responsive Board capped to fit 100dvh cleanly */}
+        <div className="px-1 sm:px-2 shrink-0 flex justify-center">
+          <ChessBoard
+            fen={currentFen}
+            orientation={orientation}
+            interactive={true}
+            lastMove={currentLastMove}
+            arrows={candidateArrows}
+            onMove={applyMove}
+            maxWidthClass="max-w-[min(100%,48dvh)]"
+          />
+        </div>
+
+        {/* Stockfish 19 MultiPV 3 Engine Lines Strip (Exact Lotus!) */}
+        <div className="flex-1 min-h-0 flex flex-col px-3 pt-2 pb-1 overflow-y-auto">
+          <div className="flex items-center justify-between text-xs pb-1.5 border-b border-[var(--border)] shrink-0">
+            <span className="font-black text-[var(--ink)]">Stockfish 19</span>
+            <span className="text-[11px] font-semibold text-[var(--ink-50)] num-t">
+              {loading
+                ? `Profundidad ${analysis?.depth ?? 0}/${depth}...`
+                : `Profundidad ${analysis?.depth ?? depth}`}
+            </span>
+          </div>
+
+          <div className="divide-y divide-[var(--border)]">
+            {analysis?.lines && analysis.lines.length > 0 ? (
+              analysis.lines.map((line) => {
+                const sans = uciPvToSpanishSan(currentFen, line.pv, 10);
+                const ev = formatEval(line.scoreCp, line.mate);
+                const firstUci = line.pv[0];
+                return (
+                  <button
+                    key={line.multipv}
+                    type="button"
+                    onClick={() => {
+                      if (firstUci && firstUci.length >= 4) {
+                        applyMove(
+                          firstUci.slice(0, 2),
+                          firstUci.slice(2, 4),
+                          firstUci.length === 5 ? (firstUci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                        );
+                      }
+                    }}
+                    className="w-full text-left py-2 flex items-baseline gap-2.5 hover:bg-[var(--inset)]/70 transition rounded-lg px-1"
+                  >
+                    <span className="text-xs font-black num-t text-[var(--ink)] w-11 shrink-0">
+                      {ev}
+                    </span>
+                    <span className="text-xs font-medium text-[var(--ink-70)] truncate">
+                      {sans.join(' ')}
+                    </span>
+                  </button>
+                );
+              })
+            ) : (
+              <div className="py-4 text-center text-xs text-[var(--ink-50)]">
+                Calculando mejores líneas con Stockfish 19 NNUE...
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Exact Lotus Bottom Navigation Bar: Flip | << | < | > | >> */}
+      <footer className="border-t border-[var(--border)] bg-[var(--surface)] shrink-0 pb-safe">
+        <div className="max-w-[560px] mx-auto grid grid-cols-5 h-12">
+          <button
+            type="button"
+            onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
+            className="flex items-center justify-center text-[var(--ink-70)] hover:text-[var(--ink)]"
+            title="Girar tablero"
+          >
+            <FlipVertical2 className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setCursor(0)}
+            disabled={cursor === 0}
+            className="flex items-center justify-center text-[var(--ink-70)] disabled:opacity-30"
+            title="Inicio"
+          >
+            <ChevronsLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setCursor((c) => Math.max(0, c - 1))}
+            disabled={cursor === 0}
+            className="flex items-center justify-center text-[var(--ink-70)] disabled:opacity-30"
+            title="Jugada anterior"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setCursor((c) => Math.min(fens.length - 1, c + 1))}
+            disabled={cursor >= fens.length - 1}
+            className="flex items-center justify-center text-[var(--ink-70)] disabled:opacity-30"
+            title="Jugada siguiente"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setCursor(fens.length - 1)}
+            disabled={cursor >= fens.length - 1}
+            className="flex items-center justify-center text-[var(--ink-70)] disabled:opacity-30"
+            title="Última jugada"
+          >
+            <ChevronsRight className="w-5 h-5" />
           </button>
         </div>
-
-        {/* Board + Eval Bar */}
-        <div className="flex items-stretch gap-2">
-          <EvalBar
-            scoreCp={analysis?.scoreCp ?? 0}
-            mate={analysis?.mate ?? null}
-            orientation={orientation}
-          />
-          <div className="flex-1 min-w-0">
-            <ChessBoard
-              fen={currentFen}
-              orientation={orientation}
-              interactive={true}
-              lastMove={lastMove}
-              arrows={bestArrows}
-              onMove={handleMove}
-              maxWidthClass="max-w-[440px]"
-            />
-          </div>
-        </div>
-
-        {/* Sandbox move breadcrumb + Controls */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-xs text-[var(--ink-50)] truncate">
-            {historyMoves.length === 0
-              ? 'Mueve libremente piezas para explorar variantes'
-              : `Exploración: ${historyMoves.join(' ')}`}
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleUndo}
-              disabled={historyFens.length <= 1}
-              className="px-2.5 py-1.5 rounded-xl bg-[var(--inset)] text-xs font-semibold disabled:opacity-40 inline-flex items-center gap-1"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-              Atrás
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={historyFens.length <= 1}
-              className="px-2.5 py-1.5 rounded-xl bg-[var(--inset)] text-xs font-semibold disabled:opacity-40 inline-flex items-center gap-1"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Origen
-            </button>
-          </div>
-        </div>
-
-        {/* MultiPV 3 Engine Lines */}
-        <div className="space-y-1.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-50)]">
-            Mejores continuaciones (Stockfish 19 NNUE)
-          </div>
-          {analysis?.lines && analysis.lines.length > 0 ? (
-            analysis.lines.map((line) => {
-              const sanLine = uciPvToSpanishSan(currentFen, line.pv, 7);
-              const evalStr = formatEval(line.scoreCp, line.mate);
-              const isWhiteAdv = line.mate !== null ? line.mate > 0 : line.scoreCp >= 0;
-              return (
-                <div
-                  key={line.multipv}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--inset)] text-xs"
-                >
-                  <span
-                    className={`px-2 py-0.5 rounded-md font-black num-t shrink-0 ${
-                      isWhiteAdv
-                        ? 'bg-[#f5f2ec] text-[#111820] border border-[var(--border)]'
-                        : 'bg-[#1e242b] text-[#f6f4f1]'
-                    }`}
-                  >
-                    {evalStr}
-                  </span>
-                  <span className="font-semibold truncate">{sanLine.join(' ')}</span>
-                </div>
-              );
-            })
-          ) : (
-            <div className="px-3 py-2.5 rounded-xl bg-[var(--inset)] text-xs text-[var(--ink-50)]">
-              Analizando posición con Stockfish 19...
-            </div>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full py-3 rounded-2xl lotus-btn-orange text-sm font-bold"
-        >
-          Volver al entrenamiento
-        </button>
-      </div>
+      </footer>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import { ExplanationsModal } from './ExplanationsModal';
+import { StockfishInspectorModal } from './StockfishInspectorModal';
 import {
   formatEval,
   getExpectedMoveUci,
@@ -25,7 +26,7 @@ import type { AppSettings, CoachArrow, OpeningLine } from '../types/chess';
 export interface QuizPositionItem {
   id: string;
   line: OpeningLine;
-  plyIndex: number; // Player's ply to find
+  plyIndex: number;
   fen: string;
   lastMove?: [string, string];
   expectedSan: string;
@@ -33,13 +34,14 @@ export interface QuizPositionItem {
 }
 
 interface RandomQuizModalProps {
+  openingName?: string;
   title: string;
   subtitle: string;
   items: QuizPositionItem[];
   isRankTest?: boolean;
   settings: AppSettings;
   newPositionsCount?: number;
-  masteryStepsAfter?: number; // 0..10 to display in celebration summary
+  masteryStepsAfter?: number;
   onFinish: (stats: {
     totalAttempts: number;
     correctFirstTry: number;
@@ -49,9 +51,6 @@ interface RandomQuizModalProps {
   onCancel: () => void;
 }
 
-/**
- * Helper to generate randomized Lotus flashcard quiz positions from one or more lines/ranges.
- */
 export function buildRandomQuizItems(
   sources: Array<{ line: OpeningLine; startPly: number; endPly: number }>,
   maxCount: number,
@@ -63,7 +62,6 @@ export function buildRandomQuizItems(
       const isPlayer =
         (src.line.color === 'w' && isWhite) || (src.line.color === 'b' && !isWhite);
       if (!isPlayer) continue;
-      // Skip trivial move 1 (...c6) when we have deeper positions available
       if (ply <= 1 && src.endPly > 4) continue;
       const pos = getPositionAtPly(src.line.plies, ply);
       pool.push({
@@ -77,8 +75,6 @@ export function buildRandomQuizItems(
       });
     }
   }
-
-  // Fisher-Yates shuffle
   const shuffled = [...pool];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -88,15 +84,15 @@ export function buildRandomQuizItems(
 }
 
 /**
- * Exact Lotus Chess Randomized Flashcard Test (seen in 22.34.49 at 00:46-01:43 and 17.56.47):
- * - 4 Colored Pills below board: POR HACER (blue) | ERROR (red) | DUDA (amber) | CORRECTO (green)
- * - Failed / hinted cards automatically re-enter the queue until solved cleanly!
- * - Wrong move displays side-by-side Stockfish comparison + RED/GREEN arrows + "Siguiente" button.
- * - Ends with the Lotus Summary screen: NUEVAS | ENTRENADAS | PRECISIÓN %.
+ * Exact Lotus Chess Randomized Quiz (4 colored pills: POR HACER | ERROR | DUDA | CORRECTO):
+ * - FIXED: Keeps piece on its NEW destination square after a correct move (never snaps back!).
+ * - Zero-scroll 100dvh layout on mobile.
+ * - Always displays Opening Name + Exact Line Name at top.
+ * - Top-right Orange Book button opens Explicaciones; bottom-left 🔍 opens Blue Stockfish Análisis.
  */
 export function RandomQuizModal({
+  openingName = 'Defensa Caro-Kann',
   title,
-  subtitle,
   items,
   isRankTest = false,
   settings,
@@ -114,14 +110,30 @@ export function RandomQuizModal({
   const [totalMistakes, setTotalMistakes] = useState(0);
   const [usedHintOnCurrent, setUsedHintOnCurrent] = useState(false);
 
-  const [cardState, setCardState] = useState<'ask' | 'wrong' | 'right_flash' | 'done'>('ask');
+  const [cardState, setCardState] = useState<'ask' | 'wrong' | 'right_settled' | 'done'>('ask');
+  // Explicit displayed board state so a correct move STAYS settled in its new square (no snap-back!)
+  const [displayFen, setDisplayFen] = useState<string>(items[0]?.fen ?? new Chess().fen());
+  const [displayLastMove, setDisplayLastMove] = useState<[string, string] | undefined>(
+    items[0]?.lastMove,
+  );
+
   const [wrongArrow, setWrongArrow] = useState<CoachArrow | null>(null);
   const [wrongEvalCp, setWrongEvalCp] = useState<number | null>(null);
   const [wrongSan, setWrongSan] = useState<string>('');
+  const [wrongFenAfter, setWrongFenAfter] = useState<string>('');
   const [showHintArrow, setShowHintArrow] = useState(false);
   const [explanationsOpen, setExplanationsOpen] = useState(false);
+  const [inspectorFen, setInspectorFen] = useState<string | null>(null);
 
   const current = queue[0] ?? null;
+
+  // Sync displayed board whenever moving to a new card in 'ask' state
+  useEffect(() => {
+    if (cardState === 'ask' && current) {
+      setDisplayFen(current.fen);
+      setDisplayLastMove(current.lastMove);
+    }
+  }, [current, cardState]);
 
   const expected = useMemo(
     () => (current ? getExpectedMoveUci(current.fen, current.expectedSan) : null),
@@ -133,8 +145,8 @@ export function RandomQuizModal({
     return Math.round(((totalAttempts - totalMistakes) / totalAttempts) * 100);
   }, [totalAttempts, totalMistakes]);
 
-  const advanceAfterRight = () => {
-    const remaining = queue.slice(1);
+  const advanceAfterRight = (currentQueue: QuizPositionItem[]) => {
+    const remaining = currentQueue.slice(1);
     setUsedHintOnCurrent(false);
     setShowHintArrow(false);
     setWrongArrow(null);
@@ -147,15 +159,19 @@ export function RandomQuizModal({
       setCardState('done');
     } else {
       setQueue(remaining);
+      setDisplayFen(remaining[0].fen);
+      setDisplayLastMove(remaining[0].lastMove);
       setCardState('ask');
     }
   };
 
   const advanceAfterWrong = () => {
     if (!current) return;
-    // Re-queue failed card at the end so the user MUST nail it before finishing!
     const rest = queue.slice(1);
-    setQueue([...rest, current]);
+    const nextQueue = [...rest, current];
+    setQueue(nextQueue);
+    setDisplayFen(nextQueue[0].fen);
+    setDisplayLastMove(nextQueue[0].lastMove);
     setUsedHintOnCurrent(false);
     setShowHintArrow(false);
     setWrongArrow(null);
@@ -188,21 +204,21 @@ export function RandomQuizModal({
       }
 
       setWrongSan(san);
+      setWrongFenAfter(afterFen);
       setWrongArrow({ from, to, brush: 'red' });
       setWrongEvalCp(null);
       setCardState('wrong');
 
-      // Live Stockfish 19 eval of the user's wrong move (exact Lotus comparison!)
       try {
         const res = await stockfish.analyzePosition(afterFen, { depth: 11, multiPv: 1 });
         setWrongEvalCp(res.scoreCp);
       } catch {
-        // Ignore if cancelled
+        // ignore
       }
       return;
     }
 
-    // Correct move!
+    // CORRECT MOVE -> Keep the piece settled on its NEW square (never snap back!)
     const chess = new Chess(current.fen);
     const mv = chess.move({ from, to, promotion });
     soundEngine.playMoveEvent({
@@ -211,7 +227,8 @@ export function RandomQuizModal({
       isCheck: chess.inCheck(),
     });
 
-    // Clear from ERROR if it was being retried
+    setDisplayFen(chess.fen());
+    setDisplayLastMove([mv.from, mv.to]);
     setErrorIds((prev) => {
       const next = new Set(prev);
       next.delete(current.id);
@@ -224,16 +241,16 @@ export function RandomQuizModal({
       setCorrectCount((c) => c + 1);
     }
 
-    setCardState('right_flash');
+    setCardState('right_settled');
+    const snapshotQueue = queue;
     window.setTimeout(() => {
-      advanceAfterRight();
-    }, 520);
+      advanceAfterRight(snapshotQueue);
+    }, 780);
   };
 
-  // Intro screen for Rank Test (exact frame 1 of video 17.56.47!)
   if (showIntro) {
     return (
-      <div className="fixed inset-0 z-50 bg-[var(--page)] flex flex-col items-center justify-center p-5">
+      <div className="fixed inset-0 z-50 h-dvh bg-[var(--page)] flex flex-col items-center justify-center p-5">
         <div className="lotus-card max-w-[440px] w-full rounded-3xl p-6 text-center space-y-5">
           <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-[#2FA934] to-[#46CE4B] text-white flex items-center justify-center shadow-lg ring-4 ring-[#42C946]/25">
             <Shield className="w-10 h-10" />
@@ -241,7 +258,7 @@ export function RandomQuizModal({
           <div className="space-y-2">
             <h2 className="text-xl font-black">{title}</h2>
             <p className="text-sm text-[var(--ink-70)] leading-relaxed">
-              Este es el test de repaso: <strong>{items.length} posiciones aleatorias</strong> de tu repertorio para afianzar tu conocimiento. Si fallas alguna, volverá a salir hasta acertarla limpia.
+              Este es el test de repaso: <strong>{items.length} posiciones aleatorias</strong> de tus variantes para afianzar tu conocimiento. Si fallas alguna, volverá a aparecer hasta acertarla limpia.
             </p>
           </div>
           <div className="space-y-2">
@@ -250,7 +267,7 @@ export function RandomQuizModal({
               onClick={() => setShowIntro(false)}
               className="w-full py-3.5 rounded-2xl lotus-btn-orange text-sm font-black"
             >
-              Entendido · Empezar test
+              Entendido
             </button>
             <button
               type="button"
@@ -265,20 +282,18 @@ export function RandomQuizModal({
     );
   }
 
-  // Celebration Summary Screen (exact Lotus "Lo siguiente" + 3 cards: NUEVAS | ENTRENADAS | PRECISIÓN %)
   if (cardState === 'done') {
     const stepsDisplay = masteryStepsAfter ?? 2;
     return (
-      <div className="fixed inset-0 z-50 bg-[var(--page)] flex flex-col items-center justify-center p-5">
-        <div className="lotus-card max-w-[460px] w-full rounded-3xl p-6 text-center space-y-5">
+      <div className="fixed inset-0 z-50 h-dvh bg-[var(--page)] flex flex-col items-center justify-center p-5">
+        <div className="lotus-card max-w-[440px] w-full rounded-3xl p-6 text-center space-y-5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#42C946]/15 text-[#2F8D1B] text-xs font-black">
             <Sparkles className="w-4 h-4" />
             ¡Buen trabajo!
           </div>
 
-          <h2 className="text-xl font-black">{isRankTest ? '¡Test superado!' : 'Línea afianzada'}</h2>
+          <h2 className="text-xl font-black">{isRankTest ? '¡Test superado!' : 'Lo siguiente'}</h2>
 
-          {/* Big Lotus Mastery Ring */}
           <div className="relative w-32 h-32 mx-auto flex items-center justify-center">
             <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
               <circle cx="60" cy="60" r="52" fill="none" stroke="var(--inset)" strokeWidth="10" />
@@ -299,11 +314,10 @@ export function RandomQuizModal({
             </div>
           </div>
 
-          <p className="text-xs text-[var(--ink-70)] leading-relaxed">
-            El dominio crece al repasar en <strong>días distintos</strong>. Vuelve mañana para subir otro escalón hasta 10/10.
+          <p className="text-xs text-[var(--ink-70)]">
+            El dominio crece repasando en días distintos. Vuelve mañana para subir otro escalón.
           </p>
 
-          {/* 3 Exact Lotus Stat Cards */}
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-2xl bg-[#42C946]/12 border border-[#42C946]/30 p-3">
               <div className="text-[10px] font-black uppercase text-[#2F8D1B]">Nuevas</div>
@@ -331,7 +345,7 @@ export function RandomQuizModal({
                 mistakesCount: totalMistakes,
               })
             }
-            className="w-full py-3.5 rounded-2xl bg-[#42C946] text-white text-sm font-black shadow-md transition active:scale-98"
+            className="w-full py-3.5 rounded-2xl bg-[#38BA3C] text-white text-sm font-black shadow-md"
           >
             Terminar
           </button>
@@ -344,29 +358,31 @@ export function RandomQuizModal({
   if (cardState === 'wrong') {
     if (wrongArrow) arrows.push(wrongArrow);
     if (expected) arrows.push({ from: expected.from, to: expected.to, brush: 'green' });
-  } else if (showHintArrow && expected) {
+  } else if (cardState === 'ask' && showHintArrow && expected) {
     arrows.push({ from: expected.from, to: expected.to, brush: 'green' });
   }
 
   const remainingToDo = Math.max(0, queue.length - errorIds.size);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[var(--page)] flex flex-col">
-      {/* Top Bar */}
-      <div className="max-w-[560px] w-full mx-auto px-3 pt-2 pb-2 space-y-1.5">
+    <div className="fixed inset-0 z-50 h-dvh bg-[var(--page)] flex flex-col overflow-hidden">
+      {/* Header ALWAYS showing Opening + Exact Line + Top-right Orange Book */}
+      <div className="max-w-[540px] w-full mx-auto px-3 pt-2 pb-1.5 shrink-0 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="p-2 -ml-1.5 rounded-xl text-[var(--ink-70)] hover:bg-[var(--inset)]"
+            className="p-2 -ml-2 rounded-xl text-[var(--ink-70)] hover:bg-[var(--inset)]"
             aria-label="Salir del test"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
 
           <div className="text-center min-w-0 flex-1">
-            <h2 className="text-sm font-black truncate">{current?.line.shortName ?? title}</h2>
-            <p className="text-[11px] text-[var(--ink-50)] truncate">{subtitle}</p>
+            <h2 className="text-sm font-black leading-tight truncate">{openingName}</h2>
+            <p className="text-[11px] text-[var(--ink-50)] truncate">
+              {current ? `${current.line.shortName} · ${current.line.eco}` : title}
+            </p>
           </div>
 
           {current && (
@@ -374,16 +390,16 @@ export function RandomQuizModal({
               type="button"
               onClick={() => setExplanationsOpen(true)}
               className="w-9 h-9 rounded-full lotus-btn-orange flex items-center justify-center shrink-0"
-              title="Abrir Explicaciones"
+              title="Explicaciones"
             >
               <BookOpen className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Eval comparison strip when wrong (exact Lotus 17.56.49!) */}
+        {/* Prompt / Eval Strip */}
         {cardState === 'wrong' && current ? (
-          <div className="flex items-center justify-between text-xs px-1 pt-0.5">
+          <div className="flex items-center justify-between text-xs px-1">
             <span>
               Jugada del motor:{' '}
               <strong className="num-t text-[#2F8D1B]">{formatEval(current.expectedEvalCp)}</strong>
@@ -398,129 +414,155 @@ export function RandomQuizModal({
         ) : (
           <div
             className={`py-2 px-3 rounded-xl text-center text-xs font-bold transition-colors ${
-              cardState === 'right_flash'
-                ? 'bg-[#42C946] text-white'
+              cardState === 'right_settled'
+                ? 'bg-[#38BA3C] text-white'
                 : 'bg-[var(--banner)] text-[var(--ink)]'
             }`}
           >
-            {cardState === 'right_flash'
-              ? '¡Exacto! Jugada correcta'
+            {cardState === 'right_settled'
+              ? '¡Buen trabajo!'
               : 'Juega la jugada que aprendiste'}
           </div>
         )}
       </div>
 
-      {/* Board + 4 Lotus Pills */}
-      <div className="flex-1 overflow-y-auto px-3 pb-4">
-        <div className="max-w-[500px] mx-auto space-y-3">
-          {current && (
-            <ChessBoard
-              fen={current.fen}
-              orientation={current.line.color}
-              interactive={cardState === 'ask'}
-              lastMove={current.lastMove}
-              arrows={arrows}
-              onMove={handleMove}
-            />
-          )}
+      {/* Zero-scroll Board + 4 Colored Lotus Pills */}
+      <div className="flex-1 min-h-0 flex flex-col justify-center max-w-[540px] w-full mx-auto px-1 sm:px-2">
+        {current && (
+          <ChessBoard
+            fen={displayFen}
+            orientation={current.line.color}
+            interactive={cardState === 'ask'}
+            lastMove={displayLastMove}
+            arrows={arrows}
+            squareBadge={
+              cardState === 'right_settled' && displayLastMove
+                ? { square: displayLastMove[1], kind: 'good' }
+                : cardState === 'wrong' && wrongArrow
+                  ? { square: wrongArrow.to, kind: 'wrong' }
+                  : null
+            }
+            onMove={handleMove}
+            maxWidthClass="max-w-[min(100%,48dvh)]"
+          />
+        )}
 
-          {cardState === 'wrong' && expected && (
-            <div className="px-4 py-2.5 rounded-2xl bg-[var(--banner)] text-center text-xs sm:text-sm font-bold">
-              <span className="text-[#E53935]">{toSpanishSan(wrongSan)}</span> es un error.{' '}
-              <span className="text-[#2F8D1B]">{toSpanishSan(expected.san)}</span> es mucho mejor.
+        {cardState === 'wrong' && expected && (
+          <div className="mt-1.5 mx-1 px-3 py-2 rounded-xl bg-[var(--banner)] text-center text-xs font-bold">
+            <span className="text-[#E53935]">{toSpanishSan(wrongSan)}</span> es un error.{' '}
+            <span className="text-[#2F8D1B]">{toSpanishSan(expected.san)}</span> es mucho mejor.
+          </div>
+        )}
+
+        {/* Exact 4 Colored Lotus Pills */}
+        <div className="grid grid-cols-4 gap-2 px-2 pt-3">
+          <div className="rounded-xl bg-[#2563EB] text-white py-1.5 px-1 text-center">
+            <div className="text-[9px] font-black uppercase tracking-wider opacity-90">Por hacer</div>
+            <div className="text-sm font-black num-t">{remainingToDo}</div>
+          </div>
+
+          <div
+            className={`rounded-xl py-1.5 px-1 text-center ${
+              errorIds.size > 0
+                ? 'bg-[#E53935] text-white'
+                : 'bg-[#E53935]/18 text-[#E53935]'
+            }`}
+          >
+            <div className="text-[9px] font-black uppercase tracking-wider">Error</div>
+            <div className="text-sm font-black num-t inline-flex items-center gap-0.5">
+              <X className="w-3.5 h-3.5" strokeWidth={3} />
+              {errorIds.size}
             </div>
-          )}
+          </div>
 
-          {/* 4 Exact Colored Lotus Test Pills */}
-          <div className="grid grid-cols-4 gap-2 pt-1">
-            <div className="rounded-xl bg-[#2563EB] text-white py-2 px-1 text-center shadow-xs">
-              <div className="text-[9px] font-black uppercase tracking-wider opacity-90">Por hacer</div>
-              <div className="text-sm font-black num-t mt-0.5">{remainingToDo}</div>
+          <div
+            className={`rounded-xl py-1.5 px-1 text-center ${
+              doubtIds.size > 0
+                ? 'bg-[#F59E0B] text-white'
+                : 'bg-[#F59E0B]/20 text-[#B45309]'
+            }`}
+          >
+            <div className="text-[9px] font-black uppercase tracking-wider">Duda</div>
+            <div className="text-sm font-black num-t inline-flex items-center gap-0.5">
+              <HelpCircle className="w-3.5 h-3.5" />
+              {doubtIds.size}
             </div>
+          </div>
 
-            <div
-              className={`rounded-xl py-2 px-1 text-center transition ${
-                errorIds.size > 0
-                  ? 'bg-[#E53935] text-white shadow-xs'
-                  : 'bg-[#E53935]/18 text-[#E53935]'
-              }`}
-            >
-              <div className="text-[9px] font-black uppercase tracking-wider">Error</div>
-              <div className="text-sm font-black num-t mt-0.5 inline-flex items-center gap-0.5">
-                <X className="w-3.5 h-3.5" strokeWidth={3} />
-                {errorIds.size}
-              </div>
-            </div>
-
-            <div
-              className={`rounded-xl py-2 px-1 text-center transition ${
-                doubtIds.size > 0
-                  ? 'bg-[#F59E0B] text-white shadow-xs'
-                  : 'bg-[#F59E0B]/20 text-[#B45309]'
-              }`}
-            >
-              <div className="text-[9px] font-black uppercase tracking-wider">Duda</div>
-              <div className="text-sm font-black num-t mt-0.5 inline-flex items-center gap-0.5">
-                <HelpCircle className="w-3.5 h-3.5" />
-                {doubtIds.size}
-              </div>
-            </div>
-
-            <div
-              className={`rounded-xl py-2 px-1 text-center transition ${
-                correctCount > 0
-                  ? 'bg-[#42C946] text-white shadow-xs'
-                  : 'bg-[#42C946]/18 text-[#2F8D1B]'
-              }`}
-            >
-              <div className="text-[9px] font-black uppercase tracking-wider">Correcto</div>
-              <div className="text-sm font-black num-t mt-0.5 inline-flex items-center gap-0.5">
-                <Check className="w-3.5 h-3.5" strokeWidth={3} />
-                {correctCount}
-              </div>
+          <div
+            className={`rounded-xl py-1.5 px-1 text-center ${
+              correctCount > 0
+                ? 'bg-[#38BA3C] text-white'
+                : 'bg-[#38BA3C]/18 text-[#2F8D1B]'
+            }`}
+          >
+            <div className="text-[9px] font-black uppercase tracking-wider">Correcto</div>
+            <div className="text-sm font-black num-t inline-flex items-center gap-0.5">
+              <Check className="w-3.5 h-3.5" strokeWidth={3} />
+              {correctCount}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Action Bar */}
-      <div className="border-t border-[var(--border)] bg-[var(--surface)]/95 px-3 py-3 pb-safe">
-        <div className="max-w-[500px] mx-auto flex items-center gap-2.5">
-          {cardState === 'wrong' ? (
-            <button
-              type="button"
-              onClick={advanceAfterWrong}
-              className="w-full h-12 rounded-2xl lotus-btn-orange text-sm font-black"
-            >
-              Siguiente (se repetirá después)
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setUsedHintOnCurrent(true);
-                  setShowHintArrow(true);
-                }}
-                className="lotus-btn-peach w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
-                title="Mostrar pista (cuenta como Duda)"
-              >
-                <Search className="w-5 h-5" />
-              </button>
-              <div className="flex-1 text-xs text-[var(--ink-50)]">
-                Encuentra la jugada exacta de la teoría · Sin límite de tiempo
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+      {/* Pinned Bottom Action Bar */}
+      <footer className="max-w-[540px] w-full mx-auto px-3 py-2.5 pb-safe shrink-0 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            if (cardState === 'wrong' && wrongFenAfter) {
+              setInspectorFen(wrongFenAfter);
+            } else if (current) {
+              setInspectorFen(displayFen);
+            }
+          }}
+          className="lotus-btn-peach w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+          title="Analizar posición con Stockfish 19"
+        >
+          <Search className="w-5 h-5" />
+        </button>
+
+        {cardState === 'wrong' ? (
+          <button
+            type="button"
+            onClick={advanceAfterWrong}
+            className="flex-1 h-11 rounded-2xl lotus-btn-orange text-sm font-black"
+          >
+            Siguiente
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setUsedHintOnCurrent(true);
+              setShowHintArrow(true);
+            }}
+            disabled={cardState !== 'ask'}
+            className="flex-1 h-11 rounded-2xl bg-[var(--inset)] text-xs font-black text-[var(--ink-70)] disabled:opacity-40"
+          >
+            Ver pista (marca Duda)
+          </button>
+        )}
+      </footer>
 
       {explanationsOpen && current && (
         <ExplanationsModal
+          openingName={openingName}
           line={current.line}
           initialPlyIndex={current.plyIndex}
           settings={settings}
           onClose={() => setExplanationsOpen(false)}
+        />
+      )}
+
+      {inspectorFen && current && (
+        <StockfishInspectorModal
+          initialFen={inspectorFen}
+          orientation={current.line.color}
+          depth={settings.analysisDepth}
+          openingName={openingName}
+          lineName={current.line.shortName}
+          onClose={() => setInspectorFen(null)}
         />
       )}
     </div>

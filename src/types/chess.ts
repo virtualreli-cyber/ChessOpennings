@@ -33,19 +33,12 @@ export interface PositionAnalysis {
 }
 
 export interface AnnotatedPly {
-  /** Standard Algebraic Notation validated strictly by chess.js */
   san: string;
-  /** Stockfish 19 verified evaluation after this move (centipawns from White's perspective) */
   evalCp: number;
-  /** Conversational narrated explanation (also read aloud by Spanish TTS coach) */
   narracion: string;
-  /** What concrete positional or tactical purpose this move accomplishes */
   sentido: string;
-  /** What immediate or latent threat it creates (or which opponent threat it neutralizes) */
   amenaza: string;
-  /** What medium-term plan or follow-up idea it prepares */
   intencion: string;
-  /** Optional key highlight squares */
   keySquares?: string[];
 }
 
@@ -75,9 +68,7 @@ export interface OpeningLine {
   eco: string;
   character: string;
   difficulty: 'Base' | 'Intermedio' | 'Avanzado' | 'Élite';
-  /** 1 (easiest) to 7 (most complex) */
   difficultyOrder?: number;
-  /** Characteristic ply count for the Variantes mini-board thumbnail */
   previewPly?: number;
   color: PieceColor;
   tagline: string;
@@ -117,9 +108,93 @@ export interface EndgameLesson {
   botElo: number;
 }
 
-/**
- * Lotus-style mastery record (0/10 to 10/10 growing across distinct days + time decay).
- */
+export interface LichessPuzzle {
+  id: string;
+  gameId: string;
+  rating: number;
+  /** FEN immediately BEFORE opponent's setup move (animated smoothly on load like Lichess.org) */
+  preSetupFen: string;
+  /** Opponent's setup move in UCI */
+  setupUci: string;
+  /** FEN after opponent's setup move — player to move! */
+  fen: string;
+  /** Exact alternating solution UCI moves starting with player's move */
+  solution: string[];
+  /** Authentic Lichess themes (NEVER shown during puzzle solving!) */
+  themes: string[];
+  whiteName: string;
+  blackName: string;
+}
+
+export interface LichessProfile {
+  username: string;
+  primaryElo: number;
+  rapidElo?: number;
+  blitzElo?: number;
+  bulletElo?: number;
+  classicalElo?: number;
+  puzzleElo?: number;
+  totalGames?: number;
+  linkedAt: number;
+}
+
+export interface LichessGameSummary {
+  id: string;
+  url: string;
+  speed: string;
+  rated: boolean;
+  createdAt: number;
+  whiteName: string;
+  whiteRating?: number;
+  blackName: string;
+  blackRating?: number;
+  userColor: PieceColor;
+  result: 'win' | 'loss' | 'draw';
+  openingName: string;
+  openingEco: string;
+  pgn: string;
+  movesCount: number;
+}
+
+export interface AnalyzedMove {
+  ply: number; // 1-based
+  color: PieceColor;
+  san: string;
+  uci: string;
+  fenBefore: string;
+  fenAfter: string;
+  evalBeforeCp: number;
+  mateBefore: number | null;
+  evalAfterCp: number;
+  mateAfter: number | null;
+  bestMoveUci: string;
+  bestMoveSan: string;
+  winPercentLoss: number;
+  classification: MoveClassification;
+  coachNote: string;
+}
+
+export interface AnalyzedGameRecord {
+  id: string;
+  source: 'lichess' | 'pgn';
+  whiteName: string;
+  whiteRating?: number;
+  blackName: string;
+  blackRating?: number;
+  userColor: PieceColor;
+  result: 'win' | 'loss' | 'draw';
+  openingName: string;
+  openingEco: string;
+  pgn: string;
+  whiteAccuracy: number;
+  blackAccuracy: number;
+  whiteCounts: Record<MoveClassification, number>;
+  blackCounts: Record<MoveClassification, number>;
+  moves: AnalyzedMove[];
+  analyzedAt: number;
+  depth: number;
+}
+
 export interface ChunkProgress {
   chunkId: string;
   lineId: string;
@@ -127,13 +202,9 @@ export interface ChunkProgress {
   repetitions: number;
   easeFactor: number;
   intervalDays: number;
-  /** Stored mastery steps (0..10) achieved across distinct review days */
   baseMasterySteps?: number;
-  /** Distinct days on which this chunk was mastered */
   consecutiveDays?: number;
-  /** YYYY-MM-DD of last day mastery stepped up (prevents same-day farming to 10/10) */
   lastMasteryDay?: string | null;
-  /** 0..100 derived percentage for quick summaries */
   mastery: number;
   mistakesTotal: number;
   lastPracticedAt: number;
@@ -154,6 +225,13 @@ export interface MistakeRecord {
   updatedAt: number;
 }
 
+export interface SolvedPuzzleRecord {
+  puzzleId: string;
+  solved: boolean;
+  ratingDelta: number;
+  solvedAt: number;
+}
+
 export interface AppSettings {
   id: 'singleton';
   theme: 'light' | 'dark';
@@ -169,6 +247,9 @@ export interface AppSettings {
   dailyStreak: number;
   lastPracticeDay: string | null;
   totalDrillsCompleted: number;
+  puzzleRating: number;
+  puzzlesSolvedCount: number;
+  lichessProfile: LichessProfile | null;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -186,4 +267,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dailyStreak: 0,
   lastPracticeDay: null,
   totalDrillsCompleted: 0,
+  puzzleRating: 1500,
+  puzzlesSolvedCount: 0,
+  lichessProfile: null,
 };
