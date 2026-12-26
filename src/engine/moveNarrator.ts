@@ -270,136 +270,135 @@ export function buildNarratedPlies(
     let narracion = '';
     let realThreat: string | undefined;
 
-    // 1. Concrete real threat detection (ONLY when genuinely tactical!)
+    // 1. Concrete real threat detection (ONLY when genuinely tactical, explained for amateurs!)
     if (isCheck) {
-      realThreat = `Jaque directo al rey rival: obliga a ${oppLabel} a responder de inmediato.`;
+      realThreat = `¡Jaque al rey! Obliga a ${oppLabel} a proteger o mover su rey de inmediato.`;
     } else if (pin) {
-      realThreat = `Clava ${PIECE_ARTICLE[pin.pinnedType]} de ${pin.pinnedSq} contra ${pin.behindType === 'k' ? 'el rey' : 'la dama'} rival.`;
+      realThreat = `Deja inmovilizado (clavado) a ${PIECE_ARTICLE[pin.pinnedType]} en ${pin.pinnedSq}: si se aparta, deja expuesto a ${pin.behindType === 'k' ? 'su propio rey' : 'su dama'} detrás.`;
     } else if (mainTarget && (mainTarget.type !== 'p' || CENTER_SQ.has(mainTarget.sq) || mainTarget.sq === 'f7' || mainTarget.sq === 'f2' || mainTarget.sq === 'b7' || mainTarget.sq === 'b2')) {
-      realThreat = `Ataca directamente ${PIECE_ARTICLE[mainTarget.type]} enemigo en ${mainTarget.sq}.`;
+      realThreat = `Ataca directamente a ${PIECE_ARTICLE[mainTarget.type]} rival en ${mainTarget.sq} (marcado en rojo en el tablero).`;
     }
 
-    // 2. Context-aware, distinct positional narration per move type & exact board geometry!
+    // 2. Amateur-friendly, crystal-clear positional narration per move type & exact board geometry!
     if (isCastleShort) {
-      narracion = `${sideLabel} aseguran su rey con el enroque corto (${spSan}) y activan de golpe la torre hacia el centro para apoyar las columnas centrales.`;
+      narracion = `${sideLabel} hacen el enroque corto (${spSan}): ponen al rey a salvo detrás de sus peones y sacan la torre de la esquina hacia el centro en una sola jugada.`;
     } else if (isCastleLong) {
-      narracion = `${sideLabel} enrocan largo (${spSan}), resguardando al rey en el flanco de dama y colocando de inmediato su torre en la columna d.`;
+      narracion = `${sideLabel} hacen el enroque largo (${spSan}): apartan al rey del centro hacia el flanco de dama y dejan la torre apuntando ya por la columna central d.`;
     } else if (mv.captured) {
       const capArt = PIECE_ARTICLE[mv.captured];
       const prevWasCaptureOnSameSq =
         i > 0 && verifiedMoves[i - 1].san.includes('x') && prevChess.get(mv.to) !== null;
       if (prevWasCaptureOnSameSq) {
-        narracion = `Recaptura natural en ${mv.to} con ${pieceArt} (${spSan}): restablece el equilibrio material y deja ${pieceArt} en una casilla ${CENTER_SQ.has(mv.to) ? 'central dominante' : 'más activa'}.`;
+        narracion = `Recaptura natural en ${mv.to} con ${pieceArt} (${spSan}): recupera el material capturado y coloca ${pieceArt} en una casilla ${CENTER_SQ.has(mv.to) ? 'del centro desde donde domina todo el tablero' : 'más útil para las próximas jugadas'}.`;
       } else if (mv.piece === 'p' && mv.captured === 'p') {
-        narracion = `${sideLabel} resuelven la tensión de peones con ${spSan}, abriendo la columna ${mv.from[0]} y transformando la estructura central.`;
+        narracion = `${sideLabel} cambian peones con ${spSan}: esto abre la columna ${mv.from[0]} (ahora con menos peones estorbando) para que las torres y piezas puedan atacar por ahí.`;
       } else {
-        narracion = `${sideLabel} capturan ${capArt} de ${mv.to} (${spSan})${isCheck ? ' con jaque' : ''}, simplificando piezas y modificando el equilibrio táctico del tablero.`;
+        narracion = `${sideLabel} capturan ${capArt} de ${mv.to} (${spSan})${isCheck ? ' dando jaque' : ''}, eliminando una pieza activa del rival y cambiando el equilibrio de fuerzas.`;
       }
     } else if (mv.piece === 'p') {
-      // Highly specific pawn move explanations based on exact destination square & board context!
       if (mv.to === 'e4' && i === 0) {
-        narracion = `Apertura clásica de Peón de Rey (1.e4): toma espacio central, controla d5 y f5, y abre al instante las diagonales de la dama y el alfil de f1.`;
+        narracion = `Apertura de Peón de Rey (1.e4): ocupa el centro del tablero (las casillas más valiosas) y abre al instante camino para sacar la dama y el alfil de casillas claras.`;
       } else if (mv.to === 'd4' && i === 0) {
-        narracion = `Apertura de Peón de Dama (1.d4): ocupa el centro con un peón ya defendido por la dama y abre la diagonal del alfil de c1.`;
+        narracion = `Apertura de Peón de Dama (1.d4): conquista el centro con un peón que ya empieza defendido por la dama y abre la diagonal para el alfil de c1.`;
       } else if (mv.to === 'c4' && i === 0) {
-        narracion = `Apertura Inglesa (1.c4): lucha por el control de d5 desde el flanco sin definir todavía la estructura central.`;
+        narracion = `Apertura Inglesa (1.c4): vigila la casilla central d5 desde el costado, dejando libertad para decidir más tarde cómo colocar los peones del centro.`;
       } else if (mv.to === 'e5' && i === 1) {
-        narracion = `Las Negras replican simétricamente (1...e5), disputando de frente el centro y liberando su alfil de f8 y su dama.`;
+        narracion = `Las Negras responden ocupando su mitad del centro (1...e5), impidiendo que las Blancas dominen solas y abriendo paso a su alfil y su dama.`;
       } else if (mv.to === 'c5' && i === 1) {
-        narracion = `Defensa Siciliana (1...c5): combate el avance blanco d4 con un peón lateral, buscando una lucha asimétrica con mayoría central negra.`;
+        narracion = `Defensa Siciliana (1...c5): en lugar de copiar a las Blancas, lucha por el centro con un peón lateral para provocar una partida desequilibrada con opciones de ataque para ambos.`;
       } else if (mv.to === 'c6' && i === 1) {
-        narracion = `Defensa Caro-Kann (1...c6): prepara el golpe central ...d5 manteniendo completamente libre la salida del alfil de c8.`;
+        narracion = `Defensa Caro-Kann (1...c6): prepara empujar el peón a d5 en el siguiente turno con apoyo, pero sin encerrar a su propio alfil de c8 detrás de los peones.`;
       } else if (mv.to === 'e6' && i === 1) {
-        narracion = `Defensa Francesa (1...e6): respalda el inmediato contragolpe ...d5 formando una barrera central muy sólida.`;
+        narracion = `Defensa Francesa (1...e6): apoya el avance ...d5 del siguiente turno para luchar por el centro con una muralla de peones muy difícil de derribar.`;
       } else if (mv.to === 'd5' && i === 1) {
-        narracion = `${sideLabel} cuestionan de inmediato el peón blanco de e4/d4 con 1...d5, entrando en combate central desde la jugada 1.`;
+        narracion = `${sideLabel} atacan directamente el centro desde la jugada 1 con 1...d5, obligando a las Blancas a decidir si cambian, avanzan o defienden.`;
       } else if (mv.to === 'c3' && isWhite) {
-        narracion = `Jugada multipropósito ${spSan}: prepara el avance central d4 con apoyo de peón y abre una retirada segura en b3/c2 si el alfil de c4 es atacado.`;
+        narracion = `Jugada muy práctica (${spSan}): apoya el futuro avance central d4 con otro peón y además crea una casilla de escape (b3/c2) por si el rival ataca al alfil blanco.`;
       } else if (mv.to === 'c6' && !isWhite) {
-        narracion = `${spSan} refuerza sólidamente la casilla d5, quita el salto enemigo a b5 y prepara expansión futura en el flanco de dama.`;
+        narracion = `${spSan} refuerza el centro d5 como un muro, impide que un caballo o alfil blanco salte a b5 y prepara ganar terreno en el flanco de dama.`;
       } else if (mv.to === 'd3' && isWhite) {
-        narracion = `${spSan} consolida el punto central e4 sin riesgos, cierra tácticas prematuras y libera la diagonal c1-h6 para el alfil de dama.`;
+        narracion = `${spSan} protege de forma segura el peón central de e4 y despeja la diagonal para que pueda salir el alfil de c1.`;
       } else if (mv.to === 'd6' && !isWhite) {
-        narracion = `${spSan} sostiene firmemente el peón de e5 y abre la salida natural del alfil de c8 hacia e6 o g4.`;
+        narracion = `${spSan} defiende con firmeza el peón central de e5 y abre la puerta para que salga el alfil de c8.`;
       } else if (mv.to === 'e3' && isWhite) {
-        narracion = `${spSan} blinda el centro d4 y desbloquea el alfil de f1 para completar el desarrollo y el enroque corto.`;
+        narracion = `${spSan} asegura el peón central de d4 y abre el camino al alfil de f1 para poder enrocar pronto.`;
       } else if (mv.to === 'e6' && !isWhite) {
-        narracion = `${spSan} refuerza el centro d5 y abre la diagonal f8-a3 para activar el alfil de rey y preparar el enroque.`;
+        narracion = `${spSan} refuerza el peón central de d5 y libera al alfil de f8 para salir y preparar el enroque.`;
       } else if (mv.to === 'a4' || mv.to === 'a5') {
-        narracion = `Profilaxis de flanco (${spSan}): frena la expansión rival en el ala de dama y fija espacio para las piezas propias en esa banda.`;
+        narracion = `Jugada preventiva en el borde (${spSan}): frena el avance de los peones rivales en el flanco de dama y reserva espacio seguro para tus piezas en ese costado.`;
       } else if (mv.to === 'a6' || mv.to === 'a3') {
         const asksBishop = isWhite
           ? chess.get('b4')?.type === 'b'
           : chess.get('b5')?.type === 'b';
         narracion = asksBishop
-          ? `${spSan} interroga de inmediato al alfil rival en ${isWhite ? 'b4' : 'b5'}, obligándolo a retroceder o ceder la pareja de alfiles.`
-          : `${spSan} controla la casilla ${isWhite ? 'b4' : 'b5'} impidiendo saltos o clavadas molestas y dejando lista la expansión en el flanco de dama.`;
+          ? `${spSan} ataca al alfil enemigo en ${isWhite ? 'b4' : 'b5'} para obligarlo a decidir ya mismo: o se retira perdiendo un turno, o se cambia.`
+          : `${spSan} vigila la casilla ${isWhite ? 'b4' : 'b5'} para que ninguna pieza enemiga pueda saltar ahí a molestar, y prepara avanzar peones por ese lado.`;
       } else if (mv.to === 'h3' || mv.to === 'h6') {
-        narracion = `${spSan} evita la molesta clavada o incursión enemiga en ${isWhite ? 'g4' : 'g5'} y crea un respiro útil para el rey.`;
+        narracion = `${spSan} impide que un alfil o caballo rival salte a ${isWhite ? 'g4' : 'g5'} a incomodar tus piezas y además abre un pequeño "respiro" de escape para tu rey.`;
       } else if (mv.to === 'g3' || mv.to === 'g6' || mv.to === 'b3' || mv.to === 'b6') {
-        narracion = `${spSan} prepara el fianchetto del alfil hacia ${mv.to[0]}${isWhite ? '2' : '7'} para dominar la gran diagonal a distancia.`;
+        narracion = `${spSan} abre un hueco lateral para colocar el alfil en ${mv.to[0]}${isWhite ? '2' : '7'} (fianchetto), desde donde apuntará a lo largo de toda la diagonal más larga del tablero.`;
       } else if (mv.to === 'b4' || mv.to === 'b5') {
-        narracion = `Expansión enérgica en el flanco de dama (${spSan}): gana espacio, presiona a las piezas rivales del ala y busca iniciativa.`;
+        narracion = `Expansión en el flanco de dama (${spSan}): gana espacio en ese costado y obliga a las piezas rivales a retroceder o buscar mejores casillas.`;
       } else if (mv.to === 'f4' || mv.to === 'f5') {
-        narracion = `Empuje ambicioso ${spSan}: lucha por el control del centro desde el flanco de rey y prepara abrir la columna f.`;
+        narracion = `Empuje agresivo con ${spSan}: lucha por el centro desde el flanco de rey buscando abrir la columna f para que la torre participe en el ataque.`;
       } else if (CENTER_SQ.has(mv.to)) {
-        narracion = `${sideLabel} golpean el centro con ${spSan}${mainTarget ? `, atacando ${PIECE_ARTICLE[mainTarget.type]} de ${mainTarget.sq}` : ''}, reclamando espacio central y abriendo nuevas líneas para las piezas.`;
+        narracion = `${sideLabel} avanzan al corazón del tablero con ${spSan}${mainTarget ? `, atacando directamente ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ''}, ganando espacio y abriendo líneas para sus piezas.`;
       } else {
-        narracion = `Avance estructural ${spSan} (de ${mv.from} a ${mv.to})${defended ? `, reforzando ${PIECE_ARTICLE[defended.type]} de ${defended.sq}` : ''}${mainTarget ? ` y presionando ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ''}.`;
+        narracion = `Avance de peón ${spSan} (de ${mv.from} a ${mv.to})${defended ? `, dando apoyo directo a ${PIECE_ARTICLE[defended.type]} en ${defended.sq}` : ''}${mainTarget ? ` y presionando a ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ', ganando terreno útil para tus piezas'}.`;
       }
     } else if (mv.piece === 'b') {
       if (['g2', 'b2', 'g7', 'b7'].includes(mv.to)) {
-        narracion = `El alfil se instala en fianchetto en ${mv.to} (${spSan}), cubriendo al rey y proyectando presión a lo largo de toda la gran diagonal.`;
+        narracion = `El alfil se coloca en la esquina segura ${mv.to} (${spSan}): protege al rey enrocado y dispara como un francotirador a través de toda la diagonal larga hacia el centro.`;
       } else if (pin) {
-        narracion = `${sideLabel} desarrollan el alfil a ${mv.to} (${spSan}) clavando ${PIECE_ARTICLE[pin.pinnedType]} de ${pin.pinnedSq} contra ${pin.behindType === 'k' ? 'el rey' : 'la dama'} rival.`;
+        narracion = `${sideLabel} sacan el alfil a ${mv.to} (${spSan}) inmovilizando (clavando) a ${PIECE_ARTICLE[pin.pinnedType]} en ${pin.pinnedSq}, porque si esa pieza se mueve queda atacado ${pin.behindType === 'k' ? 'el rey' : 'la dama'} detrás.`;
       } else if ((mv.to === 'c4' && isWhite) || (mv.to === 'c5' && !isWhite)) {
-        narracion = `${sideLabel} sitúan el alfil en su diagonal más activa (${spSan}), apuntando directamente al punto sensible ${isWhite ? 'f7' : 'f2'} y controlando el centro.`;
+        narracion = `${sideLabel} colocan el alfil en su mejor diagonal (${spSan}), apuntando directo a la casilla más frágil del rival al principio de la partida: ${isWhite ? 'f7' : 'f2'} (solo defendida por el rey).`;
       } else if ((mv.to === 'e2' && isWhite) || (mv.to === 'e7' && !isWhite)) {
-        narracion = `Desarrollo sólido con ${spSan}: evita riesgos tácticos o clavadas en el centro y deja el camino despejado para el enroque corto.`;
+        narracion = `Desarrollo tranquilo y seguro con ${spSan}: el alfil protege el centro, evita sustos tácticos y deja despejado el camino para hacer el enroque corto.`;
       } else if ((mv.to === 'd3' && isWhite) || (mv.to === 'd6' && !isWhite)) {
-        narracion = `${spSan} coloca el alfil controlando el centro y apuntando hacia el flanco de rey rival, listo para apoyar futuras rupturas.`;
+        narracion = `${spSan} sitúa el alfil defendiendo el centro y apuntando hacia el flanco de rey rival, donde podrá apoyar futuros ataques.`;
       } else if (['b3', 'a2', 'a4', 'b6', 'a7', 'a5'].includes(mv.to) && !wasOnBackRank) {
-        narracion = `Retirada profiláctica ${spSan}: mantiene vivo el alfil en la diagonal activa poniéndolo a salvo de ataques de peones o caballos.`;
+        narracion = `Retirada inteligente ${spSan}: aparta al alfil de posibles ataques rivales sin sacarlo de su buena diagonal, manteniéndolo vivo para el medio juego.`;
       } else if (wasOnBackRank) {
-        narracion = `${sideLabel} activan el alfil hacia ${mv.to} (${spSan})${defended ? `, protegiendo ${PIECE_ARTICLE[defended.type]} de ${defended.sq}` : ''}${mainTarget ? ` y apuntando a ${PIECE_ARTICLE[mainTarget.type]} de ${mainTarget.sq}` : ''}, acercando la conexión de torres.`;
+        narracion = `${sideLabel} sacan el alfil del fondo hacia ${mv.to} (${spSan})${defended ? `, defendiendo a ${PIECE_ARTICLE[defended.type]} en ${defended.sq}` : ''}${mainTarget ? ` y atacando a ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ''}, para activar piezas y acercar la conexión de las torres.`;
       } else {
-        narracion = `Recolocación precisa del alfil (${mv.from}→${mv.to}, ${spSan}) para mejorar su diagonal${mainTarget ? ` y presionar ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ''}.`;
+        narracion = `El alfil cambia de casilla (${mv.from}→${mv.to}, ${spSan}) buscando una diagonal con menos peones estorbando${mainTarget ? ` y apuntando contra ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ''}.`;
       }
     } else if (mv.piece === 'n') {
       if (wasOnBackRank && defended) {
-        narracion = `${spSan} desarrolla el caballo al tiempo que defiende directamente ${PIECE_ARTICLE[defended.type]} en ${defended.sq} y suma control sobre el centro.`;
+        narracion = `${spSan} mata dos pájaros de un tiro: saca el caballo a jugar hacia el centro y al mismo tiempo defiende a ${PIECE_ARTICLE[defended.type]} en ${defended.sq}, que estaba amenazado.`;
       } else if (wasOnBackRank && mainTarget) {
-        narracion = `${sideLabel} desarrollan el caballo con ganancia de iniciativa (${spSan}), atacando de inmediato ${PIECE_ARTICLE[mainTarget.type]} enemigo en ${mainTarget.sq}.`;
+        narracion = `${sideLabel} desarrollan el caballo ganando iniciativa (${spSan}): en el mismo movimiento en que entra en juego, ya ataca a ${PIECE_ARTICLE[mainTarget.type]} rival en ${mainTarget.sq}.`;
       } else if (wasOnBackRank && ['d2', 'd7'].includes(mv.to)) {
-        narracion = `Desarrollo flexible (${spSan}): apoya el centro sin bloquear el peón c y prepara maniobras hacia ${isWhite ? 'f1-g3 o c4' : 'f8-g6 o b6'}.`;
+        narracion = `Salida flexible del caballo (${spSan}): apoya el centro sin taponar el peón de la columna c y deja abierta la ruta para saltar hacia casillas activas más adelante.`;
       } else if (wasOnBackRank) {
-        narracion = `${sideLabel} sacan el caballo a su casilla natural ${mv.to} (${spSan}), luchando por las casillas centrales y preparando el enroque.`;
+        narracion = `${sideLabel} desarrollan el caballo hacia su casilla natural ${mv.to} (${spSan}), controlando el centro del tablero y despejando el camino para el enroque.`;
       } else if (['f1', 'g3', 'f8', 'g6'].includes(mv.to)) {
-        narracion = `Maniobra clásica de reagrupamiento (${mv.from}→${mv.to}, ${spSan}): redirige el caballo hacia el flanco de rey buscando casillas fuertes y presión sobre el enroque.`;
+        narracion = `Maniobra clásica de recolocación (${mv.from}→${mv.to}, ${spSan}): lleva el caballo desde el centro hacia el flanco de rey para buscar casillas de ataque cerca del rey enemigo.`;
       } else if (CENTER_SQ.has(mv.to)) {
-        narracion = `El caballo ocupa la casilla central fuerte ${mv.to} (${spSan}), irradiando presión sobre ambos flancos.`;
+        narracion = `El caballo aterriza en la casilla central ${mv.to} (${spSan}), donde alcanza su máximo poder controlando hasta 8 casillas en ambos lados del tablero.`;
       } else {
-        narracion = `Maniobra de caballo desde ${mv.from} hasta ${mv.to} (${spSan})${mainTarget ? ` atacando ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : defended ? ` reforzando ${PIECE_ARTICLE[defended.type]} en ${defended.sq}` : ' en busca de un puesto más activo'}.`;
+        narracion = `El caballo se reubica desde ${mv.from} a ${mv.to} (${spSan})${mainTarget ? ` atacando a ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : defended ? ` protegiendo a ${PIECE_ARTICLE[defended.type]} en ${defended.sq}` : ' buscando una casilla más útil donde influya más en la partida'}.`;
       }
     } else if (mv.piece === 'r') {
       const fileKind = inspectRookFile(chess, mv.to[0], mv.color);
       if (fileKind === 'open') {
-        narracion = `${sideLabel} adueñan la torre de la columna abierta ${mv.to[0]} (${spSan}), proyectando presión directa hacia el campo enemigo.`;
+        narracion = `${sideLabel} colocan la torre en la columna abierta ${mv.to[0]} (${spSan}): sin ningún peón estorbando, la torre tiene autopista libre para invadir el campo rival.`;
       } else if (fileKind === 'semi-open') {
-        narracion = `La torre se activa en la columna semiabierta ${mv.to[0]} (${spSan}), apuntando directamente contra la estructura rival en esa línea.`;
+        narracion = `La torre ocupa la columna semiabierta ${mv.to[0]} (${spSan}): al no haber peones propios delante, apunta directamente contra los peones enemigos de esa columna.`;
       } else {
-        narracion = `${sideLabel} centralizan la torre en ${mv.to} (${spSan}), respaldando el centro y preparándose para la futura apertura de la columna ${mv.to[0]}.`;
+        narracion = `${sideLabel} llevan la torre al centro en ${mv.to} (${spSan}), respaldando a sus propios peones centrales y lista para actuar en cuanto se abra la columna ${mv.to[0]}.`;
       }
     } else if (mv.piece === 'q') {
       if (['e2', 'd2', 'c2', 'e7', 'd7', 'c7'].includes(mv.to)) {
-        narracion = `${sideLabel} sitúan la dama en segunda fila (${spSan}) para conectar las torres, vigilar el centro y evitar exponerse a golpes tácticos.`;
+        narracion = `${sideLabel} dan un paso corto con la dama (${spSan}): así las dos torres quedan conectadas (defendiéndose entre sí) y la dama vigila el centro sin quedar expuesta.`;
       } else if (['b3', 'b6', 'a5', 'a4'].includes(mv.to)) {
-        narracion = `Salida activa de dama (${spSan}) presionando el flanco de dama y las casillas centrales${mainTarget ? `, con la mira en ${PIECE_ARTICLE[mainTarget.type]} de ${mainTarget.sq}` : ''}.`;
+        narracion = `Salida activa de la dama (${spSan}) presionando el flanco de dama y el centro${mainTarget ? `, tocando directamente a ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ''}.`;
       } else {
-        narracion = `${sideLabel} movilizan la dama hacia ${mv.to} (${spSan})${isCheck ? ' con jaque' : mainTarget ? `, tocando ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ', coordinando su ataque con el resto de piezas'}.`;
+        narracion = `${sideLabel} colocan la dama en ${mv.to} (${spSan})${isCheck ? ' dando jaque' : mainTarget ? `, atacando a ${PIECE_ARTICLE[mainTarget.type]} en ${mainTarget.sq}` : ', sumando su gran potencia al resto de las piezas'}.`;
       }
     } else {
-      narracion = `${sideLabel} mejoran la posición del rey en ${mv.to} (${spSan}), apartándolo de posibles temas tácticos sobre las líneas centrales.`;
+      narracion = `${sideLabel} reubican a su rey en ${mv.to} (${spSan}) para mantenerlo seguro lejos de posibles ataques por el centro.`;
     }
 
     // Guarantee ZERO duplicate narration strings within the same opening line

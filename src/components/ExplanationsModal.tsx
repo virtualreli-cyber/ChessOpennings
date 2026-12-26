@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Chess } from 'chess.js';
 import {
   ArrowLeft,
   ChevronRight,
@@ -10,6 +9,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
+import { GlossaryChips } from './GlossaryChips';
 import {
   formatEval,
   formatMoveNumber,
@@ -20,9 +20,14 @@ import {
   analyzeFinalBoardPresentState,
   buildLineTaxonomy,
 } from '../engine/openingTaxonomy';
+import {
+  buildAmateurPlanDiagnostics,
+  buildOpeningMoveVisuals,
+} from '../engine/moveVisuals';
 import { findRepertoireById } from '../data/openings/repertoires';
 import { speechNarrator } from '../engine/speechNarrator';
 import type { AppSettings, CoachArrow, OpeningLine } from '../types/chess';
+import type { BoardSquareHighlight } from '../types/fundamentals';
 
 interface ExplanationsModalProps {
   openingName?: string;
@@ -30,76 +35,6 @@ interface ExplanationsModalProps {
   initialPlyIndex?: number;
   settings: AppSettings;
   onClose: () => void;
-}
-
-/**
- * Deterministically derives clean Lotus-style board shapes for the 3 final green "El plan" slides:
- * 1) Central pawn structure squares highlighted in green/orange
- * 2) White's key strategic arrows (green) — active pieces / pawn breaks
- * 3) Black's key strategic arrows (yellow/orange) — counterplay / pieces
- */
-function buildPlanVisuals(fen: string): {
-  structureSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
-  whiteArrows: CoachArrow[];
-  blackArrows: CoachArrow[];
-} {
-  const chess = new Chess(fen);
-  const board = chess.board();
-  const structureSquares: Array<{ square: string; brush: 'green' | 'yellow' }> = [];
-  const whiteArrows: CoachArrow[] = [];
-  const blackArrows: CoachArrow[] = [];
-
-  // Highlight central pawns (files c, d, e, f on ranks 3-6)
-  for (let r = 0; r < 8; r++) {
-    for (let f = 2; f <= 5; f++) {
-      const p = board[r][f];
-      if (p?.type === 'p') {
-        const sq = `${String.fromCharCode(97 + f)}${8 - r}`;
-        structureSquares.push({ square: sq, brush: p.color === 'w' ? 'green' : 'yellow' });
-      }
-    }
-  }
-
-  // Derive 2-3 illustrative arrows per color from legal active piece/pawn pushes
-  const collectArrowsForColor = (color: 'w' | 'b', brush: 'green' | 'yellow'): CoachArrow[] => {
-    const parts = fen.split(' ');
-    parts[1] = color;
-    parts[3] = '-';
-    try {
-      const c = new Chess(parts.join(' '));
-      const moves = c.moves({ verbose: true });
-      const scored = moves
-        .filter((m) => m.piece !== 'k')
-        .map((m) => {
-          let score = 0;
-          const fileIdx = m.to.charCodeAt(0) - 97;
-          const rankNum = Number(m.to[1]);
-          if (fileIdx >= 2 && fileIdx <= 5 && rankNum >= 3 && rankNum <= 6) score += 4;
-          if (m.piece === 'r' && (fileIdx === 2 || fileIdx === 3 || fileIdx === 4)) score += 3;
-          if (m.piece === 'p' && (fileIdx === 2 || fileIdx === 3 || fileIdx === 4 || fileIdx === 5)) score += 3;
-          if (m.captured) score += 2;
-          return { m, score };
-        })
-        .sort((a, b) => b.score - a.score);
-
-      const usedFrom = new Set<string>();
-      const out: CoachArrow[] = [];
-      for (const item of scored) {
-        if (usedFrom.has(item.m.from)) continue;
-        usedFrom.add(item.m.from);
-        out.push({ from: item.m.from, to: item.m.to, brush });
-        if (out.length >= 3) break;
-      }
-      return out;
-    } catch {
-      return [];
-    }
-  };
-
-  whiteArrows.push(...collectArrowsForColor('w', 'green'));
-  blackArrows.push(...collectArrowsForColor('b', 'yellow'));
-
-  return { structureSquares, whiteArrows, blackArrows };
 }
 
 /**
@@ -138,6 +73,10 @@ export function ExplanationsModal({
   const isPlanSlide = isStructureSlide || isPlanWhite || isPlanBlack;
 
   const plyCount = isPlanSlide ? line.plies.length : step + 1;
+  const prevBoardPos = useMemo(
+    () => getPositionAtPly(line.plies, Math.max(0, plyCount - 1)),
+    [line.plies, plyCount],
+  );
   const boardPos = useMemo(
     () => getPositionAtPly(line.plies, plyCount),
     [line.plies, plyCount],
@@ -146,8 +85,8 @@ export function ExplanationsModal({
     () => getPositionAtPly(line.plies, line.plies.length),
     [line.plies],
   );
-  const planVisuals = useMemo(
-    () => buildPlanVisuals(finalPos.fen),
+  const planDiagnostics = useMemo(
+    () => buildAmateurPlanDiagnostics(finalPos.fen),
     [finalPos.fen],
   );
   const presentSnapshot = useMemo(
@@ -165,10 +104,6 @@ export function ExplanationsModal({
     : null;
   const progressPct = Math.round(((step + 1) / totalSteps) * 100);
 
-  /**
-   * Strips retrospective move-history clauses (e.g. "Tras 8...d5 9.exd5 Cxd5 queda...")
-   * so the final Structure slide strictly describes the PRESENT board state.
-   */
   const presentStructureText = useMemo(() => {
     const raw = line.plans.estructuraPeones.trim();
     const cleaned = raw.replace(/^Tras\s+[^,.;]+(?:,\s*|\s+(?:queda|surgen|se\s+forma|las\s+Blancas|las\s+Negras)\s+)/i, (match) => {
@@ -180,21 +115,50 @@ export function ExplanationsModal({
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
   }, [line.plans.estructuraPeones]);
 
-  const arrows: CoachArrow[] = useMemo(() => {
-    if (isStructureSlide) return [];
-    if (isPlanWhite) return planVisuals.whiteArrows;
-    if (isPlanBlack) return planVisuals.blackArrows;
-    if (!boardPos.lastMove) return [];
-    return [
-      {
-        from: boardPos.lastMove[0],
-        to: boardPos.lastMove[1],
-        brush: step % 2 === 0 ? 'yellow' : 'green',
-      },
-    ];
-  }, [isStructureSlide, isPlanWhite, isPlanBlack, planVisuals, boardPos.lastMove, step]);
-
-  const highlightSquares = isStructureSlide ? planVisuals.structureSquares : [];
+  const { arrows, highlightSquares } = useMemo<{
+    arrows: CoachArrow[];
+    highlightSquares: BoardSquareHighlight[];
+  }>(() => {
+    if (isStructureSlide) {
+      return {
+        arrows: [],
+        highlightSquares: [
+          ...planDiagnostics.structureSquares,
+          ...planDiagnostics.whitePlanHighlights,
+          ...planDiagnostics.blackPlanHighlights,
+        ].slice(0, 8),
+      };
+    }
+    if (isPlanWhite) {
+      return {
+        arrows: planDiagnostics.whitePlanArrows,
+        highlightSquares: planDiagnostics.whitePlanHighlights,
+      };
+    }
+    if (isPlanBlack) {
+      return {
+        arrows: planDiagnostics.blackPlanArrows,
+        highlightSquares: planDiagnostics.blackPlanHighlights,
+      };
+    }
+    if (!boardPos.lastMove) return { arrows: [], highlightSquares: [] };
+    return buildOpeningMoveVisuals({
+      fenBefore: prevBoardPos.fen,
+      fenAfter: boardPos.fen,
+      from: boardPos.lastMove[0],
+      to: boardPos.lastMove[1],
+      moverColor: step % 2 === 0 ? 'w' : 'b',
+    });
+  }, [
+    isStructureSlide,
+    isPlanWhite,
+    isPlanBlack,
+    planDiagnostics,
+    boardPos.lastMove,
+    boardPos.fen,
+    prevBoardPos.fen,
+    step,
+  ]);
 
   const toggleVoice = () => {
     if (!settings.voiceNarrationEnabled || !speechNarrator.isSupported()) return;
@@ -348,8 +312,24 @@ export function ExplanationsModal({
             arrows={arrows}
             highlightSquares={highlightSquares}
             onMove={() => {}}
-            maxWidthClass="max-w-[min(100%,45dvh)]"
+            maxWidthClass="max-w-[min(100%,42dvh)]"
           />
+        </div>
+
+        {/* Compact Amateur Visual Color Legend */}
+        <div className="shrink-0 mx-2 mt-1 flex items-center justify-center gap-3 text-[10px] font-bold text-[var(--ink-50)]">
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#3b9a3e]" />
+            {isPlanSlide ? 'Plan / centro' : 'Jugada'}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#d63333]" />
+            {isPlanSlide ? 'Debilidad a atacar' : 'Ataque / clavada'}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-[#2563eb]" />
+            Defensa / línea
+          </span>
         </div>
 
         {/* ONLY THIS INNER BOX SCROLLS when explanation text is long! */}
@@ -422,6 +402,11 @@ export function ExplanationsModal({
                   </div>
                 </div>
               )}
+
+              {/* Tappable Amateur Glossary Chips ("¿Qué es clavada / fianchetto...?") */}
+              <GlossaryChips
+                text={`${activeMilestone?.description ?? ''} ${currentPly.narracion} ${currentPly.realThreat ?? ''}`}
+              />
             </div>
           ) : isStructureSlide ? (
             <div className="space-y-2 text-white select-text">
@@ -437,7 +422,16 @@ export function ExplanationsModal({
                     • {b}
                   </li>
                 ))}
+                {planDiagnostics.amateurWeaknesses.map((w, i) => (
+                  <li key={`w-${i}`} className="bg-[#991B1B]/45 border border-white/20 rounded-xl px-2.5 py-1.5">
+                    🎯 <strong>Debilidad en rojo:</strong> {w}
+                  </li>
+                ))}
               </ul>
+              <GlossaryChips
+                variant="onGreen"
+                text={`${presentStructureText} ${presentSnapshot.summaryBullets.join(' ')} ${planDiagnostics.amateurWeaknesses.join(' ')}`}
+              />
             </div>
           ) : isPlanWhite ? (
             <div className="space-y-2 text-white select-text">
@@ -446,6 +440,9 @@ export function ExplanationsModal({
                   El plan · 2/3 · Blancas en adelante (flechas verdes)
                 </span>
               </div>
+              <div className="bg-black/18 border border-white/20 rounded-xl px-2.5 py-1.5 text-[11.5px] leading-snug">
+                🧭 {planDiagnostics.whiteExpansionHint}
+              </div>
               <ul className="space-y-1.5 text-xs leading-snug font-medium">
                 {line.plans.planesBlancas.map((p, i) => (
                   <li key={i} className="bg-black/12 rounded-xl px-2.5 py-1.5">
@@ -453,6 +450,10 @@ export function ExplanationsModal({
                   </li>
                 ))}
               </ul>
+              <GlossaryChips
+                variant="onGreen"
+                text={`${planDiagnostics.whiteExpansionHint} ${line.plans.planesBlancas.join(' ')}`}
+              />
             </div>
           ) : (
             <div className="space-y-2 text-white select-text">
@@ -461,6 +462,9 @@ export function ExplanationsModal({
                   El plan · 3/3 · Negras en adelante (flechas naranjas)
                 </span>
               </div>
+              <div className="bg-black/18 border border-white/20 rounded-xl px-2.5 py-1.5 text-[11.5px] leading-snug">
+                🧭 {planDiagnostics.blackExpansionHint}
+              </div>
               <ul className="space-y-1.5 text-xs leading-snug font-medium">
                 {line.plans.planesNegras.map((p, i) => (
                   <li key={i} className="bg-black/12 rounded-xl px-2.5 py-1.5">
@@ -468,6 +472,10 @@ export function ExplanationsModal({
                   </li>
                 ))}
               </ul>
+              <GlossaryChips
+                variant="onGreen"
+                text={`${planDiagnostics.blackExpansionHint} ${line.plans.planesNegras.join(' ')}`}
+              />
             </div>
           )}
         </div>

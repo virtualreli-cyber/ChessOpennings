@@ -22,10 +22,8 @@ import { computeRecommendedSparringElo } from '../engine/eloCalculator';
 import { analyzeLichessGameWithStockfish } from '../engine/gameAnalyzer';
 import { stockfish } from '../engine/stockfishService';
 import {
-  formatEval,
   getPositionAtPly,
   toSpanishSan,
-  uciPvToSpanishSan,
 } from '../engine/chessNotation';
 import { soundEngine } from '../engine/soundEngine';
 import type {
@@ -332,6 +330,53 @@ export function AnalysisBoardView({
         </button>
       </div>
 
+      {boardMode === 'analysis' ? (
+        <div className="space-y-3">
+          <UnifiedLichessAnalyzer
+            embedded
+            initialFen={currentFen}
+            initialOrientation={orientation}
+            title={label}
+            subtitle="Análisis estilo Lichess · Stockfish 19 NNUE"
+            depth={settings.analysisDepth}
+          />
+
+          {/* Quick-load end-of-theory positions from ANY of the 26 openings (180 lines!) */}
+          <div className="lotus-card rounded-2xl p-4 space-y-2.5 max-w-[580px] mx-auto">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-black uppercase tracking-wider text-[#FF6600]">
+                Cargar fin de teoría ({ALL_OPENING_LINES.length} líneas)
+              </span>
+              <select
+                value={presetRepId}
+                onChange={(e) => setPresetRepId(e.target.value)}
+                className="px-2 py-1 rounded-lg bg-[var(--inset)] text-xs font-bold"
+              >
+                {ALL_REPERTOIRES.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {(ALL_REPERTOIRES.find((r) => r.id === presetRepId) ?? ALL_REPERTOIRES[0]).lines.map(
+                (line) => (
+                  <button
+                    key={line.id}
+                    type="button"
+                    onClick={() => handleLoadPreset(line.id)}
+                    className="text-left px-3 py-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] transition text-xs font-bold truncate"
+                  >
+                    <span className="text-[#C6283B] mr-1">{line.eco}</span>
+                    {line.shortName}
+                  </button>
+                ),
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Board + EvalBar */}
         <div className="lg:col-span-6 space-y-2.5">
@@ -347,7 +392,7 @@ export function AnalysisBoardView({
               <ChessBoard
                 fen={currentFen}
                 orientation={orientation}
-                interactive={!chessNow.isGameOver() && (boardMode === 'analysis' || !busy)}
+                interactive={!chessNow.isGameOver() && !busy}
                 lastMove={lastMove}
                 arrows={arrows}
                 onMove={handleMove}
@@ -484,62 +529,7 @@ export function AnalysisBoardView({
             </div>
           )}
 
-          {boardMode === 'analysis' && (
-            <div className="lotus-card rounded-2xl p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-[#2563EB]">
-                  Top 3 líneas · Stockfish 19 NNUE
-                </span>
-                <span className="text-[11px] font-bold text-[var(--ink-50)] num-t">
-                  {busy ? 'Calculando...' : `d${analysis?.depth ?? settings.analysisDepth}`}
-                </span>
-              </div>
-
-              {analysis?.lines && analysis.lines.length > 0 ? (
-                analysis.lines.map((line) => {
-                  const sans = uciPvToSpanishSan(currentFen, line.pv, 8);
-                  const evalStr = formatEval(line.scoreCp, line.mate);
-                  const isWhite = line.mate !== null ? line.mate > 0 : line.scoreCp >= 0;
-                  const firstUci = line.pv[0];
-                  return (
-                    <button
-                      key={line.multipv}
-                      type="button"
-                      onClick={() => {
-                        if (firstUci && firstUci.length >= 4) {
-                          handleMove(
-                            firstUci.slice(0, 2),
-                            firstUci.slice(2, 4),
-                            firstUci.length === 5
-                              ? (firstUci[4] as 'q' | 'r' | 'b' | 'n')
-                              : undefined,
-                          );
-                        }
-                      }}
-                      className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] transition text-xs"
-                    >
-                      <span
-                        className={`px-2 py-0.5 rounded font-black num-t shrink-0 ${
-                          isWhite
-                            ? 'bg-[#f5f2ec] text-[#111820] border border-[var(--border)]'
-                            : 'bg-[#1e242b] text-[#f6f4f1]'
-                        }`}
-                      >
-                        {evalStr}
-                      </span>
-                      <span className="font-semibold truncate">{sans.join(' ')}</span>
-                    </button>
-                  );
-                })
-              ) : (
-                <div className="text-xs text-[var(--ink-50)] py-2">
-                  Iniciando motor Stockfish 19 WASM...
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Quick-load end-of-theory positions from ANY of the 6 openings (60 lines!) */}
+          {/* Quick-load end-of-theory positions from ANY of the 26 openings */}
           <div className="lotus-card rounded-2xl p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-black uppercase tracking-wider text-[#FF6600]">
@@ -602,6 +592,7 @@ export function AnalysisBoardView({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -36,7 +36,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
     plies: [
       {
         san: 'e4',
-        evalCp: 29,
+        evalCp: 32,
         narracion: 'Las Blancas abren el juego controlando el centro y abriendo diagonales para sus piezas.',
         sentido: 'Dominar d5 y f5 y acelerar el desarrollo.',
         amenaza: 'Formar el dúo central con d4.',
@@ -44,7 +44,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'c6',
-        evalCp: 39,
+        evalCp: 53,
         narracion: 'Planteas la Defensa Caro-Kann: preparas el contragolpe ...d5 manteniendo libre tu alfil de c8.',
         sentido: 'Sostener ...d5 con peón sin bloquear ninguna pieza.',
         amenaza: 'Atacar e4 de inmediato.',
@@ -52,7 +52,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'd4',
-        evalCp: 35,
+        evalCp: 47,
         narracion: 'Las Blancas ocupan el centro con ambos peones centrales.',
         sentido: 'Maximizar control espacial y abrir paso al alfil de c1.',
         amenaza: 'Dominar el tablero si las Negras no reaccionan.',
@@ -68,7 +68,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nc3',
-        evalCp: 17,
+        evalCp: 21,
         narracion: 'Las Blancas eligen la Variante Clásica defendiendo e4 con desarrollo natural de caballo.',
         sentido: 'Proteger el peón central mientras sacan una pieza hacia el centro.',
         amenaza: 'Mantener la tensión o capturar en d5 con buen desarrollo.',
@@ -76,7 +76,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'dxe4',
-        evalCp: 21,
+        evalCp: 19,
         narracion: 'Capturas en e4 eliminando el centro doble blanco y abriendo espacio para sacar tu alfil de casillas claras.',
         sentido: 'Simplificar la tensión central y despejar la diagonal para ...Af5.',
         amenaza: 'Ganar un tiempo sobre el caballo blanco en cuanto recaptura en e4.',
@@ -84,7 +84,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nxe4',
-        evalCp: 15,
+        evalCp: 23,
         narracion: 'Las Blancas retoman centralizando el caballo en una casilla poderosa.',
         sentido: 'Recuperar el peón con pieza centralizada.',
         amenaza: 'Apoyar un rápido desarrollo con Cf3 y Ad3.',
@@ -92,7 +92,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bf5',
-        evalCp: 32,
+        evalCp: 39,
         narracion: 'La jugada clásica de Capablanca: desarrollas el alfil atacando el caballo de e4 con ganancia de tiempo.',
         sentido: 'Activar el alfil de c8 fuera de la cadena de peones.',
         amenaza: 'Capturar el caballo centralizado de e4.',
@@ -108,7 +108,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bg6',
-        evalCp: 24,
+        evalCp: 33,
         narracion: 'Retiras el alfil a su casilla clásica g6, desde donde vigila la importante diagonal h7-b1.',
         sentido: 'Mantener intacta la estructura y conservar el alfil activo.',
         amenaza: 'Controlar c2 y e4 dificultando la coordinación blanca.',
@@ -116,7 +116,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'h4',
-        evalCp: 20,
+        evalCp: 33,
         narracion: '¡Gesto clásico de iniciativa! Las Blancas amenazan encerrar tu alfil con h5 si no le abres escapatoria.',
         sentido: 'Ganar espacio en el flanco de rey y forzar una concesión en la estructura negra.',
         amenaza: 'Jugar h5 atrapando inmediatamente al alfil de g6.',
@@ -124,7 +124,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'h6',
-        evalCp: 20,
+        evalCp: 21,
         narracion: 'Profilaxis obligatoria: abres el pasillo en h7 para el alfil y controlas también la casilla g5.',
         sentido: 'Asegurar la supervivencia del alfil de casillas claras.',
         amenaza: 'Dejar que el avance blanco h5 apenas moleste a la sólida posición negra.',
@@ -132,7 +132,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nf3',
-        evalCp: 20,
+        evalCp: 28,
         narracion: 'Las Blancas desarrollan el caballo rey amenazando el molesto salto Ce5 contra tu alfil de g6.',
         sentido: 'Controlar e5 y acelerar el desarrollo del flanco de rey.',
         amenaza: 'Saltar con Ce5 obligando a cambios desfavorables en g6.',
@@ -140,7 +140,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nd7',
-        evalCp: 33,
+        evalCp: 20,
         narracion: 'Jugada precisa y fundamental: desarrollas el caballo cubriendo e5 e impidiendo el salto blanco Ce5.',
         sentido: 'Controlar e5 y preparar ...Cgf6 sin permitir que el blanco doble tus peones en g6.',
         amenaza: 'Neutralizar el puesto avanzado de e5 y sacar el caballo rey a f6.',
@@ -148,7 +148,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'h5',
-        evalCp: 33,
+        evalCp: 23,
         narracion: 'Las Blancas empujan al alfil hasta h7 fijando la estructura del flanco de rey y ganando terreno.',
         sentido: 'Restringir al alfil negro y fijar el punto de ruptura en g6/h6.',
         amenaza: 'Obligar al alfil a retirarse a la esquina h7.',
@@ -156,7 +156,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bh7',
-        evalCp: 33,
+        evalCp: 18,
         narracion: 'El alfil se refugia en h7, donde sigue controlando la diagonal h7-b1 y espera el cambio clásico con el alfil blanco de d3.',
         sentido: 'Conservar el alfil en una casilla segura y activa a larga distancia.',
         amenaza: 'Neutralizar cualquier presión blanca sobre la diagonal b1-h7.',
@@ -164,7 +164,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bd3',
-        evalCp: 44,
+        evalCp: 27,
         narracion: 'Las Blancas retan al alfil de h7: su objetivo es cambiarlo para que la dama salga a d3 y despeje rápidamente el enroque largo.',
         sentido: 'Eliminar al buen alfil negro y ganar un tiempo de desarrollo con Dxd3.',
         amenaza: 'Cambiar en h7 llevando al rey o caballo negro a una casilla pasiva.',
@@ -172,7 +172,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bxd3',
-        evalCp: 41,
+        evalCp: 26,
         narracion: 'Aceptas el cambio en d3: tu alfil ya cumplió su misión histórica y ahora podrás jugar ...e6 sin ninguna pieza mala.',
         sentido: 'Evitar que las Blancas capturen en h7 y liberar el esquema ...e6.',
         amenaza: 'Quedarte con una posición absolutamente libre de debilidades.',
@@ -180,7 +180,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Qxd3',
-        evalCp: 25,
+        evalCp: 31,
         narracion: 'Las Blancas retoman de dama centralizándola y despejando la primera fila para el enroque largo.',
         sentido: 'Desarrollar la dama hacia el centro y preparar Af4 y O-O-O.',
         amenaza: 'Completar el desarrollo en dos tiempos con Af4 y O-O-O.',
@@ -188,7 +188,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'e6',
-        evalCp: 36,
+        evalCp: 25,
         narracion: 'Construyes tu sólido muro central y abres la diagonal del alfil de f8 para salir activamente.',
         sentido: 'Proteger d5/f5 y habilitar ...Ab4 o ...Ae7.',
         amenaza: 'Jugar ...Da5+ aprovechando que el rey blanco aún está en e1.',
@@ -196,7 +196,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bf4',
-        evalCp: 34,
+        evalCp: 38,
         narracion: 'Las Blancas colocan el alfil en su mejor diagonal apuntando al punto sensible d6 y dejando listo O-O-O.',
         sentido: 'Dominar la diagonal h2-b8 y controlar d6 y e5.',
         amenaza: 'Enrocar largo con todas sus piezas armoniosamente ubicadas.',
@@ -204,7 +204,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Qa5+',
-        evalCp: 30,
+        evalCp: 41,
         narracion: '¡Jaque táctico clásico! Obligas al alfil blanco a abandonar la estupenda casilla f4 para cubrir en d2.',
         sentido: 'Descolocar al alfil blanco de f4 y activar tu dama en el flanco de dama.',
         amenaza: 'Jugar ...Ab4 forzando el avance c3 que deja un gancho para atacar el enroque largo.',
@@ -212,7 +212,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bd2',
-        evalCp: 46,
+        evalCp: 32,
         narracion: 'Las Blancas cubren el jaque con el alfil, la respuesta más precisa para no debilitar de golpe la estructura.',
         sentido: 'Bloquear el jaque ganando un tiempo sobre la dama negra de a5.',
         amenaza: 'Retomar la iniciativa con c4 o O-O-O si la dama retrocede pasivamente.',
@@ -220,7 +220,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bb4',
-        evalCp: 64,
+        evalCp: 54,
         narracion: '¡Clavada ingeniosa! En lugar de retirar la dama de inmediato, clavas al alfil de d2 forzando a las Blancas a jugar c3.',
         sentido: 'Desarrollar el alfil con ganancia de tiempo y provocar la debilidad c3.',
         amenaza: 'Cambiar en d2 dejando al rey blanco más expuesto o quitándole fluidez.',
@@ -228,7 +228,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'c3',
-        evalCp: 25,
+        evalCp: 19,
         narracion: 'Las Blancas expulsan al alfil ganando un tiempo, aunque a costa de invertir un tiempo extra si luego quieren empujar c4.',
         sentido: 'Romper la clavada y proteger el flanco de dama.',
         amenaza: 'Capturar el alfil de b4.',
@@ -236,7 +236,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Be7',
-        evalCp: 25,
+        evalCp: 28,
         narracion: 'El alfil vuelve tranquilamente a e7, donde protege g5, apoya el enroque corto y deja libre la columna c.',
         sentido: 'Ubicarse en una casilla segura protegiendo el flanco de rey.',
         amenaza: 'Completar el desarrollo con ...Cgf6 y ...O-O.',
@@ -244,7 +244,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'c4',
-        evalCp: 24,
+        evalCp: 19,
         narracion: 'Las Blancas reclaman espacio central y atacan indirectamente a tu dama de a5 con el alfil de d2.',
         sentido: 'Expandir el centro y abrir paso a la batería sobre el flanco de dama.',
         amenaza: 'Descubrir un ataque sobre la dama negra o lanzar d5.',
@@ -252,7 +252,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Qc7',
-        evalCp: 26,
+        evalCp: 39,
         narracion: 'Tu dama se acomoda en su casilla ideal c7: vigila e5, controla la columna c y deja paso libre a tus torres.',
         sentido: 'Apartar la dama de temas tácticos en la diagonal d2-a5.',
         amenaza: 'Apoyar la ruptura central ...c5 o ...e5 tras el enroque.',
@@ -260,7 +260,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'O-O-O',
-        evalCp: 24,
+        evalCp: 7,
         narracion: 'Las Blancas enrocan largo poniendo la torre de a1 inmediatamente en la columna d frente al centro.',
         sentido: 'Asegurar el rey en el flanco de dama y centralizar la torre.',
         amenaza: 'Preparar d5 o lanzar una tormenta de peones en el flanco de rey.',
@@ -268,7 +268,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Ngf6',
-        evalCp: 20,
+        evalCp: 17,
         narracion: 'Desarrollas tu última pieza menor a f6 controlando e4 y d5 y dejando listo el enroque corto.',
         sentido: 'Completar el desarrollo y vigilar las casillas centrales clave.',
         amenaza: 'Enrocar y golpear de inmediato con ...c5.',
@@ -276,7 +276,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Ne4',
-        evalCp: 20,
+        evalCp: 9,
         narracion: 'El caballo blanco regresa al centro en e4 buscando cambiar un par de caballos o saltar a d6.',
         sentido: 'Activar el caballo de g3, que ya había cumplido su labor en el flanco de rey.',
         amenaza: 'Cambiar en f6 o infiltrarse en d6 si las Negras se descuidan.',
@@ -284,7 +284,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'O-O',
-        evalCp: 37,
+        evalCp: 13,
         narracion: '¡Fin de la teoría de la Clásica Capablanca! Pones tu rey a salvo, conectas las torres y quedas listo para responder con ...Cxe4 o ...c5 en una batalla equilibrada de élite.',
         sentido: 'Completar el desarrollo y asegurar al rey para entrar al medio juego.',
         amenaza: 'Ejecutar ...c5 o ...Tfd8 atacando el centro y el enroque blanco.',
@@ -334,7 +334,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
     plies: [
       {
         san: 'e4',
-        evalCp: 29,
+        evalCp: 32,
         narracion: 'Las Blancas abren el juego con el peón de rey tomando espacio central.',
         sentido: 'Controlar el centro y liberar dama y alfil.',
         amenaza: 'Establecer el centro doble con d4.',
@@ -342,7 +342,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'c6',
-        evalCp: 38,
+        evalCp: 53,
         narracion: 'Inicias la Caro-Kann preparando la ruptura central ...d5.',
         sentido: 'Sostener ...d5 con peón manteniendo libre el desarrollo de las piezas.',
         amenaza: 'Golpear e4 en la siguiente jugada.',
@@ -350,7 +350,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'd4',
-        evalCp: 38,
+        evalCp: 47,
         narracion: 'Las Blancas despliegan el centro clásico e4-d4.',
         sentido: 'Dominar las casillas centrales clave.',
         amenaza: 'Consolidar espacio duradero.',
@@ -358,7 +358,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'd5',
-        evalCp: 44,
+        evalCp: 35,
         narracion: 'Atacas de inmediato el peón de e4 cuestionando el centro blanco.',
         sentido: 'Disputar el centro sin concesiones.',
         amenaza: 'Capturar en e4.',
@@ -366,7 +366,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nc3',
-        evalCp: 14,
+        evalCp: 21,
         narracion: 'Las Blancas defienden e4 desarrollando el caballo a su casilla más activa.',
         sentido: 'Proteger e4 mientras desarrollan una pieza menor.',
         amenaza: 'Conservar el centro o capturar con ventaja de actividad.',
@@ -374,7 +374,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'dxe4',
-        evalCp: 13,
+        evalCp: 19,
         narracion: 'Capturas en e4 eliminando el centro de peones rival y abriendo diagonales.',
         sentido: 'Despejar el centro para desarrollar con tiempos.',
         amenaza: 'Atacar al caballo blanco en cuanto recapture.',
@@ -382,7 +382,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nxe4',
-        evalCp: 13,
+        evalCp: 23,
         narracion: 'Las Blancas recapturan con el caballo centralizándolo.',
         sentido: 'Recuperar el peón con una pieza fuerte en el centro.',
         amenaza: 'Controlar d6 y f6 dificultando la armonía negra.',
@@ -390,7 +390,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nf6',
-        evalCp: 14,
+        evalCp: 16,
         narracion: '¡Arranca el sistema Tartakower/Korchnoi! En lugar de 4...Af5, retas de inmediato al caballo centralizado de e4.',
         sentido: 'Cuestionar al caballo blanco y acelerar el desarrollo del flanco de rey.',
         amenaza: 'Capturar en e4 eliminando la mejor pieza blanca.',
@@ -406,7 +406,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'exf6',
-        evalCp: 21,
+        evalCp: 18,
         narracion: 'Recapturas hacia el centro con ...exf6: liberas ambos alfiles al instante, abres la columna e y mantienes el rey súper protegido.',
         sentido: 'Activar inmediatamente el alfil de f8 y abrir la columna e para la torre.',
         amenaza: 'Completar el desarrollo en tres jugadas (...Ad6, ...O-O, ...Te8+) antes que el rival.',
@@ -414,7 +414,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'c3',
-        evalCp: 32,
+        evalCp: 30,
         narracion: 'Las Blancas refuerzan sólidamente d4 y abren la diagonal para su dama hacia c2 o a4.',
         sentido: 'Blindar el centro contra posibles rupturas y preparar Ad3 y Dc2.',
         amenaza: 'Montar la batería Ad3 + Dc2 apuntando directamente a h7.',
@@ -422,7 +422,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Bd6',
-        evalCp: 29,
+        evalCp: 27,
         narracion: 'Sacas el alfil a su casilla más activa en d6 mirando de frente al flanco de rey blanco y preparando el enroque.',
         sentido: 'Dominar la diagonal b8-h2 y despejar la octava fila.',
         amenaza: 'Enrocar rápido y ocupar la columna e con ...Te8+.',
@@ -438,7 +438,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'O-O',
-        evalCp: 31,
+        evalCp: 32,
         narracion: 'Pones el rey a salvo de inmediato y preparas la entrada fulminante de tu torre por la columna e.',
         sentido: 'Asegurar el rey y activar la torre de f8.',
         amenaza: 'Dar el jaque ...Te8+ antes de que el rey blanco se enroque.',
@@ -462,7 +462,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Ne2',
-        evalCp: 38,
+        evalCp: 25,
         narracion: 'Las Blancas cubren el jaque con el caballo protegiendo también c3 y g3, listos para Ae3 y O-O-O.',
         sentido: 'Bloquear el jaque manteniendo viva la amenaza sobre h7.',
         amenaza: 'Capturar en h7 ahora que el jaque ha sido neutralizado.',
@@ -470,7 +470,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'h5',
-        evalCp: 34,
+        evalCp: 36,
         narracion: 'Defensa profiláctica moderna favorita de Carlsen: salvas el peón de h7 avanzándolo a h5, donde además frena cualquier expansión blanca con g4.',
         sentido: 'Defender h7 sin crear el gancho débil ...g6 y ganar espacio en el flanco de rey.',
         amenaza: 'Fijar el flanco de rey blanco e impedir Cf4/g4 cómodos.',
@@ -478,7 +478,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Be3',
-        evalCp: 48,
+        evalCp: 39,
         narracion: 'Las Blancas desarrollan su última pieza menor conectando las torres y dejando listo el enroque largo.',
         sentido: 'Completar el desarrollo y proteger el punto d4.',
         amenaza: 'Enrocar largo y lanzar c4 o Cg3.',
@@ -486,7 +486,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nd7',
-        evalCp: 47,
+        evalCp: 40,
         narracion: 'Inicias la maniobra emblemática de la Tartakower: el caballo viaja a f8 para defender h7/g6 y dejar la diagonal c8-h3 libre para tu alfil.',
         sentido: 'Despejar el alfil de c8 y llevar un defensor ideal al flanco de rey.',
         amenaza: 'Completar el muro con ...Cf8 y ...Ae6.',
@@ -494,7 +494,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'O-O-O',
-        evalCp: 47,
+        evalCp: 52,
         narracion: 'Las Blancas enrocan largo buscando desequilibrio dinámico y activando la torre de d1.',
         sentido: 'Sacar el rey del centro y poner la torre en la columna d.',
         amenaza: 'Avanzar c4 y d5 o atacar en el flanco de rey.',
@@ -502,7 +502,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nf8',
-        evalCp: 37,
+        evalCp: 40,
         narracion: 'El caballo llega a la fortaleza en f8: desde aquí cubre g6, h7 y e6, haciendo casi imposible que las Blancas penetren contra tu rey.',
         sentido: 'Convertir tu flanco de rey en un búnker inexpugnable.',
         amenaza: 'Liberar por completo a tu alfil de c8 y tus piezas mayores para atacar el flanco de dama.',
@@ -510,7 +510,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Kb1',
-        evalCp: 48,
+        evalCp: 41,
         narracion: 'Profilaxis clásica de enroque largo: el rey blanco se aparta de la peligrosa columna c y defiende a2.',
         sentido: 'Evitar futuros rayos X de ...Tc8 y asegurar el peón de a2.',
         amenaza: 'Lanzar inmediatamente c4 para expandir el centro.',
@@ -518,7 +518,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Be6',
-        evalCp: 45,
+        evalCp: 36,
         narracion: 'Desarrollas el último alfil a su casilla estrella e6, apuntando directamente hacia el enroque blanco en a2 y controlando d5.',
         sentido: 'Completar el desarrollo y apuntar al flanco de dama enemigo.',
         amenaza: 'Presionar a2 y preparar el golpe ...Da5 y ...b5.',
@@ -526,7 +526,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'c4',
-        evalCp: 45,
+        evalCp: 52,
         narracion: 'Las Blancas lanzan su expansión temática c4 buscando ganar espacio central y preparar d5 o Cc3.',
         sentido: 'Reclamar espacio en el centro y activar las piezas menores.',
         amenaza: 'Empujar d5 ganando un tiempo sobre el alfil de e6.',
@@ -534,7 +534,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Rc8',
-        evalCp: 50,
+        evalCp: 29,
         narracion: 'Colocas la torre en la columna c apuntando directamente al peón de c4 y a la dama de c2.',
         sentido: 'Alinear la torre con la dama blanca y frenar un d5 precipitado.',
         amenaza: 'Ejecutar ...b5 abriendo la columna c con gran virulencia.',
@@ -542,7 +542,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Nc3',
-        evalCp: 38,
+        evalCp: 35,
         narracion: 'Las Blancas centralizan el caballo controlando d5 y e4, listos para responder en el centro.',
         sentido: 'Mejorar el caballo de e2 y reforzar el control de d5.',
         amenaza: 'Avanzar d5 o saltar a e4 atacando el alfil de d6.',
@@ -550,7 +550,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'Qa5',
-        evalCp: 43,
+        evalCp: 44,
         narracion: 'Tu dama entra en escena por a5 apoyando el avance ...b5 y clavando la mirada sobre el enroque blanco.',
         sentido: 'Activar la dama en el sector donde atacas y preparar ...b5.',
         amenaza: 'Lanzar ...b5 desmantelando el soporte del peón de c4.',
@@ -558,7 +558,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'h3',
-        evalCp: 0,
+        evalCp: -23,
         narracion: 'Las Blancas juegan una profilaxis útil controlando g4 y preparando una posible expansión g4 en el flanco de rey.',
         sentido: 'Preparar contrajuego en el ala de rey y evitar molestias en g4.',
         amenaza: 'Lanzar g4 abriendo columnas en el flanco de rey.',
@@ -566,7 +566,7 @@ export const CARO_KANN_CLASSICAL_LINES: OpeningLine[] = [
       },
       {
         san: 'b5',
-        evalCp: -17,
+        evalCp: -34,
         narracion: '¡Fin de la teoría moderna de la Tartakower! Golpeas con ...b5 directamente la base c4 y tomas la iniciativa (-0.17 Stockfish 19).',
         sentido: 'Desencadenar el ataque temático sobre el enroque largo blanco.',
         amenaza: 'Abrir la columna b y capturar en c4 con ataque demoledor sobre b2 y c3.',

@@ -4,107 +4,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 34
-      },
-      {
-        "san": "c6",
-        "evalCp": 69
-      },
-      {
-        "san": "d4",
-        "evalCp": 46
-      },
-      {
-        "san": "d5",
-        "evalCp": 46
-      },
-      {
-        "san": "exd5",
-        "evalCp": 14
-      },
-      {
-        "san": "cxd5",
-        "evalCp": 24
-      },
-      {
-        "san": "Bd3",
-        "evalCp": 12
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 12
-      },
-      {
-        "san": "c3",
-        "evalCp": 17
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 16
-      },
-      {
-        "san": "Bf4",
-        "evalCp": 24
-      },
-      {
-        "san": "Bg4",
-        "evalCp": 24
-      },
-      {
-        "san": "Qb3",
-        "evalCp": 22
-      },
-      {
-        "san": "Qd7",
-        "evalCp": 29
-      },
-      {
-        "san": "Nd2",
         "evalCp": 32
       },
       {
-        "san": "e6",
-        "evalCp": 21
+        "san": "c6",
+        "evalCp": 53
       },
       {
-        "san": "Ngf3",
-        "evalCp": 27
+        "san": "d4",
+        "evalCp": 47
       },
       {
-        "san": "Bd6",
+        "san": "d5",
+        "evalCp": 35
+      },
+      {
+        "san": "exd5",
+        "evalCp": 19
+      },
+      {
+        "san": "cxd5",
+        "evalCp": 19
+      },
+      {
+        "san": "Bd3",
         "evalCp": 24
       },
       {
-        "san": "Bxd6",
+        "san": "Nc6",
         "evalCp": 19
+      },
+      {
+        "san": "c3",
+        "evalCp": 21
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 24
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 29
+      },
+      {
+        "san": "Bg4",
+        "evalCp": 29
+      },
+      {
+        "san": "Qb3",
+        "evalCp": 24
+      },
+      {
+        "san": "Qd7",
+        "evalCp": 11
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 23
+      },
+      {
+        "san": "e6",
+        "evalCp": 16
+      },
+      {
+        "san": "Ngf3",
+        "evalCp": 6
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 25
+      },
+      {
+        "san": "Bxd6",
+        "evalCp": 12
       },
       {
         "san": "Qxd6",
-        "evalCp": 18
+        "evalCp": 12
       },
       {
         "san": "O-O",
-        "evalCp": 18
+        "evalCp": 15
       },
       {
         "san": "O-O",
-        "evalCp": 18
-      },
-      {
-        "san": "h3",
-        "evalCp": 17
-      },
-      {
-        "san": "Bh5",
         "evalCp": 14
       },
       {
+        "san": "h3",
+        "evalCp": 21
+      },
+      {
+        "san": "Bh5",
+        "evalCp": 17
+      },
+      {
         "san": "Rfe1",
-        "evalCp": 19
+        "evalCp": 14
       },
       {
         "san": "Qc7",
-        "evalCp": 23
+        "evalCp": 19
       }
     ]
   },
@@ -113,39 +113,39 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 30
+        "evalCp": 32
       },
       {
         "san": "c6",
-        "evalCp": 46
+        "evalCp": 53
       },
       {
         "san": "d4",
-        "evalCp": 44
-      },
-      {
-        "san": "d5",
-        "evalCp": 44
-      },
-      {
-        "san": "e5",
         "evalCp": 47
       },
       {
+        "san": "d5",
+        "evalCp": 35
+      },
+      {
+        "san": "e5",
+        "evalCp": 40
+      },
+      {
         "san": "c5",
-        "evalCp": 43
+        "evalCp": 35
       },
       {
         "san": "dxc5",
-        "evalCp": 25
+        "evalCp": 44
       },
       {
         "san": "e6",
-        "evalCp": 31
+        "evalCp": 36
       },
       {
         "san": "Nf3",
-        "evalCp": 35
+        "evalCp": 29
       },
       {
         "san": "Bxc5",
@@ -153,67 +153,67 @@
       },
       {
         "san": "Bd3",
-        "evalCp": 33
+        "evalCp": 30
       },
       {
         "san": "Nc6",
-        "evalCp": 31
-      },
-      {
-        "san": "O-O",
         "evalCp": 34
       },
       {
-        "san": "Nge7",
-        "evalCp": 34
-      },
-      {
-        "san": "c3",
-        "evalCp": 39
-      },
-      {
-        "san": "Ng6",
-        "evalCp": 31
-      },
-      {
-        "san": "Re1",
-        "evalCp": 22
-      },
-      {
         "san": "O-O",
-        "evalCp": 28
-      },
-      {
-        "san": "b4",
-        "evalCp": 26
-      },
-      {
-        "san": "Be7",
-        "evalCp": 25
-      },
-      {
-        "san": "b5",
         "evalCp": 29
       },
       {
-        "san": "Na5",
+        "san": "Nge7",
+        "evalCp": 29
+      },
+      {
+        "san": "c3",
+        "evalCp": 32
+      },
+      {
+        "san": "Ng6",
+        "evalCp": 38
+      },
+      {
+        "san": "Re1",
+        "evalCp": 31
+      },
+      {
+        "san": "O-O",
+        "evalCp": 31
+      },
+      {
+        "san": "b4",
+        "evalCp": 23
+      },
+      {
+        "san": "Be7",
         "evalCp": 27
       },
       {
+        "san": "b5",
+        "evalCp": 24
+      },
+      {
+        "san": "Na5",
+        "evalCp": 30
+      },
+      {
         "san": "h4",
-        "evalCp": -1
+        "evalCp": 17
       },
       {
         "san": "Nxh4",
-        "evalCp": 16
+        "evalCp": 15
       },
       {
         "san": "Nxh4",
-        "evalCp": 16
+        "evalCp": 15
       },
       {
         "san": "Bxh4",
-        "evalCp": 0
+        "evalCp": 40
       }
     ]
   },
@@ -222,11 +222,11 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 27
+        "evalCp": 32
       },
       {
         "san": "c6",
-        "evalCp": 46
+        "evalCp": 53
       },
       {
         "san": "d4",
@@ -234,23 +234,23 @@
       },
       {
         "san": "d5",
-        "evalCp": 47
+        "evalCp": 35
       },
       {
         "san": "Nc3",
-        "evalCp": 25
+        "evalCp": 21
       },
       {
         "san": "dxe4",
-        "evalCp": 18
+        "evalCp": 19
       },
       {
         "san": "Nxe4",
-        "evalCp": 17
+        "evalCp": 23
       },
       {
         "san": "Nd7",
-        "evalCp": 39
+        "evalCp": 51
       },
       {
         "san": "Ng5",
@@ -258,35 +258,35 @@
       },
       {
         "san": "Ngf6",
-        "evalCp": 26
+        "evalCp": 24
       },
       {
         "san": "Bd3",
-        "evalCp": 30
+        "evalCp": 46
       },
       {
         "san": "e6",
-        "evalCp": 31
+        "evalCp": 52
       },
       {
         "san": "N1f3",
-        "evalCp": 33
+        "evalCp": 41
       },
       {
         "san": "Bd6",
-        "evalCp": 28
+        "evalCp": 43
       },
       {
         "san": "Qe2",
-        "evalCp": 39
+        "evalCp": 53
       },
       {
         "san": "h6",
-        "evalCp": 48
+        "evalCp": 46
       },
       {
         "san": "Ne4",
-        "evalCp": 49
+        "evalCp": 50
       },
       {
         "san": "Nxe4",
@@ -294,7 +294,7 @@
       },
       {
         "san": "Qxe4",
-        "evalCp": 45
+        "evalCp": 41
       },
       {
         "san": "c5",
@@ -302,27 +302,27 @@
       },
       {
         "san": "Be3",
-        "evalCp": 35
+        "evalCp": 43
       },
       {
         "san": "Qa5+",
-        "evalCp": 17
+        "evalCp": 20
       },
       {
         "san": "c3",
-        "evalCp": 17
+        "evalCp": 34
       },
       {
         "san": "Nf6",
-        "evalCp": 17
+        "evalCp": 28
       },
       {
         "san": "Qh4",
-        "evalCp": 24
+        "evalCp": 20
       },
       {
         "san": "cxd4",
-        "evalCp": 38
+        "evalCp": 18
       }
     ]
   },
@@ -331,47 +331,47 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 27
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 31
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 32
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 32
+        "evalCp": 28
       },
       {
         "san": "Bc4",
-        "evalCp": 11
+        "evalCp": 16
       },
       {
         "san": "Bc5",
-        "evalCp": 22
+        "evalCp": 26
       },
       {
         "san": "d3",
-        "evalCp": 22
+        "evalCp": 20
       },
       {
         "san": "Nf6",
-        "evalCp": 8
-      },
-      {
-        "san": "c3",
         "evalCp": 13
       },
       {
+        "san": "c3",
+        "evalCp": 22
+      },
+      {
         "san": "d6",
-        "evalCp": 7
+        "evalCp": 16
       },
       {
         "san": "O-O",
-        "evalCp": 17
+        "evalCp": 15
       },
       {
         "san": "a6",
@@ -379,59 +379,59 @@
       },
       {
         "san": "Bb3",
-        "evalCp": 8
-      },
-      {
-        "san": "Ba7",
-        "evalCp": 9
-      },
-      {
-        "san": "h3",
-        "evalCp": 6
-      },
-      {
-        "san": "O-O",
-        "evalCp": 25
-      },
-      {
-        "san": "Re1",
-        "evalCp": 23
-      },
-      {
-        "san": "Be6",
-        "evalCp": 21
-      },
-      {
-        "san": "Nbd2",
-        "evalCp": 21
-      },
-      {
-        "san": "h6",
-        "evalCp": 25
-      },
-      {
-        "san": "Nf1",
-        "evalCp": 21
-      },
-      {
-        "san": "Re8",
-        "evalCp": 21
-      },
-      {
-        "san": "Be3",
         "evalCp": 16
       },
       {
-        "san": "Bxe3",
+        "san": "Ba7",
+        "evalCp": 14
+      },
+      {
+        "san": "h3",
+        "evalCp": -7
+      },
+      {
+        "san": "O-O",
+        "evalCp": 31
+      },
+      {
+        "san": "Re1",
+        "evalCp": 30
+      },
+      {
+        "san": "Be6",
+        "evalCp": 24
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 22
+      },
+      {
+        "san": "h6",
+        "evalCp": 21
+      },
+      {
+        "san": "Nf1",
         "evalCp": 17
+      },
+      {
+        "san": "Re8",
+        "evalCp": 17
+      },
+      {
+        "san": "Be3",
+        "evalCp": 12
+      },
+      {
+        "san": "Bxe3",
+        "evalCp": 18
       },
       {
         "san": "Nxe3",
-        "evalCp": 17
+        "evalCp": 18
       },
       {
         "san": "Bxb3",
-        "evalCp": 13
+        "evalCp": 16
       }
     ]
   },
@@ -440,107 +440,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 27
-      },
-      {
-        "san": "e5",
-        "evalCp": 27
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 28
-      },
-      {
-        "san": "Nc6",
         "evalCp": 32
       },
       {
-        "san": "Bc4",
+        "san": "e5",
         "evalCp": 20
       },
       {
-        "san": "Be7",
-        "evalCp": 50
+        "san": "Nf3",
+        "evalCp": 24
       },
       {
-        "san": "d4",
-        "evalCp": 46
+        "san": "Nc6",
+        "evalCp": 28
       },
       {
-        "san": "d6",
-        "evalCp": 61
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 41
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 59
-      },
-      {
-        "san": "O-O",
-        "evalCp": 30
-      },
-      {
-        "san": "O-O",
-        "evalCp": 50
-      },
-      {
-        "san": "h3",
-        "evalCp": 25
-      },
-      {
-        "san": "Nxe4",
-        "evalCp": 14
-      },
-      {
-        "san": "Nxe4",
-        "evalCp": 13
-      },
-      {
-        "san": "d5",
-        "evalCp": 14
-      },
-      {
-        "san": "Nxe5",
-        "evalCp": 14
-      },
-      {
-        "san": "Nxe5",
-        "evalCp": 17
-      },
-      {
-        "san": "dxe5",
-        "evalCp": 23
-      },
-      {
-        "san": "dxc4",
-        "evalCp": 29
-      },
-      {
-        "san": "Qh5",
-        "evalCp": 21
-      },
-      {
-        "san": "a5",
-        "evalCp": 13
-      },
-      {
-        "san": "Rd1",
-        "evalCp": 18
-      },
-      {
-        "san": "Qe8",
-        "evalCp": 18
-      },
-      {
-        "san": "Qe2",
+        "san": "Bc4",
         "evalCp": 16
       },
       {
+        "san": "Be7",
+        "evalCp": 43
+      },
+      {
+        "san": "d4",
+        "evalCp": 45
+      },
+      {
+        "san": "d6",
+        "evalCp": 64
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 29
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 62
+      },
+      {
+        "san": "O-O",
+        "evalCp": 21
+      },
+      {
+        "san": "O-O",
+        "evalCp": 43
+      },
+      {
+        "san": "h3",
+        "evalCp": 23
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 23
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 19
+      },
+      {
+        "san": "d5",
+        "evalCp": 26
+      },
+      {
+        "san": "Nxe5",
+        "evalCp": 3
+      },
+      {
+        "san": "Nxe5",
+        "evalCp": 14
+      },
+      {
+        "san": "dxe5",
+        "evalCp": 16
+      },
+      {
+        "san": "dxc4",
+        "evalCp": 2
+      },
+      {
+        "san": "Qh5",
+        "evalCp": 19
+      },
+      {
+        "san": "a5",
+        "evalCp": 16
+      },
+      {
+        "san": "Rd1",
+        "evalCp": 15
+      },
+      {
+        "san": "Qe8",
+        "evalCp": 20
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 2
+      },
+      {
         "san": "Qc6",
-        "evalCp": -13
+        "evalCp": 0
       }
     ]
   },
@@ -549,71 +549,71 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 26
-      },
-      {
-        "san": "e5",
-        "evalCp": 26
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 33
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 31
-      },
-      {
-        "san": "Bc4",
-        "evalCp": 18
-      },
-      {
-        "san": "Bc5",
         "evalCp": 32
       },
       {
+        "san": "e5",
+        "evalCp": 20
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 24
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 16
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 26
+      },
+      {
         "san": "c3",
-        "evalCp": 9
+        "evalCp": 21
       },
       {
         "san": "Nf6",
-        "evalCp": 15
+        "evalCp": 26
       },
       {
         "san": "d3",
-        "evalCp": 9
+        "evalCp": 22
       },
       {
         "san": "a6",
-        "evalCp": 14
+        "evalCp": 12
       },
       {
         "san": "O-O",
-        "evalCp": 19
+        "evalCp": 20
       },
       {
         "san": "d6",
-        "evalCp": 25
+        "evalCp": 12
       },
       {
         "san": "a4",
-        "evalCp": 12
-      },
-      {
-        "san": "Ba7",
         "evalCp": 15
       },
       {
+        "san": "Ba7",
+        "evalCp": 14
+      },
+      {
         "san": "Re1",
-        "evalCp": 11
+        "evalCp": 23
       },
       {
         "san": "O-O",
-        "evalCp": 10
+        "evalCp": 23
       },
       {
         "san": "h3",
-        "evalCp": 12
+        "evalCp": 18
       },
       {
         "san": "h6",
@@ -621,15 +621,15 @@
       },
       {
         "san": "Nbd2",
-        "evalCp": 13
+        "evalCp": 16
       },
       {
         "san": "Be6",
-        "evalCp": 12
+        "evalCp": 11
       },
       {
         "san": "Bb3",
-        "evalCp": 12
+        "evalCp": 11
       },
       {
         "san": "Re8",
@@ -637,19 +637,19 @@
       },
       {
         "san": "a5",
-        "evalCp": 11
+        "evalCp": 9
       },
       {
         "san": "Bxb3",
-        "evalCp": 12
+        "evalCp": 10
       },
       {
         "san": "Qxb3",
-        "evalCp": 7
+        "evalCp": 6
       },
       {
         "san": "Qd7",
-        "evalCp": 7
+        "evalCp": 3
       }
     ]
   },
@@ -658,91 +658,91 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 31
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 31
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 31
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 31
-      },
-      {
-        "san": "Bc4",
-        "evalCp": 20
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 20
-      },
-      {
-        "san": "d3",
-        "evalCp": 11
-      },
-      {
-        "san": "Bc5",
-        "evalCp": 11
-      },
-      {
-        "san": "c3",
-        "evalCp": 12
-      },
-      {
-        "san": "d6",
-        "evalCp": 13
-      },
-      {
-        "san": "O-O",
-        "evalCp": 16
-      },
-      {
-        "san": "a5",
-        "evalCp": 12
-      },
-      {
-        "san": "Re1",
-        "evalCp": 12
-      },
-      {
-        "san": "O-O",
-        "evalCp": 13
-      },
-      {
-        "san": "h3",
-        "evalCp": 27
-      },
-      {
-        "san": "Be6",
-        "evalCp": 28
-      },
-      {
-        "san": "Bb5",
-        "evalCp": 30
-      },
-      {
-        "san": "Ne7",
-        "evalCp": 29
-      },
-      {
-        "san": "d4",
-        "evalCp": 29
-      },
-      {
-        "san": "Bb6",
-        "evalCp": 29
-      },
-      {
-        "san": "Nbd2",
         "evalCp": 24
       },
       {
+        "san": "Nc6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 16
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 22
+      },
+      {
+        "san": "d3",
+        "evalCp": 18
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 13
+      },
+      {
+        "san": "c3",
+        "evalCp": 22
+      },
+      {
+        "san": "d6",
+        "evalCp": 16
+      },
+      {
+        "san": "O-O",
+        "evalCp": 15
+      },
+      {
+        "san": "a5",
+        "evalCp": 17
+      },
+      {
+        "san": "Re1",
+        "evalCp": 27
+      },
+      {
+        "san": "O-O",
+        "evalCp": 25
+      },
+      {
+        "san": "h3",
+        "evalCp": 17
+      },
+      {
+        "san": "Be6",
+        "evalCp": 25
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 26
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 25
+      },
+      {
+        "san": "d4",
+        "evalCp": 32
+      },
+      {
+        "san": "Bb6",
+        "evalCp": 35
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 25
+      },
+      {
         "san": "Ng6",
-        "evalCp": 23
+        "evalCp": 20
       },
       {
         "san": "a4",
@@ -750,15 +750,15 @@
       },
       {
         "san": "exd4",
-        "evalCp": 15
+        "evalCp": 40
       },
       {
         "san": "cxd4",
-        "evalCp": 28
+        "evalCp": 29
       },
       {
         "san": "c6",
-        "evalCp": 35
+        "evalCp": 28
       }
     ]
   },
@@ -767,51 +767,51 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 29
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 29
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 29
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 30
+        "evalCp": 28
       },
       {
         "san": "Bc4",
-        "evalCp": 20
+        "evalCp": 16
       },
       {
         "san": "Bc5",
-        "evalCp": 16
+        "evalCp": 26
       },
       {
         "san": "c3",
-        "evalCp": 16
+        "evalCp": 21
       },
       {
         "san": "Nf6",
-        "evalCp": 20
+        "evalCp": 26
       },
       {
         "san": "d4",
-        "evalCp": 12
+        "evalCp": 13
       },
       {
         "san": "exd4",
-        "evalCp": 8
+        "evalCp": 7
       },
       {
         "san": "cxd4",
-        "evalCp": 8
+        "evalCp": 9
       },
       {
         "san": "Bb4+",
-        "evalCp": 6
+        "evalCp": 2
       },
       {
         "san": "Bd2",
@@ -819,15 +819,15 @@
       },
       {
         "san": "Bxd2+",
-        "evalCp": 3
+        "evalCp": 0
       },
       {
         "san": "Nbxd2",
-        "evalCp": 1
+        "evalCp": 10
       },
       {
         "san": "d5",
-        "evalCp": 1
+        "evalCp": 0
       },
       {
         "san": "exd5",
@@ -839,27 +839,27 @@
       },
       {
         "san": "O-O",
-        "evalCp": 0
+        "evalCp": 4
       },
       {
         "san": "O-O",
-        "evalCp": -5
+        "evalCp": 16
       },
       {
         "san": "Qc2",
-        "evalCp": -2
+        "evalCp": -7
       },
       {
         "san": "Nb6",
-        "evalCp": -3
+        "evalCp": -5
       },
       {
         "san": "Bd3",
-        "evalCp": -10
+        "evalCp": -4
       },
       {
         "san": "h6",
-        "evalCp": -8
+        "evalCp": -7
       },
       {
         "san": "Qc5",
@@ -867,7 +867,7 @@
       },
       {
         "san": "Be6",
-        "evalCp": -11
+        "evalCp": -2
       }
     ]
   },
@@ -876,107 +876,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 29
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 27
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 27
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 31
+        "evalCp": 28
       },
       {
         "san": "Bc4",
-        "evalCp": 19
+        "evalCp": 16
       },
       {
         "san": "Nf6",
-        "evalCp": 18
+        "evalCp": 22
       },
       {
         "san": "d4",
-        "evalCp": -1
+        "evalCp": -16
       },
       {
         "san": "exd4",
-        "evalCp": -2
+        "evalCp": 6
       },
       {
         "san": "O-O",
-        "evalCp": 4
+        "evalCp": -14
       },
       {
         "san": "Nxe4",
-        "evalCp": 3
+        "evalCp": -24
       },
       {
         "san": "Re1",
-        "evalCp": -7
+        "evalCp": -22
       },
       {
         "san": "d5",
-        "evalCp": -32
+        "evalCp": -24
       },
       {
         "san": "Bxd5",
-        "evalCp": -32
+        "evalCp": -36
       },
       {
         "san": "Qxd5",
-        "evalCp": -31
+        "evalCp": -9
       },
       {
         "san": "Nc3",
-        "evalCp": -18
+        "evalCp": -22
       },
       {
         "san": "Qa5",
-        "evalCp": -2
+        "evalCp": -17
       },
       {
         "san": "Nxe4",
-        "evalCp": -2
+        "evalCp": 2
       },
       {
         "san": "Be6",
-        "evalCp": -2
+        "evalCp": -15
       },
       {
         "san": "Neg5",
-        "evalCp": -4
+        "evalCp": -17
       },
       {
         "san": "O-O-O",
-        "evalCp": -4
+        "evalCp": -17
       },
       {
         "san": "Nxe6",
-        "evalCp": -4
+        "evalCp": -17
       },
       {
         "san": "fxe6",
-        "evalCp": -4
+        "evalCp": -6
       },
       {
         "san": "Rxe6",
-        "evalCp": -10
-      },
-      {
-        "san": "Qd5",
-        "evalCp": 12
-      },
-      {
-        "san": "Qe2",
         "evalCp": 11
       },
       {
+        "san": "Qd5",
+        "evalCp": 15
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 5
+      },
+      {
         "san": "h6",
-        "evalCp": 24
+        "evalCp": 11
       }
     ]
   },
@@ -985,63 +985,63 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 29
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 33
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 35
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 36
-      },
-      {
-        "san": "Bc4",
         "evalCp": 20
       },
       {
+        "san": "Nf3",
+        "evalCp": 24
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 16
+      },
+      {
         "san": "Bc5",
-        "evalCp": 17
+        "evalCp": 26
       },
       {
         "san": "b4",
-        "evalCp": -23
+        "evalCp": -12
       },
       {
         "san": "Bxb4",
-        "evalCp": -21
+        "evalCp": -8
       },
       {
         "san": "c3",
-        "evalCp": -4
+        "evalCp": -19
       },
       {
         "san": "Ba5",
-        "evalCp": 0
+        "evalCp": -8
       },
       {
         "san": "d4",
-        "evalCp": -11
+        "evalCp": -9
       },
       {
         "san": "exd4",
-        "evalCp": 2
+        "evalCp": -18
       },
       {
         "san": "O-O",
-        "evalCp": 2
+        "evalCp": -2
       },
       {
         "san": "Nge7",
-        "evalCp": 4
+        "evalCp": -1
       },
       {
         "san": "cxd4",
-        "evalCp": -16
+        "evalCp": -8
       },
       {
         "san": "d5",
@@ -1049,43 +1049,43 @@
       },
       {
         "san": "exd5",
-        "evalCp": -3
+        "evalCp": 3
       },
       {
         "san": "Nxd5",
-        "evalCp": -5
+        "evalCp": -6
       },
       {
         "san": "Ba3",
-        "evalCp": -9
-      },
-      {
-        "san": "Be6",
-        "evalCp": -13
-      },
-      {
-        "san": "Nbd2",
-        "evalCp": -13
-      },
-      {
-        "san": "Bb4",
-        "evalCp": -13
-      },
-      {
-        "san": "Bxb4",
-        "evalCp": -13
-      },
-      {
-        "san": "Ncxb4",
-        "evalCp": -5
-      },
-      {
-        "san": "Ne4",
         "evalCp": -11
       },
       {
+        "san": "Be6",
+        "evalCp": -11
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": -11
+      },
+      {
+        "san": "Bb4",
+        "evalCp": -14
+      },
+      {
+        "san": "Bxb4",
+        "evalCp": -22
+      },
+      {
+        "san": "Ncxb4",
+        "evalCp": -13
+      },
+      {
+        "san": "Ne4",
+        "evalCp": -3
+      },
+      {
         "san": "O-O",
-        "evalCp": -6
+        "evalCp": -1
       }
     ]
   },
@@ -1094,107 +1094,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 31
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 27
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 33
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 34
-      },
-      {
-        "san": "Bc4",
-        "evalCp": 19
-      },
-      {
-        "san": "Bc5",
-        "evalCp": 19
-      },
-      {
-        "san": "c3",
-        "evalCp": 19
-      },
-      {
-        "san": "Nf6",
         "evalCp": 20
       },
       {
+        "san": "Nf3",
+        "evalCp": 24
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 16
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 26
+      },
+      {
+        "san": "c3",
+        "evalCp": 21
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 26
+      },
+      {
         "san": "d4",
-        "evalCp": -1
+        "evalCp": 13
       },
       {
         "san": "exd4",
-        "evalCp": 4
+        "evalCp": 7
       },
       {
         "san": "cxd4",
-        "evalCp": 1
+        "evalCp": 9
       },
       {
         "san": "Bb4+",
-        "evalCp": 0
+        "evalCp": 2
       },
       {
         "san": "Nc3",
-        "evalCp": -33
+        "evalCp": -35
       },
       {
         "san": "Nxe4",
-        "evalCp": -54
+        "evalCp": -58
       },
       {
         "san": "O-O",
-        "evalCp": -49
+        "evalCp": -39
       },
       {
         "san": "Bxc3",
-        "evalCp": -52
+        "evalCp": -42
       },
       {
         "san": "d5",
-        "evalCp": -48
+        "evalCp": -24
       },
       {
         "san": "Bf6",
-        "evalCp": -49
+        "evalCp": -33
       },
       {
         "san": "Re1",
-        "evalCp": -49
+        "evalCp": -23
       },
       {
         "san": "Ne7",
-        "evalCp": -49
+        "evalCp": -23
       },
       {
         "san": "Rxe4",
-        "evalCp": -49
+        "evalCp": -66
       },
       {
         "san": "d6",
-        "evalCp": -31
+        "evalCp": -55
       },
       {
         "san": "Rf4",
-        "evalCp": -22
+        "evalCp": -74
       },
       {
         "san": "O-O",
-        "evalCp": -17
+        "evalCp": -21
       },
       {
         "san": "Rxf6",
-        "evalCp": -14
+        "evalCp": -25
       },
       {
         "san": "gxf6",
-        "evalCp": -13
+        "evalCp": -16
       }
     ]
   },
@@ -1203,107 +1203,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 34
-      },
-      {
-        "san": "e5",
-        "evalCp": 39
-      },
-      {
-        "san": "Nf3",
         "evalCp": 32
       },
       {
-        "san": "Nc6",
-        "evalCp": 30
-      },
-      {
-        "san": "Bc4",
-        "evalCp": 21
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 23
-      },
-      {
-        "san": "Ng5",
-        "evalCp": 25
-      },
-      {
-        "san": "d5",
-        "evalCp": 28
-      },
-      {
-        "san": "exd5",
-        "evalCp": 28
-      },
-      {
-        "san": "Na5",
-        "evalCp": 28
-      },
-      {
-        "san": "Bb5+",
-        "evalCp": 8
-      },
-      {
-        "san": "c6",
-        "evalCp": 8
-      },
-      {
-        "san": "dxc6",
-        "evalCp": 25
-      },
-      {
-        "san": "bxc6",
-        "evalCp": 9
-      },
-      {
-        "san": "Be2",
-        "evalCp": -11
-      },
-      {
-        "san": "h6",
-        "evalCp": -7
+        "san": "e5",
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": -104
+        "evalCp": 24
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 16
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 22
+      },
+      {
+        "san": "Ng5",
+        "evalCp": -12
+      },
+      {
+        "san": "d5",
+        "evalCp": -12
+      },
+      {
+        "san": "exd5",
+        "evalCp": -12
+      },
+      {
+        "san": "Na5",
+        "evalCp": -12
+      },
+      {
+        "san": "Bb5+",
+        "evalCp": -12
+      },
+      {
+        "san": "c6",
+        "evalCp": 14
+      },
+      {
+        "san": "dxc6",
+        "evalCp": -13
+      },
+      {
+        "san": "bxc6",
+        "evalCp": 15
+      },
+      {
+        "san": "Be2",
+        "evalCp": -1
+      },
+      {
+        "san": "h6",
+        "evalCp": -14
+      },
+      {
+        "san": "Nf3",
+        "evalCp": -37
       },
       {
         "san": "e4",
-        "evalCp": -55
-      },
-      {
-        "san": "Ne5",
-        "evalCp": -40
-      },
-      {
-        "san": "Bc5",
-        "evalCp": -50
-      },
-      {
-        "san": "c3",
         "evalCp": -48
       },
       {
+        "san": "Ne5",
+        "evalCp": -45
+      },
+      {
+        "san": "Bc5",
+        "evalCp": -39
+      },
+      {
+        "san": "c3",
+        "evalCp": -43
+      },
+      {
         "san": "Bd6",
-        "evalCp": -47
+        "evalCp": -49
       },
       {
         "san": "d4",
-        "evalCp": -47
+        "evalCp": -35
       },
       {
         "san": "exd3",
-        "evalCp": -53
+        "evalCp": -45
       },
       {
         "san": "Nxd3",
-        "evalCp": -51
+        "evalCp": -28
       },
       {
         "san": "O-O",
-        "evalCp": -36
+        "evalCp": -33
       }
     ]
   },
@@ -1312,107 +1312,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 35
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 35
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 31
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 29
+        "evalCp": 28
       },
       {
         "san": "Bc4",
-        "evalCp": 21
+        "evalCp": 16
       },
       {
         "san": "Nf6",
-        "evalCp": 21
+        "evalCp": 22
       },
       {
         "san": "Ng5",
-        "evalCp": 23
+        "evalCp": -12
       },
       {
         "san": "d5",
-        "evalCp": 6
+        "evalCp": -12
       },
       {
         "san": "exd5",
-        "evalCp": 6
+        "evalCp": -12
       },
       {
         "san": "Nxd5",
-        "evalCp": 136
+        "evalCp": 99
       },
       {
         "san": "Nxf7",
-        "evalCp": 128
+        "evalCp": 161
       },
       {
         "san": "Kxf7",
-        "evalCp": 131
+        "evalCp": 98
       },
       {
         "san": "Qf3+",
-        "evalCp": 115
+        "evalCp": 151
       },
       {
         "san": "Ke6",
-        "evalCp": 126
+        "evalCp": 111
       },
       {
         "san": "Nc3",
-        "evalCp": 112
+        "evalCp": 106
       },
       {
         "san": "Nb4",
-        "evalCp": 118
+        "evalCp": 109
       },
       {
         "san": "Bb3",
-        "evalCp": 116
+        "evalCp": 101
       },
       {
         "san": "c6",
-        "evalCp": 103
+        "evalCp": 101
       },
       {
         "san": "a3",
-        "evalCp": 101
+        "evalCp": 106
       },
       {
         "san": "Qf6",
-        "evalCp": 101
+        "evalCp": 102
       },
       {
         "san": "Qxf6+",
-        "evalCp": 101
+        "evalCp": 109
       },
       {
         "san": "gxf6",
-        "evalCp": 76
+        "evalCp": 102
       },
       {
         "san": "axb4",
-        "evalCp": 88
+        "evalCp": 83
       },
       {
         "san": "Bxb4",
-        "evalCp": 66
+        "evalCp": 65
       },
       {
         "san": "f4",
-        "evalCp": 82
+        "evalCp": 81
       },
       {
         "san": "a5",
-        "evalCp": 78
+        "evalCp": 67
       }
     ]
   },
@@ -1421,107 +1421,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 29
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 33
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 33
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 33
-      },
-      {
-        "san": "Bb5",
-        "evalCp": 36
-      },
-      {
-        "san": "a6",
-        "evalCp": 23
-      },
-      {
-        "san": "Bxc6",
-        "evalCp": 10
-      },
-      {
-        "san": "dxc6",
-        "evalCp": 13
-      },
-      {
-        "san": "O-O",
-        "evalCp": 10
-      },
-      {
-        "san": "f6",
-        "evalCp": 25
-      },
-      {
-        "san": "d4",
-        "evalCp": 24
-      },
-      {
-        "san": "exd4",
         "evalCp": 28
       },
       {
-        "san": "Nxd4",
+        "san": "Bb5",
+        "evalCp": 43
+      },
+      {
+        "san": "a6",
+        "evalCp": 28
+      },
+      {
+        "san": "Bxc6",
+        "evalCp": 7
+      },
+      {
+        "san": "dxc6",
+        "evalCp": 16
+      },
+      {
+        "san": "O-O",
+        "evalCp": 15
+      },
+      {
+        "san": "f6",
+        "evalCp": 30
+      },
+      {
+        "san": "d4",
+        "evalCp": 7
+      },
+      {
+        "san": "exd4",
         "evalCp": 24
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 3
       },
       {
         "san": "c5",
-        "evalCp": 25
+        "evalCp": 20
       },
       {
         "san": "Nb3",
-        "evalCp": 25
-      },
-      {
-        "san": "Qxd1",
-        "evalCp": 24
-      },
-      {
-        "san": "Rxd1",
-        "evalCp": 24
-      },
-      {
-        "san": "Bg4",
-        "evalCp": 7
-      },
-      {
-        "san": "f3",
-        "evalCp": 7
-      },
-      {
-        "san": "Be6",
-        "evalCp": 7
-      },
-      {
-        "san": "Bf4",
-        "evalCp": 7
-      },
-      {
-        "san": "c4",
-        "evalCp": 7
-      },
-      {
-        "san": "Nd4",
-        "evalCp": 7
-      },
-      {
-        "san": "O-O-O",
-        "evalCp": 7
-      },
-      {
-        "san": "Nc3",
         "evalCp": 17
       },
       {
-        "san": "Bf7",
+        "san": "Qxd1",
+        "evalCp": 19
+      },
+      {
+        "san": "Rxd1",
+        "evalCp": 16
+      },
+      {
+        "san": "Bg4",
+        "evalCp": 6
+      },
+      {
+        "san": "f3",
+        "evalCp": 9
+      },
+      {
+        "san": "Be6",
         "evalCp": 10
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 17
+      },
+      {
+        "san": "c4",
+        "evalCp": 12
+      },
+      {
+        "san": "Nd4",
+        "evalCp": 14
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 21
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 21
+      },
+      {
+        "san": "Bf7",
+        "evalCp": 9
       }
     ]
   },
@@ -1530,39 +1530,39 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 33
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 33
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 33
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 30
+        "evalCp": 28
       },
       {
         "san": "Bb5",
-        "evalCp": 27
+        "evalCp": 43
       },
       {
         "san": "Nf6",
-        "evalCp": 40
+        "evalCp": 39
       },
       {
         "san": "d3",
-        "evalCp": 22
-      },
-      {
-        "san": "Bc5",
         "evalCp": 25
       },
       {
+        "san": "Bc5",
+        "evalCp": 8
+      },
+      {
         "san": "c3",
-        "evalCp": 23
+        "evalCp": 14
       },
       {
         "san": "O-O",
@@ -1570,19 +1570,19 @@
       },
       {
         "san": "O-O",
-        "evalCp": 14
+        "evalCp": 13
       },
       {
         "san": "d6",
-        "evalCp": 18
-      },
-      {
-        "san": "h3",
         "evalCp": 17
       },
       {
+        "san": "h3",
+        "evalCp": 19
+      },
+      {
         "san": "a6",
-        "evalCp": 29
+        "evalCp": 17
       },
       {
         "san": "Ba4",
@@ -1594,43 +1594,43 @@
       },
       {
         "san": "Nbd2",
-        "evalCp": 24
+        "evalCp": 13
       },
       {
         "san": "Nh5",
-        "evalCp": 24
+        "evalCp": 16
       },
       {
         "san": "d4",
-        "evalCp": 17
+        "evalCp": 1
       },
       {
         "san": "Nf4",
-        "evalCp": -5
-      },
-      {
-        "san": "Re1",
-        "evalCp": -5
-      },
-      {
-        "san": "Nd3",
-        "evalCp": -2
-      },
-      {
-        "san": "Re3",
         "evalCp": 6
       },
       {
+        "san": "Re1",
+        "evalCp": -15
+      },
+      {
+        "san": "Nd3",
+        "evalCp": -6
+      },
+      {
+        "san": "Re3",
+        "evalCp": -7
+      },
+      {
         "san": "Nxc1",
-        "evalCp": 12
+        "evalCp": 2
       },
       {
         "san": "Bxc6",
-        "evalCp": 9
+        "evalCp": -7
       },
       {
         "san": "bxc6",
-        "evalCp": 10
+        "evalCp": 6
       }
     ]
   },
@@ -1639,79 +1639,79 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 30
-      },
-      {
-        "san": "e5",
-        "evalCp": 31
-      },
-      {
-        "san": "Nf3",
         "evalCp": 32
       },
       {
-        "san": "Nc6",
-        "evalCp": 30
+        "san": "e5",
+        "evalCp": 20
       },
       {
-        "san": "Bb5",
+        "san": "Nf3",
+        "evalCp": 24
+      },
+      {
+        "san": "Nc6",
         "evalCp": 28
       },
       {
+        "san": "Bb5",
+        "evalCp": 43
+      },
+      {
         "san": "a6",
-        "evalCp": 31
+        "evalCp": 28
       },
       {
         "san": "Ba4",
-        "evalCp": 29
+        "evalCp": 36
       },
       {
         "san": "d6",
-        "evalCp": 47
+        "evalCp": 42
       },
       {
         "san": "O-O",
-        "evalCp": 40
+        "evalCp": 47
       },
       {
         "san": "Bd7",
-        "evalCp": 47
+        "evalCp": 39
       },
       {
         "san": "c3",
-        "evalCp": 54
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 46
-      },
-      {
-        "san": "d4",
-        "evalCp": 48
-      },
-      {
-        "san": "Be7",
-        "evalCp": 62
-      },
-      {
-        "san": "Re1",
-        "evalCp": 69
-      },
-      {
-        "san": "O-O",
-        "evalCp": 66
-      },
-      {
-        "san": "Bc2",
-        "evalCp": 64
-      },
-      {
-        "san": "Re8",
         "evalCp": 58
       },
       {
+        "san": "Nf6",
+        "evalCp": 36
+      },
+      {
+        "san": "d4",
+        "evalCp": 32
+      },
+      {
+        "san": "Be7",
+        "evalCp": 57
+      },
+      {
+        "san": "Re1",
+        "evalCp": 75
+      },
+      {
+        "san": "O-O",
+        "evalCp": 64
+      },
+      {
+        "san": "Bc2",
+        "evalCp": 70
+      },
+      {
+        "san": "Re8",
+        "evalCp": 65
+      },
+      {
         "san": "h3",
-        "evalCp": 62
+        "evalCp": 64
       },
       {
         "san": "Bf8",
@@ -1719,27 +1719,27 @@
       },
       {
         "san": "Nbd2",
-        "evalCp": 56
+        "evalCp": 63
       },
       {
         "san": "a5",
-        "evalCp": 57
+        "evalCp": 63
       },
       {
         "san": "b3",
-        "evalCp": 57
+        "evalCp": 53
       },
       {
         "san": "g6",
-        "evalCp": 56
+        "evalCp": 55
       },
       {
         "san": "d5",
-        "evalCp": 58
+        "evalCp": 49
       },
       {
         "san": "Ne7",
-        "evalCp": 58
+        "evalCp": 64
       }
     ]
   },
@@ -1748,23 +1748,23 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 30
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 30
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 30
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 30
+        "evalCp": 28
       },
       {
         "san": "Bb5",
-        "evalCp": 21
+        "evalCp": 43
       },
       {
         "san": "a6",
@@ -1772,71 +1772,71 @@
       },
       {
         "san": "Ba4",
-        "evalCp": 22
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 27
-      },
-      {
-        "san": "O-O",
-        "evalCp": 35
-      },
-      {
-        "san": "Be7",
-        "evalCp": 35
-      },
-      {
-        "san": "Re1",
-        "evalCp": 41
-      },
-      {
-        "san": "b5",
-        "evalCp": 40
-      },
-      {
-        "san": "Bb3",
-        "evalCp": 39
-      },
-      {
-        "san": "O-O",
-        "evalCp": 49
-      },
-      {
-        "san": "a4",
-        "evalCp": 11
-      },
-      {
-        "san": "Bb7",
-        "evalCp": 11
-      },
-      {
-        "san": "d3",
-        "evalCp": 35
-      },
-      {
-        "san": "d6",
-        "evalCp": 29
-      },
-      {
-        "san": "Nbd2",
-        "evalCp": 30
-      },
-      {
-        "san": "Na5",
-        "evalCp": 29
-      },
-      {
-        "san": "Ba2",
-        "evalCp": 38
-      },
-      {
-        "san": "c5",
         "evalCp": 36
       },
       {
+        "san": "Nf6",
+        "evalCp": 20
+      },
+      {
+        "san": "O-O",
+        "evalCp": 15
+      },
+      {
+        "san": "Be7",
+        "evalCp": 44
+      },
+      {
+        "san": "Re1",
+        "evalCp": 39
+      },
+      {
+        "san": "b5",
+        "evalCp": 32
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 43
+      },
+      {
+        "san": "O-O",
+        "evalCp": 22
+      },
+      {
+        "san": "a4",
+        "evalCp": 28
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 23
+      },
+      {
+        "san": "d3",
+        "evalCp": 22
+      },
+      {
+        "san": "d6",
+        "evalCp": 33
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 22
+      },
+      {
+        "san": "Na5",
+        "evalCp": 21
+      },
+      {
+        "san": "Ba2",
+        "evalCp": 25
+      },
+      {
+        "san": "c5",
+        "evalCp": 25
+      },
+      {
         "san": "Nf1",
-        "evalCp": 30
+        "evalCp": 26
       },
       {
         "san": "Rb8",
@@ -1844,11 +1844,11 @@
       },
       {
         "san": "Bg5",
-        "evalCp": 24
+        "evalCp": 26
       },
       {
         "san": "h6",
-        "evalCp": 19
+        "evalCp": 26
       }
     ]
   },
@@ -1861,59 +1861,59 @@
       },
       {
         "san": "e5",
-        "evalCp": 37
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 40
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 40
+        "evalCp": 28
       },
       {
         "san": "Bb5",
-        "evalCp": 37
+        "evalCp": 43
       },
       {
         "san": "Nf6",
-        "evalCp": 37
+        "evalCp": 39
       },
       {
         "san": "O-O",
-        "evalCp": 40
+        "evalCp": 16
       },
       {
         "san": "Nxe4",
-        "evalCp": 30
+        "evalCp": 24
       },
       {
         "san": "d4",
-        "evalCp": 4
+        "evalCp": 0
       },
       {
         "san": "Nd6",
-        "evalCp": 3
+        "evalCp": -1
       },
       {
         "san": "Bxc6",
-        "evalCp": 1
+        "evalCp": 7
       },
       {
         "san": "dxc6",
-        "evalCp": 13
+        "evalCp": 2
       },
       {
         "san": "dxe5",
-        "evalCp": 23
+        "evalCp": 1
       },
       {
         "san": "Nf5",
-        "evalCp": 19
+        "evalCp": 5
       },
       {
         "san": "Qxd8+",
-        "evalCp": 9
+        "evalCp": 1
       },
       {
         "san": "Kxd8",
@@ -1921,43 +1921,43 @@
       },
       {
         "san": "Rd1+",
-        "evalCp": -3
+        "evalCp": 8
       },
       {
         "san": "Ke8",
-        "evalCp": 7
-      },
-      {
-        "san": "h3",
-        "evalCp": 12
-      },
-      {
-        "san": "Ne7",
-        "evalCp": 8
-      },
-      {
-        "san": "a4",
-        "evalCp": 7
-      },
-      {
-        "san": "a5",
-        "evalCp": 7
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 8
-      },
-      {
-        "san": "Ng6",
         "evalCp": 9
       },
       {
+        "san": "h3",
+        "evalCp": 4
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 24
+      },
+      {
+        "san": "a4",
+        "evalCp": 0
+      },
+      {
+        "san": "a5",
+        "evalCp": 2
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 4
+      },
+      {
+        "san": "Ng6",
+        "evalCp": 17
+      },
+      {
         "san": "Nd4",
-        "evalCp": 6
+        "evalCp": 1
       },
       {
         "san": "Be7",
-        "evalCp": 2
+        "evalCp": 4
       }
     ]
   },
@@ -1966,107 +1966,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 30
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 30
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 31
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 35
+        "evalCp": 28
       },
       {
         "san": "Bb5",
-        "evalCp": 33
+        "evalCp": 43
       },
       {
         "san": "a6",
-        "evalCp": 31
+        "evalCp": 28
       },
       {
         "san": "Ba4",
-        "evalCp": 38
+        "evalCp": 36
       },
       {
         "san": "Nf6",
-        "evalCp": 38
+        "evalCp": 20
       },
       {
         "san": "O-O",
-        "evalCp": 33
+        "evalCp": 15
       },
       {
         "san": "Be7",
-        "evalCp": 41
-      },
-      {
-        "san": "Re1",
-        "evalCp": 48
-      },
-      {
-        "san": "b5",
-        "evalCp": 48
-      },
-      {
-        "san": "Bb3",
-        "evalCp": 42
-      },
-      {
-        "san": "d6",
-        "evalCp": 37
-      },
-      {
-        "san": "c3",
-        "evalCp": 40
-      },
-      {
-        "san": "O-O",
         "evalCp": 44
       },
       {
+        "san": "Re1",
+        "evalCp": 39
+      },
+      {
+        "san": "b5",
+        "evalCp": 32
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 43
+      },
+      {
+        "san": "d6",
+        "evalCp": 41
+      },
+      {
+        "san": "c3",
+        "evalCp": 42
+      },
+      {
+        "san": "O-O",
+        "evalCp": 48
+      },
+      {
         "san": "h3",
-        "evalCp": 37
+        "evalCp": 41
       },
       {
         "san": "Na5",
-        "evalCp": 54
+        "evalCp": 44
       },
       {
         "san": "Bc2",
-        "evalCp": 59
+        "evalCp": 53
       },
       {
         "san": "c5",
-        "evalCp": 66
+        "evalCp": 61
       },
       {
         "san": "d4",
-        "evalCp": 46
+        "evalCp": 47
       },
       {
         "san": "Qc7",
-        "evalCp": 71
+        "evalCp": 49
       },
       {
         "san": "d5",
-        "evalCp": 75
+        "evalCp": 65
       },
       {
         "san": "Kh8",
-        "evalCp": 78
+        "evalCp": 89
       },
       {
         "san": "b3",
-        "evalCp": 92
+        "evalCp": 86
       },
       {
         "san": "g6",
-        "evalCp": 99
+        "evalCp": 91
       }
     ]
   },
@@ -2075,15 +2075,15 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 28
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 27
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 28
+        "evalCp": 24
       },
       {
         "san": "Nc6",
@@ -2091,51 +2091,51 @@
       },
       {
         "san": "Bb5",
-        "evalCp": 29
+        "evalCp": 43
       },
       {
         "san": "a6",
-        "evalCp": 37
+        "evalCp": 28
       },
       {
         "san": "Ba4",
-        "evalCp": 37
+        "evalCp": 36
       },
       {
         "san": "Nf6",
-        "evalCp": 37
+        "evalCp": 20
       },
       {
         "san": "O-O",
-        "evalCp": 37
+        "evalCp": 15
       },
       {
         "san": "Be7",
-        "evalCp": 37
+        "evalCp": 44
       },
       {
         "san": "Re1",
-        "evalCp": 37
+        "evalCp": 39
       },
       {
         "san": "b5",
-        "evalCp": 37
+        "evalCp": 32
       },
       {
         "san": "Bb3",
-        "evalCp": 37
+        "evalCp": 43
       },
       {
         "san": "d6",
-        "evalCp": 37
+        "evalCp": 41
       },
       {
         "san": "c3",
-        "evalCp": 37
+        "evalCp": 42
       },
       {
         "san": "O-O",
-        "evalCp": 36
+        "evalCp": 48
       },
       {
         "san": "h3",
@@ -2143,39 +2143,39 @@
       },
       {
         "san": "Nb8",
-        "evalCp": 46
+        "evalCp": 59
       },
       {
         "san": "d4",
-        "evalCp": 40
+        "evalCp": 49
       },
       {
         "san": "Nbd7",
-        "evalCp": 43
+        "evalCp": 40
       },
       {
         "san": "Nbd2",
-        "evalCp": 44
+        "evalCp": 47
       },
       {
         "san": "Bb7",
-        "evalCp": 42
-      },
-      {
-        "san": "Bc2",
-        "evalCp": 40
-      },
-      {
-        "san": "Re8",
         "evalCp": 53
       },
       {
+        "san": "Bc2",
+        "evalCp": 38
+      },
+      {
+        "san": "Re8",
+        "evalCp": 48
+      },
+      {
         "san": "Nf1",
-        "evalCp": 55
+        "evalCp": 48
       },
       {
         "san": "d5",
-        "evalCp": 40
+        "evalCp": 42
       }
     ]
   },
@@ -2184,55 +2184,55 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 27
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 28
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 28
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 27
+        "evalCp": 28
       },
       {
         "san": "Bb5",
-        "evalCp": 29
+        "evalCp": 43
       },
       {
         "san": "a6",
-        "evalCp": 32
+        "evalCp": 28
       },
       {
         "san": "Ba4",
-        "evalCp": 32
+        "evalCp": 36
       },
       {
         "san": "Nf6",
-        "evalCp": 37
+        "evalCp": 20
       },
       {
         "san": "O-O",
-        "evalCp": 40
+        "evalCp": 15
       },
       {
         "san": "Be7",
-        "evalCp": 40
+        "evalCp": 44
       },
       {
         "san": "Re1",
-        "evalCp": 40
+        "evalCp": 39
       },
       {
         "san": "b5",
-        "evalCp": 41
+        "evalCp": 32
       },
       {
         "san": "Bb3",
-        "evalCp": 40
+        "evalCp": 43
       },
       {
         "san": "d6",
@@ -2240,11 +2240,11 @@
       },
       {
         "san": "c3",
-        "evalCp": 38
+        "evalCp": 42
       },
       {
         "san": "O-O",
-        "evalCp": 38
+        "evalCp": 48
       },
       {
         "san": "h3",
@@ -2252,19 +2252,19 @@
       },
       {
         "san": "Bb7",
-        "evalCp": 54
+        "evalCp": 31
       },
       {
         "san": "d4",
-        "evalCp": 54
+        "evalCp": 46
       },
       {
         "san": "Re8",
-        "evalCp": 43
+        "evalCp": 47
       },
       {
         "san": "Nbd2",
-        "evalCp": 37
+        "evalCp": 25
       },
       {
         "san": "Bf8",
@@ -2272,15 +2272,15 @@
       },
       {
         "san": "a4",
-        "evalCp": 29
+        "evalCp": 18
       },
       {
         "san": "exd4",
-        "evalCp": 31
+        "evalCp": 29
       },
       {
         "san": "cxd4",
-        "evalCp": 35
+        "evalCp": 34
       },
       {
         "san": "h6",
@@ -2293,27 +2293,27 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 29
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 29
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 34
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 35
+        "evalCp": 28
       },
       {
         "san": "Bb5",
-        "evalCp": 35
+        "evalCp": 43
       },
       {
         "san": "a6",
-        "evalCp": 38
+        "evalCp": 28
       },
       {
         "san": "Ba4",
@@ -2321,79 +2321,79 @@
       },
       {
         "san": "Nf6",
-        "evalCp": 36
+        "evalCp": 20
       },
       {
         "san": "O-O",
-        "evalCp": 36
+        "evalCp": 15
       },
       {
         "san": "Nxe4",
-        "evalCp": 43
+        "evalCp": 49
       },
       {
         "san": "d4",
-        "evalCp": 43
-      },
-      {
-        "san": "b5",
         "evalCp": 33
       },
       {
+        "san": "b5",
+        "evalCp": 35
+      },
+      {
         "san": "Bb3",
-        "evalCp": 28
+        "evalCp": 37
       },
       {
         "san": "d5",
-        "evalCp": 40
+        "evalCp": 41
       },
       {
         "san": "dxe5",
-        "evalCp": 39
+        "evalCp": 30
       },
       {
         "san": "Be6",
-        "evalCp": 39
-      },
-      {
-        "san": "Nbd2",
-        "evalCp": 27
-      },
-      {
-        "san": "Nc5",
-        "evalCp": 27
-      },
-      {
-        "san": "c3",
-        "evalCp": 27
-      },
-      {
-        "san": "Be7",
         "evalCp": 43
       },
       {
+        "san": "Nbd2",
+        "evalCp": 20
+      },
+      {
+        "san": "Nc5",
+        "evalCp": 37
+      },
+      {
+        "san": "c3",
+        "evalCp": 32
+      },
+      {
+        "san": "Be7",
+        "evalCp": 49
+      },
+      {
         "san": "Bc2",
-        "evalCp": 34
+        "evalCp": 47
       },
       {
         "san": "d4",
-        "evalCp": 31
+        "evalCp": 21
       },
       {
         "san": "Nxd4",
-        "evalCp": 39
+        "evalCp": 41
       },
       {
         "san": "Nxd4",
-        "evalCp": 35
+        "evalCp": 19
       },
       {
         "san": "cxd4",
-        "evalCp": 35
+        "evalCp": 40
       },
       {
         "san": "Qxd4",
-        "evalCp": 35
+        "evalCp": 19
       }
     ]
   },
@@ -2402,83 +2402,83 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 25
+        "evalCp": 32
       },
       {
         "san": "e5",
-        "evalCp": 29
+        "evalCp": 20
       },
       {
         "san": "Nf3",
-        "evalCp": 29
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 29
+        "evalCp": 28
       },
       {
         "san": "Bb5",
-        "evalCp": 29
+        "evalCp": 43
       },
       {
         "san": "f5",
-        "evalCp": 46
+        "evalCp": 42
       },
       {
         "san": "Nc3",
-        "evalCp": 48
+        "evalCp": 55
       },
       {
         "san": "fxe4",
-        "evalCp": 54
+        "evalCp": 46
       },
       {
         "san": "Nxe4",
-        "evalCp": 66
+        "evalCp": 34
       },
       {
         "san": "d5",
-        "evalCp": 71
+        "evalCp": 75
       },
       {
         "san": "Nxe5",
-        "evalCp": 96
+        "evalCp": 114
       },
       {
         "san": "dxe4",
-        "evalCp": 95
+        "evalCp": 75
       },
       {
         "san": "Nxc6",
-        "evalCp": 93
-      },
-      {
-        "san": "Qd5",
-        "evalCp": 112
-      },
-      {
-        "san": "c4",
-        "evalCp": 85
-      },
-      {
-        "san": "Qd6",
         "evalCp": 77
       },
       {
+        "san": "Qd5",
+        "evalCp": 107
+      },
+      {
+        "san": "c4",
+        "evalCp": 93
+      },
+      {
+        "san": "Qd6",
+        "evalCp": 111
+      },
+      {
         "san": "Nxa7+",
-        "evalCp": 113
+        "evalCp": 122
       },
       {
         "san": "Bd7",
-        "evalCp": 119
+        "evalCp": 116
       },
       {
         "san": "Bxd7+",
-        "evalCp": 118
+        "evalCp": 113
       },
       {
         "san": "Qxd7",
-        "evalCp": 102
+        "evalCp": 92
       },
       {
         "san": "Qh5+",
@@ -2486,23 +2486,23 @@
       },
       {
         "san": "Kd8",
-        "evalCp": 122
+        "evalCp": 106
       },
       {
         "san": "Nb5",
-        "evalCp": 121
+        "evalCp": 87
       },
       {
         "san": "Nf6",
-        "evalCp": 121
+        "evalCp": 102
       },
       {
         "san": "Qe2",
-        "evalCp": 121
+        "evalCp": 143
       },
       {
         "san": "Bc5",
-        "evalCp": 125
+        "evalCp": 105
       }
     ]
   },
@@ -2511,7 +2511,7 @@
     "plies": [
       {
         "san": "d4",
-        "evalCp": 19
+        "evalCp": 25
       },
       {
         "san": "d5",
@@ -2523,71 +2523,71 @@
       },
       {
         "san": "Nf6",
-        "evalCp": 15
-      },
-      {
-        "san": "e3",
-        "evalCp": 5
-      },
-      {
-        "san": "e6",
-        "evalCp": 12
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 3
-      },
-      {
-        "san": "c5",
         "evalCp": 13
       },
       {
-        "san": "c3",
-        "evalCp": 10
+        "san": "e3",
+        "evalCp": 9
       },
       {
-        "san": "Nc6",
-        "evalCp": 5
+        "san": "e6",
+        "evalCp": 13
       },
       {
-        "san": "Nbd2",
+        "san": "Nf3",
         "evalCp": 12
       },
       {
+        "san": "c5",
+        "evalCp": 16
+      },
+      {
+        "san": "c3",
+        "evalCp": 9
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 8
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 16
+      },
+      {
         "san": "Bd6",
-        "evalCp": 20
-      },
-      {
-        "san": "Bg3",
-        "evalCp": 18
-      },
-      {
-        "san": "O-O",
-        "evalCp": 20
-      },
-      {
-        "san": "Bd3",
-        "evalCp": 30
-      },
-      {
-        "san": "g6",
-        "evalCp": 24
-      },
-      {
-        "san": "O-O",
         "evalCp": 17
       },
       {
+        "san": "Bg3",
+        "evalCp": 25
+      },
+      {
+        "san": "O-O",
+        "evalCp": 23
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 17
+      },
+      {
+        "san": "g6",
+        "evalCp": 22
+      },
+      {
+        "san": "O-O",
+        "evalCp": 22
+      },
+      {
         "san": "Bxg3",
-        "evalCp": 19
+        "evalCp": 15
       },
       {
         "san": "hxg3",
-        "evalCp": 20
+        "evalCp": 30
       },
       {
         "san": "b6",
-        "evalCp": 38
+        "evalCp": 25
       },
       {
         "san": "Qe2",
@@ -2595,23 +2595,23 @@
       },
       {
         "san": "Bb7",
-        "evalCp": 15
+        "evalCp": 26
       },
       {
         "san": "Bb5",
-        "evalCp": 10
-      },
-      {
-        "san": "Qe7",
-        "evalCp": 14
-      },
-      {
-        "san": "Rfd1",
         "evalCp": 11
       },
       {
+        "san": "Qe7",
+        "evalCp": 11
+      },
+      {
+        "san": "Rfd1",
+        "evalCp": 6
+      },
+      {
         "san": "Rad8",
-        "evalCp": 17
+        "evalCp": 8
       }
     ]
   },
@@ -2620,23 +2620,23 @@
     "plies": [
       {
         "san": "d4",
-        "evalCp": 20
+        "evalCp": 25
       },
       {
         "san": "d5",
-        "evalCp": 24
+        "evalCp": 25
       },
       {
         "san": "Bf4",
-        "evalCp": 14
+        "evalCp": 15
       },
       {
         "san": "c5",
-        "evalCp": 17
+        "evalCp": 10
       },
       {
         "san": "e3",
-        "evalCp": 8
+        "evalCp": 4
       },
       {
         "san": "Nc6",
@@ -2648,11 +2648,11 @@
       },
       {
         "san": "Nf6",
-        "evalCp": 8
+        "evalCp": 10
       },
       {
         "san": "Nd2",
-        "evalCp": 9
+        "evalCp": -3
       },
       {
         "san": "e6",
@@ -2660,23 +2660,23 @@
       },
       {
         "san": "Ngf3",
-        "evalCp": 14
+        "evalCp": 16
       },
       {
         "san": "Bd6",
-        "evalCp": 20
+        "evalCp": 17
       },
       {
         "san": "Bg3",
-        "evalCp": 22
+        "evalCp": 25
       },
       {
         "san": "c4",
-        "evalCp": 11
+        "evalCp": 13
       },
       {
         "san": "a4",
-        "evalCp": 12
+        "evalCp": 16
       },
       {
         "san": "O-O",
@@ -2684,43 +2684,43 @@
       },
       {
         "san": "b3",
-        "evalCp": 12
+        "evalCp": -4
       },
       {
         "san": "cxb3",
-        "evalCp": 11
+        "evalCp": 10
       },
       {
         "san": "Qxb3",
-        "evalCp": 9
+        "evalCp": -3
       },
       {
         "san": "Bxg3",
-        "evalCp": 13
+        "evalCp": 20
       },
       {
         "san": "hxg3",
-        "evalCp": 1
+        "evalCp": 10
       },
       {
         "san": "Qc7",
-        "evalCp": 14
-      },
-      {
-        "san": "Bd3",
-        "evalCp": 12
-      },
-      {
-        "san": "e5",
-        "evalCp": 18
-      },
-      {
-        "san": "dxe5",
         "evalCp": 17
       },
       {
+        "san": "Bd3",
+        "evalCp": 15
+      },
+      {
+        "san": "e5",
+        "evalCp": 7
+      },
+      {
+        "san": "dxe5",
+        "evalCp": 27
+      },
+      {
         "san": "Nxe5",
-        "evalCp": 16
+        "evalCp": 14
       }
     ]
   },
@@ -2737,47 +2737,47 @@
       },
       {
         "san": "Bf4",
-        "evalCp": 8
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 9
-      },
-      {
-        "san": "e3",
-        "evalCp": 7
-      },
-      {
-        "san": "e6",
-        "evalCp": 19
-      },
-      {
-        "san": "Nd2",
-        "evalCp": 18
-      },
-      {
-        "san": "Bd6",
-        "evalCp": 17
-      },
-      {
-        "san": "Bg3",
-        "evalCp": 16
-      },
-      {
-        "san": "O-O",
-        "evalCp": 11
-      },
-      {
-        "san": "Ngf3",
         "evalCp": 15
       },
       {
+        "san": "Nf6",
+        "evalCp": 13
+      },
+      {
+        "san": "e3",
+        "evalCp": 9
+      },
+      {
+        "san": "e6",
+        "evalCp": 13
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 16
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 13
+      },
+      {
+        "san": "Bg3",
+        "evalCp": 14
+      },
+      {
+        "san": "O-O",
+        "evalCp": 15
+      },
+      {
+        "san": "Ngf3",
+        "evalCp": 9
+      },
+      {
         "san": "b6",
-        "evalCp": 11
+        "evalCp": 10
       },
       {
         "san": "Bd3",
-        "evalCp": 12
+        "evalCp": 17
       },
       {
         "san": "Bb7",
@@ -2785,47 +2785,47 @@
       },
       {
         "san": "Ne5",
-        "evalCp": 7
+        "evalCp": 3
       },
       {
         "san": "c5",
-        "evalCp": 5
-      },
-      {
-        "san": "c3",
-        "evalCp": 6
-      },
-      {
-        "san": "Qc7",
-        "evalCp": 12
-      },
-      {
-        "san": "O-O",
-        "evalCp": 1
-      },
-      {
-        "san": "Nc6",
         "evalCp": 4
       },
       {
+        "san": "c3",
+        "evalCp": 11
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 10
+      },
+      {
+        "san": "O-O",
+        "evalCp": 9
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 3
+      },
+      {
         "san": "Nxc6",
-        "evalCp": 1
+        "evalCp": 5
       },
       {
         "san": "Bxc6",
-        "evalCp": 1
+        "evalCp": 8
       },
       {
         "san": "Bxd6",
-        "evalCp": -2
+        "evalCp": 6
       },
       {
         "san": "Qxd6",
-        "evalCp": 1
+        "evalCp": -2
       },
       {
         "san": "f4",
-        "evalCp": -2
+        "evalCp": 6
       },
       {
         "san": "b5",
@@ -2838,7 +2838,7 @@
     "plies": [
       {
         "san": "d4",
-        "evalCp": 26
+        "evalCp": 25
       },
       {
         "san": "d5",
@@ -2846,99 +2846,99 @@
       },
       {
         "san": "Bf4",
-        "evalCp": 5
+        "evalCp": 15
       },
       {
         "san": "Nf6",
-        "evalCp": 8
+        "evalCp": 13
       },
       {
         "san": "e3",
-        "evalCp": 8
+        "evalCp": 9
       },
       {
         "san": "Bf5",
-        "evalCp": 13
-      },
-      {
-        "san": "c4",
-        "evalCp": 13
-      },
-      {
-        "san": "e6",
-        "evalCp": 19
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 2
-      },
-      {
-        "san": "Bb4",
-        "evalCp": 0
-      },
-      {
-        "san": "Qb3",
-        "evalCp": -17
-      },
-      {
-        "san": "Nc6",
         "evalCp": 10
       },
       {
+        "san": "c4",
+        "evalCp": 14
+      },
+      {
+        "san": "e6",
+        "evalCp": 18
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 6
+      },
+      {
+        "san": "Bb4",
+        "evalCp": 9
+      },
+      {
+        "san": "Qb3",
+        "evalCp": -1
+      },
+      {
+        "san": "Nc6",
+        "evalCp": -18
+      },
+      {
         "san": "Nf3",
-        "evalCp": -25
+        "evalCp": -16
       },
       {
         "san": "a5",
-        "evalCp": -16
-      },
-      {
-        "san": "a4",
-        "evalCp": -8
-      },
-      {
-        "san": "Ne4",
-        "evalCp": -5
-      },
-      {
-        "san": "cxd5",
-        "evalCp": -5
-      },
-      {
-        "san": "exd5",
-        "evalCp": -5
-      },
-      {
-        "san": "Bb5",
-        "evalCp": -5
-      },
-      {
-        "san": "O-O",
-        "evalCp": -6
-      },
-      {
-        "san": "O-O",
-        "evalCp": -16
-      },
-      {
-        "san": "Ne7",
-        "evalCp": -11
-      },
-      {
-        "san": "Na2",
         "evalCp": -12
       },
       {
-        "san": "c6",
+        "san": "a4",
+        "evalCp": -16
+      },
+      {
+        "san": "Ne4",
+        "evalCp": -4
+      },
+      {
+        "san": "cxd5",
+        "evalCp": -7
+      },
+      {
+        "san": "exd5",
+        "evalCp": -12
+      },
+      {
+        "san": "Bb5",
+        "evalCp": -18
+      },
+      {
+        "san": "O-O",
+        "evalCp": -4
+      },
+      {
+        "san": "O-O",
+        "evalCp": -7
+      },
+      {
+        "san": "Ne7",
         "evalCp": -9
       },
       {
+        "san": "Na2",
+        "evalCp": -4
+      },
+      {
+        "san": "c6",
+        "evalCp": -16
+      },
+      {
         "san": "Nxb4",
-        "evalCp": 6
+        "evalCp": 8
       },
       {
         "san": "cxb5",
-        "evalCp": 6
+        "evalCp": 8
       }
     ]
   },
@@ -2947,7 +2947,7 @@
     "plies": [
       {
         "san": "d4",
-        "evalCp": 22
+        "evalCp": 25
       },
       {
         "san": "d5",
@@ -2955,7 +2955,7 @@
       },
       {
         "san": "Bf4",
-        "evalCp": 7
+        "evalCp": 15
       },
       {
         "san": "Nf6",
@@ -2963,91 +2963,91 @@
       },
       {
         "san": "e3",
-        "evalCp": 17
+        "evalCp": 9
       },
       {
         "san": "c6",
-        "evalCp": 45
+        "evalCp": 42
       },
       {
         "san": "Nd2",
-        "evalCp": 32
+        "evalCp": 29
       },
       {
         "san": "Bf5",
-        "evalCp": 29
+        "evalCp": 43
       },
       {
         "san": "c4",
-        "evalCp": 29
+        "evalCp": 31
       },
       {
         "san": "e6",
-        "evalCp": 26
+        "evalCp": 24
       },
       {
         "san": "Qb3",
-        "evalCp": 22
+        "evalCp": 21
       },
       {
         "san": "Qb6",
-        "evalCp": 67
+        "evalCp": 65
       },
       {
         "san": "c5",
-        "evalCp": 69
-      },
-      {
-        "san": "Qxb3",
-        "evalCp": 68
-      },
-      {
-        "san": "axb3",
         "evalCp": 67
       },
       {
-        "san": "Be7",
-        "evalCp": 88
+        "san": "Qxb3",
+        "evalCp": 61
       },
       {
-        "san": "b4",
+        "san": "axb3",
+        "evalCp": 62
+      },
+      {
+        "san": "Be7",
         "evalCp": 76
       },
       {
+        "san": "b4",
+        "evalCp": 74
+      },
+      {
         "san": "O-O",
-        "evalCp": 78
+        "evalCp": 67
       },
       {
         "san": "h4",
-        "evalCp": 77
+        "evalCp": 73
       },
       {
         "san": "Nbd7",
-        "evalCp": 83
+        "evalCp": 73
       },
       {
         "san": "Nb3",
-        "evalCp": 82
+        "evalCp": 73
       },
       {
         "san": "Rfc8",
-        "evalCp": 82
+        "evalCp": 79
       },
       {
         "san": "Nf3",
-        "evalCp": 82
+        "evalCp": 77
       },
       {
         "san": "a6",
-        "evalCp": 82
+        "evalCp": 79
       },
       {
         "san": "h5",
-        "evalCp": 75
+        "evalCp": 79
       },
       {
         "san": "h6",
-        "evalCp": 77
+        "evalCp": 80
       }
     ]
   },
@@ -3056,27 +3056,27 @@
     "plies": [
       {
         "san": "d4",
-        "evalCp": 22
+        "evalCp": 25
       },
       {
         "san": "d5",
-        "evalCp": 26
+        "evalCp": 25
       },
       {
         "san": "Bf4",
-        "evalCp": 16
+        "evalCp": 15
       },
       {
         "san": "c5",
-        "evalCp": 13
+        "evalCp": 10
       },
       {
         "san": "e3",
-        "evalCp": 13
+        "evalCp": 4
       },
       {
         "san": "Nc6",
-        "evalCp": 5
+        "evalCp": 8
       },
       {
         "san": "c3",
@@ -3084,79 +3084,63 @@
       },
       {
         "san": "Qb6",
-        "evalCp": 6
+        "evalCp": -3
       },
       {
         "san": "Qb3",
-        "evalCp": 8
+        "evalCp": -8
       },
       {
         "san": "c4",
-        "evalCp": 2
+        "evalCp": 0
       },
       {
-        "san": "Qc2",
-        "evalCp": -21
+        "san": "Qxb6",
+        "evalCp": -33
       },
       {
-        "san": "Bf5",
-        "evalCp": 114
+        "san": "axb6",
+        "evalCp": -32
       },
       {
-        "san": "Qc1",
-        "evalCp": -58
+        "san": "Nd2",
+        "evalCp": -36
       },
       {
-        "san": "f6",
-        "evalCp": -63
-      },
-      {
-        "san": "Nf3",
-        "evalCp": -53
-      },
-      {
-        "san": "g5",
-        "evalCp": -53
-      },
-      {
-        "san": "Bg3",
-        "evalCp": -53
-      },
-      {
-        "san": "h5",
-        "evalCp": -53
-      },
-      {
-        "san": "h4",
-        "evalCp": -68
-      },
-      {
-        "san": "g4",
-        "evalCp": -68
-      },
-      {
-        "san": "Nfd2",
-        "evalCp": -68
-      },
-      {
-        "san": "e5",
-        "evalCp": -68
+        "san": "b5",
+        "evalCp": -37
       },
       {
         "san": "e4",
-        "evalCp": -18
+        "evalCp": -44
       },
       {
-        "san": "Bxe4",
-        "evalCp": -18
+        "san": "e6",
+        "evalCp": -32
       },
       {
-        "san": "Nxe4",
-        "evalCp": -21
+        "san": "Ngf3",
+        "evalCp": -83
       },
       {
-        "san": "dxe4",
-        "evalCp": -21
+        "san": "Nf6",
+        "evalCp": -72
+      },
+      {
+        "san": "Be2",
+        "evalCp": -143
+      },
+      {
+        "san": "Be7",
+        "evalCp": -71
+      },
+      {
+        "san": "O-O",
+        "evalCp": -224
+      },
+      {
+        "san": "O-O",
+        "evalCp": -3
       }
     ]
   },
@@ -3165,7 +3149,7 @@
     "plies": [
       {
         "san": "d4",
-        "evalCp": 28
+        "evalCp": 25
       },
       {
         "san": "Nf6",
@@ -3173,75 +3157,75 @@
       },
       {
         "san": "Bf4",
-        "evalCp": 19
+        "evalCp": 7
       },
       {
         "san": "d5",
-        "evalCp": 14
+        "evalCp": 13
       },
       {
         "san": "e3",
-        "evalCp": 18
+        "evalCp": 9
       },
       {
         "san": "e6",
-        "evalCp": 18
+        "evalCp": 13
       },
       {
         "san": "Nf3",
-        "evalCp": 17
-      },
-      {
-        "san": "c5",
-        "evalCp": 17
-      },
-      {
-        "san": "Nbd2",
-        "evalCp": 15
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 14
-      },
-      {
-        "san": "c3",
         "evalCp": 12
       },
       {
+        "san": "c5",
+        "evalCp": 16
+      },
+      {
+        "san": "Nbd2",
+        "evalCp": 13
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 15
+      },
+      {
+        "san": "c3",
+        "evalCp": 16
+      },
+      {
         "san": "cxd4",
-        "evalCp": 23
+        "evalCp": 34
       },
       {
         "san": "exd4",
-        "evalCp": 20
+        "evalCp": 35
       },
       {
         "san": "Nh5",
-        "evalCp": 41
+        "evalCp": 32
       },
       {
         "san": "Be3",
-        "evalCp": 34
+        "evalCp": 31
       },
       {
         "san": "Bd6",
-        "evalCp": 34
+        "evalCp": 35
       },
       {
         "san": "Ne5",
-        "evalCp": 38
+        "evalCp": 30
       },
       {
         "san": "Nf6",
-        "evalCp": 38
+        "evalCp": 17
       },
       {
         "san": "f4",
-        "evalCp": 53
+        "evalCp": 29
       },
       {
         "san": "Qb6",
-        "evalCp": 48
+        "evalCp": 35
       },
       {
         "san": "Qb3",
@@ -3249,23 +3233,23 @@
       },
       {
         "san": "Ng8",
-        "evalCp": 22
+        "evalCp": 31
       },
       {
         "san": "Bd3",
-        "evalCp": 22
+        "evalCp": 31
       },
       {
         "san": "Nge7",
-        "evalCp": 22
+        "evalCp": 25
       },
       {
         "san": "O-O",
-        "evalCp": 24
+        "evalCp": 31
       },
       {
         "san": "Qxb3",
-        "evalCp": 29
+        "evalCp": 31
       }
     ]
   },
@@ -3274,23 +3258,23 @@
     "plies": [
       {
         "san": "d4",
-        "evalCp": 26
+        "evalCp": 25
       },
       {
         "san": "Nf6",
-        "evalCp": 26
+        "evalCp": 22
       },
       {
         "san": "Bf4",
-        "evalCp": 17
+        "evalCp": 7
       },
       {
         "san": "g6",
-        "evalCp": 41
+        "evalCp": 4
       },
       {
         "san": "Nc3",
-        "evalCp": 14
+        "evalCp": 0
       },
       {
         "san": "d5",
@@ -3298,7 +3282,7 @@
       },
       {
         "san": "e3",
-        "evalCp": 0
+        "evalCp": 12
       },
       {
         "san": "Bg7",
@@ -3306,11 +3290,11 @@
       },
       {
         "san": "h4",
-        "evalCp": -13
+        "evalCp": 4
       },
       {
         "san": "c5",
-        "evalCp": 52
+        "evalCp": 49
       },
       {
         "san": "Nb5",
@@ -3318,63 +3302,63 @@
       },
       {
         "san": "Na6",
-        "evalCp": 59
+        "evalCp": 64
       },
       {
         "san": "c3",
-        "evalCp": 63
+        "evalCp": 53
       },
       {
         "san": "Bd7",
-        "evalCp": 60
+        "evalCp": 56
       },
       {
         "san": "a4",
-        "evalCp": 60
-      },
-      {
-        "san": "O-O",
-        "evalCp": 55
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 63
-      },
-      {
-        "san": "Bxb5",
-        "evalCp": 60
-      },
-      {
-        "san": "axb5",
-        "evalCp": 67
-      },
-      {
-        "san": "Nc7",
-        "evalCp": 59
-      },
-      {
-        "san": "Be2",
-        "evalCp": 62
-      },
-      {
-        "san": "c4",
-        "evalCp": 61
-      },
-      {
-        "san": "Ne5",
-        "evalCp": 61
-      },
-      {
-        "san": "Nxb5",
         "evalCp": 66
       },
       {
+        "san": "O-O",
+        "evalCp": 59
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 43
+      },
+      {
+        "san": "Bxb5",
+        "evalCp": 65
+      },
+      {
+        "san": "axb5",
+        "evalCp": 55
+      },
+      {
+        "san": "Nc7",
+        "evalCp": 44
+      },
+      {
+        "san": "Be2",
+        "evalCp": 55
+      },
+      {
+        "san": "c4",
+        "evalCp": 64
+      },
+      {
+        "san": "Ne5",
+        "evalCp": 56
+      },
+      {
+        "san": "Nxb5",
+        "evalCp": 78
+      },
+      {
         "san": "h5",
-        "evalCp": 57
+        "evalCp": 54
       },
       {
         "san": "a5",
-        "evalCp": 63
+        "evalCp": 68
       }
     ]
   },
@@ -3387,71 +3371,71 @@
       },
       {
         "san": "d5",
-        "evalCp": 30
+        "evalCp": 25
       },
       {
         "san": "Nc3",
-        "evalCp": 7
+        "evalCp": -9
       },
       {
         "san": "Nf6",
-        "evalCp": 2
+        "evalCp": -3
       },
       {
         "san": "Bf4",
-        "evalCp": 2
+        "evalCp": 7
       },
       {
         "san": "a6",
-        "evalCp": 6
+        "evalCp": 1
       },
       {
         "san": "e3",
-        "evalCp": 6
+        "evalCp": -1
       },
       {
         "san": "e6",
-        "evalCp": 6
-      },
-      {
-        "san": "g4",
-        "evalCp": 5
-      },
-      {
-        "san": "c5",
         "evalCp": 16
       },
       {
+        "san": "g4",
+        "evalCp": 0
+      },
+      {
+        "san": "c5",
+        "evalCp": 3
+      },
+      {
         "san": "g5",
-        "evalCp": 23
+        "evalCp": 34
       },
       {
         "san": "Nfd7",
-        "evalCp": 26
+        "evalCp": 14
       },
       {
         "san": "Qg4",
-        "evalCp": 42
+        "evalCp": 43
       },
       {
         "san": "Nc6",
-        "evalCp": 40
-      },
-      {
-        "san": "O-O-O",
-        "evalCp": 42
-      },
-      {
-        "san": "b5",
-        "evalCp": 38
-      },
-      {
-        "san": "Qg3",
         "evalCp": 46
       },
       {
+        "san": "O-O-O",
+        "evalCp": 41
+      },
+      {
+        "san": "b5",
+        "evalCp": 76
+      },
+      {
+        "san": "Qg3",
+        "evalCp": 39
+      },
+      {
         "san": "Bb7",
-        "evalCp": 32
+        "evalCp": 40
       },
       {
         "san": "Bc7",
@@ -3459,31 +3443,31 @@
       },
       {
         "san": "Qc8",
-        "evalCp": 29
+        "evalCp": 47
       },
       {
         "san": "h4",
-        "evalCp": 44
+        "evalCp": 35
       },
       {
         "san": "Na7",
-        "evalCp": 41
+        "evalCp": 64
       },
       {
         "san": "Nf3",
-        "evalCp": 41
+        "evalCp": 51
       },
       {
         "san": "b4",
-        "evalCp": 41
+        "evalCp": 38
       },
       {
         "san": "Na4",
-        "evalCp": 45
+        "evalCp": 49
       },
       {
         "san": "c4",
-        "evalCp": 48
+        "evalCp": 53
       }
     ]
   },
@@ -3492,107 +3476,107 @@
     "plies": [
       {
         "san": "d4",
-        "evalCp": 22
+        "evalCp": 25
       },
       {
         "san": "Nf6",
-        "evalCp": 31
+        "evalCp": 22
       },
       {
         "san": "Bf4",
-        "evalCp": 17
+        "evalCp": 7
       },
       {
         "san": "c5",
-        "evalCp": 34
+        "evalCp": 26
       },
       {
         "san": "d5",
-        "evalCp": 23
+        "evalCp": 34
       },
       {
         "san": "Qb6",
-        "evalCp": 51
+        "evalCp": 39
       },
       {
         "san": "Nc3",
-        "evalCp": 46
+        "evalCp": 43
       },
       {
         "san": "Qxb2",
-        "evalCp": 28
+        "evalCp": 44
       },
       {
         "san": "Bd2",
-        "evalCp": 32
+        "evalCp": 46
       },
       {
         "san": "Qb6",
-        "evalCp": 32
+        "evalCp": 28
       },
       {
         "san": "e4",
-        "evalCp": 32
+        "evalCp": 36
       },
       {
         "san": "d6",
-        "evalCp": 38
+        "evalCp": 39
       },
       {
         "san": "f4",
-        "evalCp": 40
+        "evalCp": 49
       },
       {
         "san": "e6",
-        "evalCp": 40
+        "evalCp": 58
       },
       {
         "san": "Rb1",
-        "evalCp": 42
+        "evalCp": 63
       },
       {
         "san": "Qd8",
-        "evalCp": 66
+        "evalCp": 63
       },
       {
         "san": "Bb5+",
-        "evalCp": 63
+        "evalCp": 57
       },
       {
         "san": "Bd7",
-        "evalCp": 62
+        "evalCp": 77
       },
       {
         "san": "dxe6",
-        "evalCp": 63
+        "evalCp": 79
       },
       {
         "san": "fxe6",
-        "evalCp": 65
+        "evalCp": 45
       },
       {
         "san": "Nf3",
-        "evalCp": 70
+        "evalCp": 84
       },
       {
         "san": "Bxb5",
-        "evalCp": 64
+        "evalCp": 73
       },
       {
         "san": "Nxb5",
-        "evalCp": 62
+        "evalCp": 82
       },
       {
         "san": "a6",
-        "evalCp": 62
+        "evalCp": 69
       },
       {
         "san": "Nc3",
-        "evalCp": 62
+        "evalCp": 97
       },
       {
         "san": "Be7",
-        "evalCp": 89
+        "evalCp": 82
       }
     ]
   },
@@ -3601,47 +3585,47 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 33
+        "evalCp": 32
       },
       {
         "san": "c5",
-        "evalCp": 57
+        "evalCp": 48
       },
       {
         "san": "c3",
-        "evalCp": 22
+        "evalCp": 25
       },
       {
         "san": "Nf6",
-        "evalCp": 23
-      },
-      {
-        "san": "e5",
-        "evalCp": 24
-      },
-      {
-        "san": "Nd5",
-        "evalCp": 16
-      },
-      {
-        "san": "d4",
-        "evalCp": 18
-      },
-      {
-        "san": "cxd4",
-        "evalCp": 12
-      },
-      {
-        "san": "Nf3",
         "evalCp": 14
       },
       {
-        "san": "Nc6",
-        "evalCp": 13
+        "san": "e5",
+        "evalCp": 18
+      },
+      {
+        "san": "Nd5",
+        "evalCp": 15
+      },
+      {
+        "san": "d4",
+        "evalCp": 20
       },
       {
         "san": "cxd4",
-        "evalCp": 23
+        "evalCp": 17
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 10
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 6
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 20
       },
       {
         "san": "d6",
@@ -3649,19 +3633,19 @@
       },
       {
         "san": "Bc4",
-        "evalCp": 21
+        "evalCp": 19
       },
       {
         "san": "Nb6",
-        "evalCp": 17
+        "evalCp": 31
       },
       {
         "san": "Bb5",
-        "evalCp": 14
+        "evalCp": 12
       },
       {
         "san": "dxe5",
-        "evalCp": 14
+        "evalCp": 16
       },
       {
         "san": "Nxe5",
@@ -3669,39 +3653,39 @@
       },
       {
         "san": "Bd7",
-        "evalCp": 15
+        "evalCp": 7
       },
       {
         "san": "Nxd7",
-        "evalCp": 13
+        "evalCp": 5
       },
       {
         "san": "Qxd7",
-        "evalCp": 14
+        "evalCp": 2
       },
       {
         "san": "O-O",
-        "evalCp": 10
+        "evalCp": 6
       },
       {
         "san": "e6",
-        "evalCp": 10
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 10
-      },
-      {
-        "san": "Rd8",
-        "evalCp": 10
-      },
-      {
-        "san": "Qb3",
         "evalCp": 8
       },
       {
+        "san": "Nc3",
+        "evalCp": 9
+      },
+      {
+        "san": "Rd8",
+        "evalCp": 8
+      },
+      {
+        "san": "Qb3",
+        "evalCp": 6
+      },
+      {
         "san": "Be7",
-        "evalCp": 1
+        "evalCp": -1
       }
     ]
   },
@@ -3710,107 +3694,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 25
+        "evalCp": 32
       },
       {
         "san": "c5",
-        "evalCp": 41
+        "evalCp": 48
       },
       {
         "san": "Nc3",
-        "evalCp": 20
+        "evalCp": 24
       },
       {
         "san": "Nc6",
-        "evalCp": 26
+        "evalCp": 43
       },
       {
         "san": "g3",
-        "evalCp": -1
+        "evalCp": -10
       },
       {
         "san": "g6",
-        "evalCp": -3
+        "evalCp": -11
       },
       {
         "san": "Bg2",
-        "evalCp": -2
+        "evalCp": -7
       },
       {
         "san": "Bg7",
-        "evalCp": -1
+        "evalCp": 1
       },
       {
         "san": "d3",
-        "evalCp": -3
+        "evalCp": -18
       },
       {
         "san": "d6",
-        "evalCp": -3
+        "evalCp": -5
       },
       {
         "san": "f4",
-        "evalCp": -8
+        "evalCp": -21
       },
       {
         "san": "e6",
-        "evalCp": -17
-      },
-      {
-        "san": "Nf3",
-        "evalCp": -16
-      },
-      {
-        "san": "Nge7",
         "evalCp": -13
       },
       {
-        "san": "O-O",
-        "evalCp": -26
+        "san": "Nf3",
+        "evalCp": -20
+      },
+      {
+        "san": "Nge7",
+        "evalCp": -28
       },
       {
         "san": "O-O",
-        "evalCp": -33
+        "evalCp": -30
+      },
+      {
+        "san": "O-O",
+        "evalCp": -20
       },
       {
         "san": "Qe1",
-        "evalCp": -29
+        "evalCp": -23
       },
       {
         "san": "b6",
-        "evalCp": -34
+        "evalCp": -23
       },
       {
         "san": "e5",
-        "evalCp": -40
+        "evalCp": -28
       },
       {
         "san": "Bb7",
-        "evalCp": -34
+        "evalCp": -23
       },
       {
         "san": "Rf2",
-        "evalCp": -24
+        "evalCp": -12
       },
       {
         "san": "Nf5",
-        "evalCp": -33
+        "evalCp": 8
       },
       {
         "san": "g4",
-        "evalCp": -58
+        "evalCp": -35
       },
       {
         "san": "Nh4",
-        "evalCp": -53
+        "evalCp": -32
       },
       {
         "san": "Nxh4",
-        "evalCp": -52
+        "evalCp": -29
       },
       {
         "san": "Qxh4",
-        "evalCp": -51
+        "evalCp": -30
       }
     ]
   },
@@ -3819,107 +3803,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 29
+        "evalCp": 32
       },
       {
         "san": "c5",
-        "evalCp": 46
+        "evalCp": 48
       },
       {
         "san": "Nf3",
-        "evalCp": 46
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 49
-      },
-      {
-        "san": "Bb5",
-        "evalCp": 24
-      },
-      {
-        "san": "g6",
-        "evalCp": 21
-      },
-      {
-        "san": "O-O",
-        "evalCp": 19
-      },
-      {
-        "san": "Bg7",
-        "evalCp": 19
-      },
-      {
-        "san": "Re1",
-        "evalCp": -3
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 22
-      },
-      {
-        "san": "c3",
-        "evalCp": 22
-      },
-      {
-        "san": "O-O",
-        "evalCp": 22
-      },
-      {
-        "san": "h3",
-        "evalCp": 13
-      },
-      {
-        "san": "e5",
-        "evalCp": 0
-      },
-      {
-        "san": "d3",
-        "evalCp": 1
-      },
-      {
-        "san": "d6",
-        "evalCp": 13
-      },
-      {
-        "san": "Be3",
         "evalCp": 18
       },
       {
+        "san": "Nc6",
+        "evalCp": 35
+      },
+      {
+        "san": "Bb5",
+        "evalCp": 8
+      },
+      {
+        "san": "g6",
+        "evalCp": 14
+      },
+      {
+        "san": "O-O",
+        "evalCp": 4
+      },
+      {
+        "san": "Bg7",
+        "evalCp": 21
+      },
+      {
+        "san": "Re1",
+        "evalCp": 34
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 30
+      },
+      {
+        "san": "c3",
+        "evalCp": 34
+      },
+      {
+        "san": "O-O",
+        "evalCp": 35
+      },
+      {
+        "san": "h3",
+        "evalCp": 25
+      },
+      {
+        "san": "e5",
+        "evalCp": 27
+      },
+      {
+        "san": "d3",
+        "evalCp": 12
+      },
+      {
+        "san": "d6",
+        "evalCp": 4
+      },
+      {
+        "san": "Be3",
+        "evalCp": 4
+      },
+      {
         "san": "a6",
-        "evalCp": 2
+        "evalCp": -2
       },
       {
         "san": "Bxc6",
-        "evalCp": 2
+        "evalCp": 11
       },
       {
         "san": "bxc6",
-        "evalCp": 4
+        "evalCp": 6
       },
       {
         "san": "Nbd2",
-        "evalCp": 5
+        "evalCp": 11
       },
       {
         "san": "a5",
-        "evalCp": 7
+        "evalCp": -3
       },
       {
         "san": "Rc1",
-        "evalCp": -7
+        "evalCp": -4
       },
       {
         "san": "Re8",
-        "evalCp": -1
+        "evalCp": -4
       },
       {
         "san": "Qc2",
-        "evalCp": -11
+        "evalCp": 8
       },
       {
         "san": "Ba6",
-        "evalCp": 4
+        "evalCp": 6
       }
     ]
   },
@@ -3932,103 +3916,103 @@
       },
       {
         "san": "c5",
-        "evalCp": 43
+        "evalCp": 48
       },
       {
         "san": "Nf3",
-        "evalCp": 43
-      },
-      {
-        "san": "e6",
-        "evalCp": 44
-      },
-      {
-        "san": "d4",
-        "evalCp": 44
-      },
-      {
-        "san": "cxd4",
-        "evalCp": 49
-      },
-      {
-        "san": "Nxd4",
-        "evalCp": 36
-      },
-      {
-        "san": "a6",
-        "evalCp": 62
-      },
-      {
-        "san": "Bd3",
-        "evalCp": 44
-      },
-      {
-        "san": "Bc5",
-        "evalCp": 22
-      },
-      {
-        "san": "Nb3",
-        "evalCp": 37
-      },
-      {
-        "san": "Ba7",
-        "evalCp": 33
-      },
-      {
-        "san": "O-O",
-        "evalCp": 23
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 29
-      },
-      {
-        "san": "Qg4",
-        "evalCp": 36
-      },
-      {
-        "san": "Qf6",
-        "evalCp": 31
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 37
-      },
-      {
-        "san": "Nge7",
-        "evalCp": 30
-      },
-      {
-        "san": "Bg5",
-        "evalCp": 31
-      },
-      {
-        "san": "Qg6",
         "evalCp": 18
       },
       {
+        "san": "e6",
+        "evalCp": 31
+      },
+      {
+        "san": "d4",
+        "evalCp": 46
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 38
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 45
+      },
+      {
+        "san": "a6",
+        "evalCp": 45
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 48
+      },
+      {
+        "san": "Bc5",
+        "evalCp": 42
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 51
+      },
+      {
+        "san": "Ba7",
+        "evalCp": 34
+      },
+      {
+        "san": "O-O",
+        "evalCp": 25
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 37
+      },
+      {
+        "san": "Qg4",
+        "evalCp": 29
+      },
+      {
+        "san": "Qf6",
+        "evalCp": 29
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 38
+      },
+      {
+        "san": "Nge7",
+        "evalCp": 36
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 24
+      },
+      {
+        "san": "Qg6",
+        "evalCp": 51
+      },
+      {
         "san": "Qh4",
-        "evalCp": 9
+        "evalCp": 24
       },
       {
         "san": "f6",
-        "evalCp": 8
+        "evalCp": 32
       },
       {
         "san": "Bf4",
-        "evalCp": 3
+        "evalCp": 36
       },
       {
         "san": "h5",
-        "evalCp": 3
+        "evalCp": 9
       },
       {
         "san": "Be2",
-        "evalCp": 3
+        "evalCp": -6
       },
       {
         "san": "d5",
-        "evalCp": -1
+        "evalCp": 15
       }
     ]
   },
@@ -4037,107 +4021,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 30
-      },
-      {
-        "san": "c5",
-        "evalCp": 36
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 38
-      },
-      {
-        "san": "e6",
-        "evalCp": 35
-      },
-      {
-        "san": "d4",
         "evalCp": 32
       },
       {
-        "san": "cxd4",
+        "san": "c5",
         "evalCp": 48
       },
       {
-        "san": "Nxd4",
-        "evalCp": 42
+        "san": "Nf3",
+        "evalCp": 18
       },
       {
-        "san": "Nc6",
-        "evalCp": 42
+        "san": "e6",
+        "evalCp": 31
       },
       {
-        "san": "Nc3",
-        "evalCp": 40
-      },
-      {
-        "san": "Qc7",
-        "evalCp": 49
-      },
-      {
-        "san": "Be3",
-        "evalCp": 53
-      },
-      {
-        "san": "a6",
-        "evalCp": 60
-      },
-      {
-        "san": "Qd2",
-        "evalCp": 55
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 56
-      },
-      {
-        "san": "O-O-O",
-        "evalCp": 55
-      },
-      {
-        "san": "Bb4",
-        "evalCp": 60
-      },
-      {
-        "san": "f3",
-        "evalCp": 54
-      },
-      {
-        "san": "Ne7",
-        "evalCp": 40
-      },
-      {
-        "san": "g4",
-        "evalCp": 51
-      },
-      {
-        "san": "d5",
-        "evalCp": 47
-      },
-      {
-        "san": "g5",
+        "san": "d4",
         "evalCp": 46
       },
       {
-        "san": "Nd7",
-        "evalCp": 49
+        "san": "cxd4",
+        "evalCp": 38
       },
       {
-        "san": "h4",
-        "evalCp": 39
+        "san": "Nxd4",
+        "evalCp": 45
       },
       {
-        "san": "dxe4",
+        "san": "Nc6",
+        "evalCp": 48
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 41
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 41
+      },
+      {
+        "san": "Be3",
+        "evalCp": 55
+      },
+      {
+        "san": "a6",
         "evalCp": 42
       },
       {
+        "san": "Qd2",
+        "evalCp": 44
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 50
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 42
+      },
+      {
+        "san": "Bb4",
+        "evalCp": 37
+      },
+      {
+        "san": "f3",
+        "evalCp": 37
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 46
+      },
+      {
+        "san": "g4",
+        "evalCp": 42
+      },
+      {
+        "san": "d5",
+        "evalCp": 35
+      },
+      {
+        "san": "g5",
+        "evalCp": 32
+      },
+      {
+        "san": "Nd7",
+        "evalCp": 46
+      },
+      {
+        "san": "h4",
+        "evalCp": 14
+      },
+      {
+        "san": "dxe4",
+        "evalCp": 64
+      },
+      {
         "san": "fxe4",
-        "evalCp": 61
+        "evalCp": 73
       },
       {
         "san": "b5",
-        "evalCp": 64
+        "evalCp": 69
       }
     ]
   },
@@ -4146,107 +4130,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 33
+        "evalCp": 32
       },
       {
         "san": "c5",
-        "evalCp": 32
+        "evalCp": 48
       },
       {
         "san": "Nf3",
-        "evalCp": 36
+        "evalCp": 18
       },
       {
         "san": "d6",
-        "evalCp": 45
+        "evalCp": 42
       },
       {
         "san": "d4",
-        "evalCp": 39
-      },
-      {
-        "san": "cxd4",
-        "evalCp": 32
-      },
-      {
-        "san": "Nxd4",
         "evalCp": 43
       },
       {
+        "san": "cxd4",
+        "evalCp": 48
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 44
+      },
+      {
         "san": "Nf6",
-        "evalCp": 47
+        "evalCp": 44
       },
       {
         "san": "Nc3",
-        "evalCp": 49
+        "evalCp": 41
       },
       {
         "san": "a6",
-        "evalCp": 49
+        "evalCp": 33
       },
       {
         "san": "Be2",
-        "evalCp": 25
+        "evalCp": 21
       },
       {
         "san": "e5",
-        "evalCp": 15
+        "evalCp": 21
       },
       {
         "san": "Nb3",
-        "evalCp": 28
+        "evalCp": 22
       },
       {
         "san": "Be7",
-        "evalCp": 36
+        "evalCp": 19
       },
       {
         "san": "O-O",
-        "evalCp": 28
+        "evalCp": 23
       },
       {
         "san": "O-O",
-        "evalCp": 32
+        "evalCp": 20
       },
       {
         "san": "Be3",
-        "evalCp": 33
+        "evalCp": 12
       },
       {
         "san": "Be6",
-        "evalCp": 33
+        "evalCp": 29
       },
       {
         "san": "Qd2",
-        "evalCp": 25
-      },
-      {
-        "san": "a5",
-        "evalCp": 11
-      },
-      {
-        "san": "Rfd1",
-        "evalCp": 17
-      },
-      {
-        "san": "a4",
-        "evalCp": 17
-      },
-      {
-        "san": "Nc1",
         "evalCp": 10
       },
       {
-        "san": "a3",
-        "evalCp": 14
+        "san": "a5",
+        "evalCp": 8
       },
       {
-        "san": "bxa3",
+        "san": "Rfd1",
+        "evalCp": 13
+      },
+      {
+        "san": "a4",
+        "evalCp": 12
+      },
+      {
+        "san": "Nc1",
+        "evalCp": 18
+      },
+      {
+        "san": "a3",
         "evalCp": 15
       },
       {
+        "san": "bxa3",
+        "evalCp": 18
+      },
+      {
         "san": "Rxa3",
-        "evalCp": 21
+        "evalCp": 20
       }
     ]
   },
@@ -4255,23 +4239,23 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 33
+        "evalCp": 32
       },
       {
         "san": "c5",
-        "evalCp": 35
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 35
-      },
-      {
-        "san": "d6",
         "evalCp": 48
       },
       {
+        "san": "Nf3",
+        "evalCp": 18
+      },
+      {
+        "san": "d6",
+        "evalCp": 42
+      },
+      {
         "san": "d4",
-        "evalCp": 47
+        "evalCp": 43
       },
       {
         "san": "cxd4",
@@ -4279,23 +4263,23 @@
       },
       {
         "san": "Nxd4",
-        "evalCp": 48
+        "evalCp": 44
       },
       {
         "san": "Nf6",
-        "evalCp": 43
+        "evalCp": 44
       },
       {
         "san": "Nc3",
-        "evalCp": 43
+        "evalCp": 41
       },
       {
         "san": "Nc6",
-        "evalCp": 55
+        "evalCp": 56
       },
       {
         "san": "Bg5",
-        "evalCp": 57
+        "evalCp": 56
       },
       {
         "san": "e6",
@@ -4303,59 +4287,59 @@
       },
       {
         "san": "Qd2",
-        "evalCp": 57
+        "evalCp": 56
       },
       {
         "san": "a6",
-        "evalCp": 55
+        "evalCp": 51
       },
       {
         "san": "O-O-O",
-        "evalCp": 54
+        "evalCp": 38
       },
       {
         "san": "Bd7",
-        "evalCp": 36
+        "evalCp": 43
       },
       {
         "san": "f3",
-        "evalCp": 59
+        "evalCp": 57
       },
       {
         "san": "h6",
-        "evalCp": 60
-      },
-      {
-        "san": "Be3",
-        "evalCp": 55
-      },
-      {
-        "san": "Qc7",
-        "evalCp": 62
-      },
-      {
-        "san": "Kb1",
-        "evalCp": 59
-      },
-      {
-        "san": "b5",
-        "evalCp": 59
-      },
-      {
-        "san": "Nxc6",
-        "evalCp": 52
-      },
-      {
-        "san": "Bxc6",
-        "evalCp": 50
-      },
-      {
-        "san": "h4",
         "evalCp": 49
       },
       {
-        "san": "Be7",
+        "san": "Be3",
+        "evalCp": 44
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 48
+      },
+      {
+        "san": "Kb1",
+        "evalCp": 48
+      },
+      {
+        "san": "b5",
         "evalCp": 55
+      },
+      {
+        "san": "Nxc6",
+        "evalCp": 51
+      },
+      {
+        "san": "Bxc6",
+        "evalCp": 46
+      },
+      {
+        "san": "h4",
+        "evalCp": 58
+      },
+      {
+        "san": "Be7",
+        "evalCp": 57
       }
     ]
   },
@@ -4364,83 +4348,83 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 23
+        "evalCp": 32
       },
       {
         "san": "c5",
-        "evalCp": 36
+        "evalCp": 48
       },
       {
         "san": "Nf3",
-        "evalCp": 27
+        "evalCp": 18
       },
       {
         "san": "d6",
-        "evalCp": 44
-      },
-      {
-        "san": "d4",
-        "evalCp": 44
-      },
-      {
-        "san": "cxd4",
-        "evalCp": 50
-      },
-      {
-        "san": "Nxd4",
-        "evalCp": 50
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 50
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 49
-      },
-      {
-        "san": "a6",
-        "evalCp": 38
-      },
-      {
-        "san": "Be3",
-        "evalCp": 27
-      },
-      {
-        "san": "e5",
-        "evalCp": 25
-      },
-      {
-        "san": "Nb3",
-        "evalCp": 31
-      },
-      {
-        "san": "Be6",
-        "evalCp": 56
-      },
-      {
-        "san": "f3",
-        "evalCp": 59
-      },
-      {
-        "san": "Be7",
-        "evalCp": 24
-      },
-      {
-        "san": "Qd2",
-        "evalCp": 26
-      },
-      {
-        "san": "O-O",
         "evalCp": 42
       },
       {
-        "san": "O-O-O",
+        "san": "d4",
+        "evalCp": 43
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 48
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 44
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 44
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 41
+      },
+      {
+        "san": "a6",
+        "evalCp": 33
+      },
+      {
+        "san": "Be3",
+        "evalCp": 22
+      },
+      {
+        "san": "e5",
         "evalCp": 27
       },
       {
+        "san": "Nb3",
+        "evalCp": 36
+      },
+      {
+        "san": "Be6",
+        "evalCp": 36
+      },
+      {
+        "san": "f3",
+        "evalCp": 50
+      },
+      {
+        "san": "Be7",
+        "evalCp": 41
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 28
+      },
+      {
+        "san": "O-O",
+        "evalCp": 49
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 25
+      },
+      {
         "san": "Nbd7",
-        "evalCp": 26
+        "evalCp": 34
       },
       {
         "san": "g4",
@@ -4448,23 +4432,23 @@
       },
       {
         "san": "b5",
-        "evalCp": 36
+        "evalCp": 41
       },
       {
         "san": "a3",
-        "evalCp": 43
+        "evalCp": 29
       },
       {
         "san": "Qc7",
-        "evalCp": -1
+        "evalCp": 37
       },
       {
         "san": "g5",
-        "evalCp": 3
+        "evalCp": 13
       },
       {
         "san": "Nh5",
-        "evalCp": 7
+        "evalCp": 37
       }
     ]
   },
@@ -4473,79 +4457,79 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 22
+        "evalCp": 32
       },
       {
         "san": "c5",
-        "evalCp": 25
+        "evalCp": 48
       },
       {
         "san": "Nf3",
-        "evalCp": 25
+        "evalCp": 18
       },
       {
         "san": "Nc6",
-        "evalCp": 25
+        "evalCp": 35
       },
       {
         "san": "d4",
-        "evalCp": 25
+        "evalCp": 43
       },
       {
         "san": "cxd4",
-        "evalCp": 41
-      },
-      {
-        "san": "Nxd4",
-        "evalCp": 45
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 46
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 42
-      },
-      {
-        "san": "e5",
-        "evalCp": 42
-      },
-      {
-        "san": "Ndb5",
-        "evalCp": 36
-      },
-      {
-        "san": "d6",
         "evalCp": 33
       },
       {
+        "san": "Nxd4",
+        "evalCp": 27
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 38
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 45
+      },
+      {
+        "san": "e5",
+        "evalCp": 40
+      },
+      {
+        "san": "Ndb5",
+        "evalCp": 45
+      },
+      {
+        "san": "d6",
+        "evalCp": 52
+      },
+      {
         "san": "Bg5",
-        "evalCp": 31
+        "evalCp": 42
       },
       {
         "san": "a6",
-        "evalCp": 36
+        "evalCp": 30
       },
       {
         "san": "Na3",
-        "evalCp": 36
+        "evalCp": 45
       },
       {
         "san": "b5",
-        "evalCp": 44
+        "evalCp": 23
       },
       {
         "san": "Nd5",
-        "evalCp": 26
+        "evalCp": 17
       },
       {
         "san": "Be7",
-        "evalCp": 26
+        "evalCp": 22
       },
       {
         "san": "Bxf6",
-        "evalCp": 23
+        "evalCp": 24
       },
       {
         "san": "Bxf6",
@@ -4553,27 +4537,27 @@
       },
       {
         "san": "c3",
-        "evalCp": 25
+        "evalCp": 20
       },
       {
         "san": "O-O",
-        "evalCp": 33
+        "evalCp": 31
       },
       {
         "san": "Nc2",
-        "evalCp": 45
+        "evalCp": 22
       },
       {
         "san": "Bg5",
-        "evalCp": 45
+        "evalCp": 28
       },
       {
         "san": "h4",
-        "evalCp": 45
+        "evalCp": 22
       },
       {
         "san": "Bh6",
-        "evalCp": 23
+        "evalCp": 44
       }
     ]
   },
@@ -4582,27 +4566,27 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 22
+        "evalCp": 32
       },
       {
         "san": "c5",
-        "evalCp": 46
+        "evalCp": 48
       },
       {
         "san": "Nf3",
-        "evalCp": 44
+        "evalCp": 18
       },
       {
         "san": "d6",
-        "evalCp": 50
+        "evalCp": 42
       },
       {
         "san": "d4",
-        "evalCp": 50
+        "evalCp": 43
       },
       {
         "san": "cxd4",
-        "evalCp": 45
+        "evalCp": 48
       },
       {
         "san": "Nxd4",
@@ -4610,79 +4594,79 @@
       },
       {
         "san": "Nf6",
-        "evalCp": 45
+        "evalCp": 44
       },
       {
         "san": "Nc3",
-        "evalCp": 40
+        "evalCp": 41
       },
       {
         "san": "g6",
-        "evalCp": 56
-      },
-      {
-        "san": "Be3",
-        "evalCp": 62
-      },
-      {
-        "san": "Bg7",
-        "evalCp": 59
-      },
-      {
-        "san": "f3",
         "evalCp": 61
       },
       {
+        "san": "Be3",
+        "evalCp": 63
+      },
+      {
+        "san": "Bg7",
+        "evalCp": 57
+      },
+      {
+        "san": "f3",
+        "evalCp": 60
+      },
+      {
         "san": "O-O",
-        "evalCp": 100
+        "evalCp": 106
       },
       {
         "san": "Qd2",
-        "evalCp": 103
+        "evalCp": 93
       },
       {
         "san": "Nc6",
-        "evalCp": 95
+        "evalCp": 98
       },
       {
         "san": "Bc4",
-        "evalCp": 47
+        "evalCp": 45
       },
       {
         "san": "Bd7",
-        "evalCp": 47
+        "evalCp": 40
       },
       {
         "san": "O-O-O",
-        "evalCp": 69
+        "evalCp": 66
       },
       {
         "san": "Rc8",
-        "evalCp": 59
+        "evalCp": 104
       },
       {
         "san": "Bb3",
-        "evalCp": 59
+        "evalCp": 77
       },
       {
         "san": "Nxd4",
-        "evalCp": 57
+        "evalCp": 48
       },
       {
         "san": "Bxd4",
-        "evalCp": 57
+        "evalCp": 30
       },
       {
         "san": "b5",
-        "evalCp": 51
+        "evalCp": 39
       },
       {
         "san": "h4",
-        "evalCp": 75
+        "evalCp": 41
       },
       {
         "san": "a5",
-        "evalCp": 75
+        "evalCp": 76
       }
     ]
   },
@@ -4691,79 +4675,79 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 31
+        "evalCp": 32
       },
       {
         "san": "e6",
-        "evalCp": 40
+        "evalCp": 29
       },
       {
         "san": "d4",
-        "evalCp": 39
+        "evalCp": 48
       },
       {
         "san": "d5",
-        "evalCp": 56
-      },
-      {
-        "san": "exd5",
-        "evalCp": 21
+        "evalCp": 40
       },
       {
         "san": "exd5",
         "evalCp": 18
       },
       {
-        "san": "Nf3",
-        "evalCp": 15
-      },
-      {
-        "san": "Bd6",
-        "evalCp": 20
-      },
-      {
-        "san": "Bd3",
+        "san": "exd5",
         "evalCp": 21
       },
       {
-        "san": "Ne7",
-        "evalCp": 10
+        "san": "Nf3",
+        "evalCp": 18
       },
       {
-        "san": "O-O",
-        "evalCp": 11
-      },
-      {
-        "san": "O-O",
-        "evalCp": 10
-      },
-      {
-        "san": "Re1",
-        "evalCp": 15
-      },
-      {
-        "san": "Bf5",
-        "evalCp": 11
-      },
-      {
-        "san": "Bxf5",
-        "evalCp": 12
-      },
-      {
-        "san": "Nxf5",
+        "san": "Bd6",
         "evalCp": 19
       },
       {
-        "san": "Qd3",
+        "san": "Bd3",
         "evalCp": 17
+      },
+      {
+        "san": "Ne7",
+        "evalCp": 11
+      },
+      {
+        "san": "O-O",
+        "evalCp": 17
+      },
+      {
+        "san": "O-O",
+        "evalCp": 19
+      },
+      {
+        "san": "Re1",
+        "evalCp": 10
+      },
+      {
+        "san": "Bf5",
+        "evalCp": 12
+      },
+      {
+        "san": "Bxf5",
+        "evalCp": 13
+      },
+      {
+        "san": "Nxf5",
+        "evalCp": 7
+      },
+      {
+        "san": "Qd3",
+        "evalCp": 10
       },
       {
         "san": "Nh4",
-        "evalCp": 17
+        "evalCp": 30
       },
       {
         "san": "Nbd2",
-        "evalCp": 13
+        "evalCp": 18
       },
       {
         "san": "Nd7",
@@ -4771,7 +4755,7 @@
       },
       {
         "san": "a4",
-        "evalCp": 14
+        "evalCp": 10
       },
       {
         "san": "Nxf3+",
@@ -4779,15 +4763,15 @@
       },
       {
         "san": "Nxf3",
-        "evalCp": 13
+        "evalCp": 12
       },
       {
         "san": "c6",
-        "evalCp": 13
+        "evalCp": 17
       },
       {
         "san": "Bg5",
-        "evalCp": 13
+        "evalCp": 11
       },
       {
         "san": "Qc7",
@@ -4800,59 +4784,59 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 33
+        "evalCp": 32
       },
       {
         "san": "e6",
-        "evalCp": 45
+        "evalCp": 29
       },
       {
         "san": "d3",
-        "evalCp": 6
+        "evalCp": -4
       },
       {
         "san": "d5",
-        "evalCp": 1
+        "evalCp": 3
       },
       {
         "san": "Nd2",
-        "evalCp": -5
+        "evalCp": -7
       },
       {
         "san": "Nf6",
-        "evalCp": 9
+        "evalCp": -8
       },
       {
         "san": "Ngf3",
-        "evalCp": 2
+        "evalCp": 8
       },
       {
         "san": "c5",
-        "evalCp": 0
-      },
-      {
-        "san": "g3",
-        "evalCp": -17
-      },
-      {
-        "san": "Nc6",
-        "evalCp": -18
-      },
-      {
-        "san": "Bg2",
-        "evalCp": -9
-      },
-      {
-        "san": "Be7",
         "evalCp": -6
       },
       {
-        "san": "O-O",
-        "evalCp": -14
+        "san": "g3",
+        "evalCp": -3
+      },
+      {
+        "san": "Nc6",
+        "evalCp": -3
+      },
+      {
+        "san": "Bg2",
+        "evalCp": -6
+      },
+      {
+        "san": "Be7",
+        "evalCp": -1
       },
       {
         "san": "O-O",
-        "evalCp": -11
+        "evalCp": -4
+      },
+      {
+        "san": "O-O",
+        "evalCp": -4
       },
       {
         "san": "Re1",
@@ -4860,47 +4844,47 @@
       },
       {
         "san": "h6",
-        "evalCp": -12
+        "evalCp": -1
       },
       {
         "san": "c3",
-        "evalCp": -2
+        "evalCp": 3
       },
       {
         "san": "b5",
-        "evalCp": 8
+        "evalCp": 22
       },
       {
         "san": "d4",
-        "evalCp": 8
+        "evalCp": 12
       },
       {
         "san": "Qc7",
-        "evalCp": 24
+        "evalCp": 38
       },
       {
         "san": "dxc5",
-        "evalCp": 39
+        "evalCp": 18
       },
       {
         "san": "Bxc5",
-        "evalCp": 28
+        "evalCp": 17
       },
       {
         "san": "exd5",
-        "evalCp": 35
+        "evalCp": 36
       },
       {
         "san": "exd5",
-        "evalCp": 35
+        "evalCp": 23
       },
       {
         "san": "Nb3",
-        "evalCp": 35
+        "evalCp": 23
       },
       {
         "san": "Bd6",
-        "evalCp": 34
+        "evalCp": 49
       }
     ]
   },
@@ -4909,107 +4893,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 33
+        "evalCp": 32
       },
       {
         "san": "e6",
-        "evalCp": 41
+        "evalCp": 29
       },
       {
         "san": "d4",
-        "evalCp": 39
+        "evalCp": 48
       },
       {
         "san": "d5",
-        "evalCp": 35
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 34
-      },
-      {
-        "san": "dxe4",
-        "evalCp": 48
-      },
-      {
-        "san": "Nxe4",
-        "evalCp": 43
-      },
-      {
-        "san": "Nd7",
-        "evalCp": 42
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 48
-      },
-      {
-        "san": "Ngf6",
-        "evalCp": 66
-      },
-      {
-        "san": "Nxf6+",
-        "evalCp": 64
-      },
-      {
-        "san": "Nxf6",
-        "evalCp": 64
-      },
-      {
-        "san": "Bd3",
-        "evalCp": 64
-      },
-      {
-        "san": "c5",
         "evalCp": 40
       },
       {
-        "san": "Be3",
-        "evalCp": 57
+        "san": "Nc3",
+        "evalCp": 29
       },
       {
-        "san": "Qc7",
-        "evalCp": 67
+        "san": "dxe4",
+        "evalCp": 61
       },
       {
-        "san": "Qe2",
-        "evalCp": 39
+        "san": "Nxe4",
+        "evalCp": 53
       },
       {
-        "san": "a6",
-        "evalCp": 34
+        "san": "Nd7",
+        "evalCp": 49
       },
       {
-        "san": "O-O-O",
-        "evalCp": 35
+        "san": "Nf3",
+        "evalCp": 59
       },
       {
-        "san": "b5",
-        "evalCp": 35
+        "san": "Ngf6",
+        "evalCp": 64
       },
       {
-        "san": "dxc5",
-        "evalCp": 36
+        "san": "Nxf6+",
+        "evalCp": 43
       },
       {
-        "san": "Bxc5",
-        "evalCp": 18
+        "san": "Nxf6",
+        "evalCp": 54
       },
       {
-        "san": "Bxc5",
+        "san": "Bd3",
+        "evalCp": 51
+      },
+      {
+        "san": "c5",
         "evalCp": 41
       },
       {
+        "san": "Be3",
+        "evalCp": 36
+      },
+      {
+        "san": "Qc7",
+        "evalCp": 46
+      },
+      {
+        "san": "Qe2",
+        "evalCp": 42
+      },
+      {
+        "san": "a6",
+        "evalCp": 46
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 25
+      },
+      {
+        "san": "b5",
+        "evalCp": 26
+      },
+      {
+        "san": "dxc5",
+        "evalCp": 31
+      },
+      {
+        "san": "Bxc5",
+        "evalCp": 50
+      },
+      {
+        "san": "Bxc5",
+        "evalCp": 35
+      },
+      {
         "san": "Qxc5",
-        "evalCp": 34
+        "evalCp": 24
       },
       {
         "san": "Ne5",
-        "evalCp": 8
+        "evalCp": 18
       },
       {
         "san": "Bb7",
-        "evalCp": 19
+        "evalCp": 46
       }
     ]
   },
@@ -5018,75 +5002,75 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 33
+        "evalCp": 32
       },
       {
         "san": "e6",
-        "evalCp": 37
-      },
-      {
-        "san": "d4",
-        "evalCp": 37
-      },
-      {
-        "san": "d5",
-        "evalCp": 35
-      },
-      {
-        "san": "e5",
-        "evalCp": 22
-      },
-      {
-        "san": "c5",
-        "evalCp": 27
-      },
-      {
-        "san": "c3",
-        "evalCp": 33
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 34
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 34
-      },
-      {
-        "san": "Qb6",
-        "evalCp": 31
-      },
-      {
-        "san": "a3",
         "evalCp": 29
       },
       {
-        "san": "Nh6",
-        "evalCp": 61
+        "san": "d4",
+        "evalCp": 48
       },
       {
-        "san": "b4",
-        "evalCp": 44
+        "san": "d5",
+        "evalCp": 40
       },
       {
-        "san": "cxd4",
+        "san": "e5",
+        "evalCp": 25
+      },
+      {
+        "san": "c5",
+        "evalCp": 36
+      },
+      {
+        "san": "c3",
+        "evalCp": 29
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 29
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 31
+      },
+      {
+        "san": "Qb6",
+        "evalCp": 35
+      },
+      {
+        "san": "a3",
         "evalCp": 28
       },
       {
+        "san": "Nh6",
+        "evalCp": 48
+      },
+      {
+        "san": "b4",
+        "evalCp": 34
+      },
+      {
         "san": "cxd4",
-        "evalCp": 2
+        "evalCp": 43
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 20
       },
       {
         "san": "Nf5",
-        "evalCp": 22
+        "evalCp": 16
       },
       {
         "san": "Bb2",
-        "evalCp": 6
+        "evalCp": 27
       },
       {
         "san": "Be7",
-        "evalCp": 6
+        "evalCp": 28
       },
       {
         "san": "Bd3",
@@ -5094,31 +5078,31 @@
       },
       {
         "san": "a5",
-        "evalCp": 16
+        "evalCp": 79
       },
       {
         "san": "b5",
-        "evalCp": -1
+        "evalCp": 0
       },
       {
         "san": "Ncxd4",
-        "evalCp": 0
+        "evalCp": -2
       },
       {
         "san": "Nxd4",
-        "evalCp": 0
-      },
-      {
-        "san": "Nxd4",
-        "evalCp": 4
-      },
-      {
-        "san": "Nc3",
         "evalCp": 3
       },
       {
+        "san": "Nxd4",
+        "evalCp": 2
+      },
+      {
+        "san": "Nc3",
+        "evalCp": 5
+      },
+      {
         "san": "a4",
-        "evalCp": -1
+        "evalCp": 2
       }
     ]
   },
@@ -5127,107 +5111,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 25
-      },
-      {
-        "san": "e6",
-        "evalCp": 30
-      },
-      {
-        "san": "d4",
         "evalCp": 32
       },
       {
+        "san": "e6",
+        "evalCp": 29
+      },
+      {
+        "san": "d4",
+        "evalCp": 48
+      },
+      {
         "san": "d5",
-        "evalCp": 28
+        "evalCp": 40
       },
       {
         "san": "Nd2",
-        "evalCp": 26
+        "evalCp": 12
       },
       {
         "san": "c5",
-        "evalCp": 25
+        "evalCp": 14
       },
       {
         "san": "exd5",
-        "evalCp": 14
+        "evalCp": 15
       },
       {
         "san": "Qxd5",
-        "evalCp": 44
+        "evalCp": 27
       },
       {
         "san": "Ngf3",
-        "evalCp": 35
-      },
-      {
-        "san": "cxd4",
-        "evalCp": 17
-      },
-      {
-        "san": "Bc4",
-        "evalCp": 19
-      },
-      {
-        "san": "Qd6",
-        "evalCp": 21
-      },
-      {
-        "san": "O-O",
-        "evalCp": 21
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 21
-      },
-      {
-        "san": "Nb3",
-        "evalCp": 21
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 18
-      },
-      {
-        "san": "Nbxd4",
-        "evalCp": 17
-      },
-      {
-        "san": "Nxd4",
-        "evalCp": 16
-      },
-      {
-        "san": "Nxd4",
-        "evalCp": 17
-      },
-      {
-        "san": "Be7",
-        "evalCp": 21
-      },
-      {
-        "san": "Re1",
-        "evalCp": 16
-      },
-      {
-        "san": "O-O",
         "evalCp": 13
       },
       {
-        "san": "Bb3",
+        "san": "cxd4",
+        "evalCp": 32
+      },
+      {
+        "san": "Bc4",
+        "evalCp": 13
+      },
+      {
+        "san": "Qd6",
+        "evalCp": 27
+      },
+      {
+        "san": "O-O",
+        "evalCp": 32
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 23
+      },
+      {
+        "san": "Nb3",
+        "evalCp": 20
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 22
+      },
+      {
+        "san": "Nbxd4",
+        "evalCp": 21
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 22
+      },
+      {
+        "san": "Nxd4",
+        "evalCp": 13
+      },
+      {
+        "san": "Be7",
         "evalCp": 14
       },
       {
+        "san": "Re1",
+        "evalCp": 27
+      },
+      {
+        "san": "O-O",
+        "evalCp": 17
+      },
+      {
+        "san": "Bb3",
+        "evalCp": 22
+      },
+      {
         "san": "Bd7",
-        "evalCp": 15
+        "evalCp": 12
       },
       {
         "san": "c3",
-        "evalCp": 15
+        "evalCp": 11
       },
       {
         "san": "a5",
-        "evalCp": 15
+        "evalCp": 8
       }
     ]
   },
@@ -5236,107 +5220,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 20
+        "evalCp": 32
       },
       {
         "san": "e6",
-        "evalCp": 30
-      },
-      {
-        "san": "d4",
-        "evalCp": 30
-      },
-      {
-        "san": "d5",
-        "evalCp": 30
-      },
-      {
-        "san": "Nd2",
-        "evalCp": 19
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 106
-      },
-      {
-        "san": "e5",
-        "evalCp": 91
-      },
-      {
-        "san": "Nfd7",
-        "evalCp": 80
-      },
-      {
-        "san": "Bd3",
-        "evalCp": 80
-      },
-      {
-        "san": "c5",
-        "evalCp": 90
-      },
-      {
-        "san": "c3",
-        "evalCp": 90
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 49
-      },
-      {
-        "san": "Ne2",
-        "evalCp": 43
-      },
-      {
-        "san": "cxd4",
-        "evalCp": 45
-      },
-      {
-        "san": "cxd4",
-        "evalCp": 37
-      },
-      {
-        "san": "f6",
-        "evalCp": 37
-      },
-      {
-        "san": "exf6",
-        "evalCp": 30
-      },
-      {
-        "san": "Nxf6",
-        "evalCp": 30
-      },
-      {
-        "san": "Nf3",
         "evalCp": 29
       },
       {
-        "san": "Bd6",
-        "evalCp": 30
-      },
-      {
-        "san": "O-O",
-        "evalCp": 28
-      },
-      {
-        "san": "O-O",
-        "evalCp": 50
-      },
-      {
-        "san": "Bf4",
+        "san": "d4",
         "evalCp": 48
       },
       {
-        "san": "Bxf4",
+        "san": "d5",
+        "evalCp": 40
+      },
+      {
+        "san": "Nd2",
+        "evalCp": 12
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 70
+      },
+      {
+        "san": "e5",
+        "evalCp": 76
+      },
+      {
+        "san": "Nfd7",
+        "evalCp": 45
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 78
+      },
+      {
+        "san": "c5",
+        "evalCp": 84
+      },
+      {
+        "san": "c3",
+        "evalCp": 92
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 37
+      },
+      {
+        "san": "Ne2",
+        "evalCp": 33
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 35
+      },
+      {
+        "san": "cxd4",
+        "evalCp": 39
+      },
+      {
+        "san": "f6",
+        "evalCp": 40
+      },
+      {
+        "san": "exf6",
+        "evalCp": 46
+      },
+      {
+        "san": "Nxf6",
+        "evalCp": 35
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 39
+      },
+      {
+        "san": "Bd6",
+        "evalCp": 41
+      },
+      {
+        "san": "O-O",
+        "evalCp": 31
+      },
+      {
+        "san": "O-O",
         "evalCp": 42
+      },
+      {
+        "san": "Bf4",
+        "evalCp": 39
+      },
+      {
+        "san": "Bxf4",
+        "evalCp": 44
       },
       {
         "san": "Nxf4",
-        "evalCp": 42
+        "evalCp": 39
       },
       {
         "san": "Ne4",
-        "evalCp": 39
+        "evalCp": 32
       }
     ]
   },
@@ -5345,107 +5329,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 18
-      },
-      {
-        "san": "e6",
-        "evalCp": 30
-      },
-      {
-        "san": "d4",
-        "evalCp": 30
-      },
-      {
-        "san": "d5",
-        "evalCp": 30
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 28
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 28
-      },
-      {
-        "san": "Bg5",
-        "evalCp": 27
-      },
-      {
-        "san": "dxe4",
-        "evalCp": 24
-      },
-      {
-        "san": "Nxe4",
-        "evalCp": 24
-      },
-      {
-        "san": "Be7",
-        "evalCp": 22
-      },
-      {
-        "san": "Bxf6",
-        "evalCp": 24
-      },
-      {
-        "san": "Bxf6",
-        "evalCp": 34
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 35
-      },
-      {
-        "san": "O-O",
         "evalCp": 32
       },
       {
-        "san": "Qd2",
-        "evalCp": 16
+        "san": "e6",
+        "evalCp": 29
       },
       {
-        "san": "Nd7",
-        "evalCp": 18
-      },
-      {
-        "san": "O-O-O",
-        "evalCp": 25
-      },
-      {
-        "san": "b6",
-        "evalCp": 37
-      },
-      {
-        "san": "Bc4",
-        "evalCp": 40
-      },
-      {
-        "san": "Bb7",
-        "evalCp": 40
+        "san": "d4",
+        "evalCp": 48
       },
       {
         "san": "d5",
         "evalCp": 40
       },
       {
-        "san": "b5",
+        "san": "Nc3",
+        "evalCp": 29
+      },
+      {
+        "san": "Nf6",
+        "evalCp": 26
+      },
+      {
+        "san": "Bg5",
+        "evalCp": 25
+      },
+      {
+        "san": "dxe4",
+        "evalCp": 13
+      },
+      {
+        "san": "Nxe4",
+        "evalCp": 27
+      },
+      {
+        "san": "Be7",
+        "evalCp": 38
+      },
+      {
+        "san": "Bxf6",
+        "evalCp": 23
+      },
+      {
+        "san": "Bxf6",
+        "evalCp": 35
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 31
+      },
+      {
+        "san": "O-O",
+        "evalCp": 31
+      },
+      {
+        "san": "Qd2",
+        "evalCp": 36
+      },
+      {
+        "san": "Nd7",
+        "evalCp": 34
+      },
+      {
+        "san": "O-O-O",
+        "evalCp": 43
+      },
+      {
+        "san": "b6",
         "evalCp": 41
       },
       {
+        "san": "Bc4",
+        "evalCp": 43
+      },
+      {
+        "san": "Bb7",
+        "evalCp": 48
+      },
+      {
+        "san": "d5",
+        "evalCp": 42
+      },
+      {
+        "san": "b5",
+        "evalCp": 29
+      },
+      {
         "san": "Bb3",
-        "evalCp": 40
+        "evalCp": 38
       },
       {
         "san": "Nb6",
-        "evalCp": 40
+        "evalCp": 35
       },
       {
         "san": "Nxf6+",
-        "evalCp": 39
+        "evalCp": 33
       },
       {
         "san": "Qxf6",
-        "evalCp": 45
+        "evalCp": 37
       }
     ]
   },
@@ -5454,19 +5438,19 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 24
+        "evalCp": 32
       },
       {
         "san": "e6",
-        "evalCp": 31
+        "evalCp": 29
       },
       {
         "san": "d4",
-        "evalCp": 27
+        "evalCp": 48
       },
       {
         "san": "d5",
-        "evalCp": 26
+        "evalCp": 40
       },
       {
         "san": "Nc3",
@@ -5474,87 +5458,87 @@
       },
       {
         "san": "Nf6",
-        "evalCp": 29
+        "evalCp": 26
       },
       {
         "san": "e5",
-        "evalCp": 29
+        "evalCp": 20
       },
       {
         "san": "Nfd7",
-        "evalCp": 29
-      },
-      {
-        "san": "f4",
-        "evalCp": 14
-      },
-      {
-        "san": "c5",
-        "evalCp": 34
-      },
-      {
-        "san": "Nf3",
-        "evalCp": 25
-      },
-      {
-        "san": "Nc6",
-        "evalCp": 13
-      },
-      {
-        "san": "Be3",
-        "evalCp": 19
-      },
-      {
-        "san": "Be7",
         "evalCp": 24
       },
       {
-        "san": "Qd2",
-        "evalCp": 31
+        "san": "f4",
+        "evalCp": 27
       },
       {
-        "san": "O-O",
+        "san": "c5",
+        "evalCp": 23
+      },
+      {
+        "san": "Nf3",
+        "evalCp": 22
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 20
+      },
+      {
+        "san": "Be3",
+        "evalCp": 27
+      },
+      {
+        "san": "Be7",
         "evalCp": 32
       },
       {
-        "san": "h4",
+        "san": "Qd2",
+        "evalCp": 33
+      },
+      {
+        "san": "O-O",
         "evalCp": 44
       },
       {
+        "san": "h4",
+        "evalCp": 41
+      },
+      {
         "san": "a6",
-        "evalCp": 42
+        "evalCp": 40
       },
       {
         "san": "h5",
-        "evalCp": 53
+        "evalCp": 46
       },
       {
         "san": "b5",
-        "evalCp": 56
+        "evalCp": 40
       },
       {
         "san": "h6",
-        "evalCp": 54
+        "evalCp": 30
       },
       {
         "san": "g6",
-        "evalCp": 57
+        "evalCp": 35
       },
       {
         "san": "dxc5",
-        "evalCp": 56
+        "evalCp": 40
       },
       {
         "san": "Rb8",
-        "evalCp": 76
+        "evalCp": 64
       },
       {
         "san": "a3",
-        "evalCp": 78
+        "evalCp": 92
       },
       {
         "san": "Nxc5",
-        "evalCp": 77
+        "evalCp": 63
       }
     ]
   },
@@ -5563,7 +5547,7 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 14
+        "evalCp": 32
       },
       {
         "san": "e6",
@@ -5571,99 +5555,99 @@
       },
       {
         "san": "d4",
-        "evalCp": 29
-      },
-      {
-        "san": "d5",
-        "evalCp": 39
-      },
-      {
-        "san": "Nc3",
-        "evalCp": 39
-      },
-      {
-        "san": "Nf6",
-        "evalCp": 39
-      },
-      {
-        "san": "Bg5",
-        "evalCp": 28
-      },
-      {
-        "san": "Bb4",
-        "evalCp": 45
-      },
-      {
-        "san": "e5",
-        "evalCp": 47
-      },
-      {
-        "san": "h6",
-        "evalCp": 54
-      },
-      {
-        "san": "Bd2",
-        "evalCp": 43
-      },
-      {
-        "san": "Bxc3",
-        "evalCp": 43
-      },
-      {
-        "san": "bxc3",
-        "evalCp": 45
-      },
-      {
-        "san": "Ne4",
-        "evalCp": 45
-      },
-      {
-        "san": "Qg4",
-        "evalCp": 41
-      },
-      {
-        "san": "g6",
         "evalCp": 48
       },
       {
-        "san": "Be3",
-        "evalCp": 56
-      },
-      {
-        "san": "c5",
-        "evalCp": 36
-      },
-      {
-        "san": "Bd3",
+        "san": "d5",
         "evalCp": 40
       },
       {
-        "san": "h5",
-        "evalCp": 37
+        "san": "Nc3",
+        "evalCp": 29
       },
       {
-        "san": "Qf3",
-        "evalCp": 14
+        "san": "Nf6",
+        "evalCp": 26
       },
       {
-        "san": "Nxc3",
-        "evalCp": 12
-      },
-      {
-        "san": "dxc5",
-        "evalCp": 16
-      },
-      {
-        "san": "Nc6",
+        "san": "Bg5",
         "evalCp": 25
       },
       {
+        "san": "Bb4",
+        "evalCp": 42
+      },
+      {
+        "san": "e5",
+        "evalCp": 53
+      },
+      {
+        "san": "h6",
+        "evalCp": 51
+      },
+      {
+        "san": "Bd2",
+        "evalCp": 53
+      },
+      {
+        "san": "Bxc3",
+        "evalCp": 48
+      },
+      {
+        "san": "bxc3",
+        "evalCp": 47
+      },
+      {
+        "san": "Ne4",
+        "evalCp": 48
+      },
+      {
+        "san": "Qg4",
+        "evalCp": 35
+      },
+      {
+        "san": "g6",
+        "evalCp": 41
+      },
+      {
+        "san": "Be3",
+        "evalCp": 40
+      },
+      {
+        "san": "c5",
+        "evalCp": 44
+      },
+      {
+        "san": "Bd3",
+        "evalCp": 24
+      },
+      {
+        "san": "h5",
+        "evalCp": 26
+      },
+      {
+        "san": "Qf3",
+        "evalCp": 23
+      },
+      {
+        "san": "Nxc3",
+        "evalCp": 11
+      },
+      {
+        "san": "dxc5",
+        "evalCp": 14
+      },
+      {
+        "san": "Nc6",
+        "evalCp": 6
+      },
+      {
         "san": "Qf4",
-        "evalCp": 16
+        "evalCp": 0
       },
       {
         "san": "d4",
-        "evalCp": 24
+        "evalCp": 16
       }
     ]
   },
@@ -5672,107 +5656,107 @@
     "plies": [
       {
         "san": "e4",
-        "evalCp": 18
+        "evalCp": 32
       },
       {
         "san": "e6",
-        "evalCp": 39
-      },
-      {
-        "san": "d4",
-        "evalCp": 41
-      },
-      {
-        "san": "d5",
         "evalCp": 29
       },
       {
+        "san": "d4",
+        "evalCp": 48
+      },
+      {
+        "san": "d5",
+        "evalCp": 40
+      },
+      {
         "san": "Nc3",
-        "evalCp": 30
+        "evalCp": 29
       },
       {
         "san": "Bb4",
-        "evalCp": 60
+        "evalCp": 69
       },
       {
         "san": "e5",
-        "evalCp": 60
+        "evalCp": 65
       },
       {
         "san": "c5",
-        "evalCp": 68
+        "evalCp": 43
       },
       {
         "san": "a3",
-        "evalCp": 87
+        "evalCp": 61
       },
       {
         "san": "Bxc3+",
-        "evalCp": 75
+        "evalCp": 69
       },
       {
         "san": "bxc3",
-        "evalCp": 74
+        "evalCp": 75
       },
       {
         "san": "Ne7",
-        "evalCp": 87
+        "evalCp": 83
       },
       {
         "san": "Qg4",
-        "evalCp": 83
+        "evalCp": 45
       },
       {
         "san": "O-O",
-        "evalCp": 83
+        "evalCp": 88
       },
       {
         "san": "Bd3",
-        "evalCp": 77
+        "evalCp": 90
       },
       {
         "san": "Nbc6",
-        "evalCp": 89
+        "evalCp": 82
       },
       {
         "san": "Qh5",
-        "evalCp": 68
+        "evalCp": 69
       },
       {
         "san": "Ng6",
-        "evalCp": 54
+        "evalCp": 80
       },
       {
         "san": "Nh3",
-        "evalCp": 39
+        "evalCp": 58
       },
       {
         "san": "Qc7",
-        "evalCp": 39
+        "evalCp": 45
       },
       {
         "san": "O-O",
-        "evalCp": 37
+        "evalCp": 45
       },
       {
         "san": "c4",
-        "evalCp": 39
+        "evalCp": 43
       },
       {
         "san": "Bxg6",
-        "evalCp": 41
+        "evalCp": 30
       },
       {
         "san": "fxg6",
-        "evalCp": 38
+        "evalCp": 42
       },
       {
         "san": "Qg4",
-        "evalCp": 39
+        "evalCp": 27
       },
       {
         "san": "Qa5",
-        "evalCp": 40
+        "evalCp": 35
       }
     ]
   }

@@ -17,6 +17,7 @@ import { FundamentalsView } from './components/FundamentalsView';
 import { OpeningsHomeView } from './components/OpeningsHomeView';
 import { OpeningsPathView } from './components/OpeningsPathView';
 import { OpeningTrainerView } from './components/OpeningTrainerView';
+import { PawnStructuresView } from './components/PawnStructuresView';
 import { EndgamesView } from './components/EndgamesView';
 import { LichessPuzzlesView } from './components/LichessPuzzlesView';
 import { LichessAnalysisView } from './components/LichessAnalysisView';
@@ -77,7 +78,7 @@ import {
 } from './types/chess';
 
 type MainTab = 'learn' | 'mygame' | 'analyze' | 'puzzles';
-type LearnSubTab = 'fundamentals' | 'openings' | 'endgames' | 'workout';
+type LearnSubTab = 'fundamentals' | 'openings' | 'pawns' | 'endgames' | 'workout';
 
 export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('learn');
@@ -348,6 +349,7 @@ export function App() {
           (p) =>
             p.repertoireId !== 'fundamentals' &&
             p.repertoireId !== 'endgames' &&
+            p.repertoireId !== 'pawn-structures' &&
             (!filterRepertoireId || p.repertoireId === filterRepertoireId),
         )
         .sort((a, b) => {
@@ -611,11 +613,12 @@ export function App() {
         </div>
 
         {!settingsOpen && mainTab === 'learn' && !showingCourse && (
-          <div className="max-w-[680px] mx-auto grid grid-cols-4 px-1">
+          <div className="max-w-[680px] mx-auto flex items-center justify-between overflow-x-auto no-scrollbar px-1">
             {(
               [
                 { id: 'fundamentals', label: 'Fundamentos' },
                 { id: 'openings', label: 'Aperturas' },
+                { id: 'pawns', label: 'Peones' },
                 { id: 'endgames', label: 'Finales' },
                 { id: 'workout', label: 'Diario' },
               ] as const
@@ -626,7 +629,7 @@ export function App() {
                   key={t.id}
                   type="button"
                   onClick={() => setLearnSubTab(t.id)}
-                  className={`py-2.5 text-xs sm:text-sm font-black border-b-2 transition ${
+                  className={`flex-1 min-w-fit px-2 py-2.5 text-[11px] sm:text-sm font-black border-b-2 transition whitespace-nowrap ${
                     active
                       ? 'border-[var(--ink)] text-[var(--ink)]'
                       : 'border-transparent text-[var(--ink-50)] hover:text-[var(--ink)]'
@@ -703,6 +706,7 @@ export function App() {
                 setLearnSubTab('openings');
                 setActiveRepertoireId(null);
               }}
+              onGoToPawns={() => setLearnSubTab('pawns')}
               onGoToEndgames={() => setLearnSubTab('endgames')}
             />
           ) : learnSubTab === 'openings' ? (
@@ -743,6 +747,35 @@ export function App() {
                 onLaunchQuickMastery={() => void handleLaunchMasterySession('mastery')}
               />
             )
+          ) : learnSubTab === 'pawns' ? (
+            <PawnStructuresView
+              settings={settings}
+              progressMap={progressMap}
+              onCompleteLesson={async (lesson, section) => {
+                const now = Date.now();
+                const chunkId = `pawn:${lesson.id}`;
+                const prev = progressMap.get(chunkId);
+                await upsertChunkProgress({
+                  chunkId,
+                  lineId: section.id,
+                  repertoireId: 'pawn-structures',
+                  repetitions: (prev?.repetitions ?? 0) + 1,
+                  easeFactor: 2.5,
+                  intervalDays: 30,
+                  baseMasterySteps: 10,
+                  consecutiveDays: (prev?.consecutiveDays ?? 0) + 1,
+                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  mastery: 100,
+                  mistakesTotal: prev?.mistakesTotal ?? 0,
+                  lastPracticedAt: now,
+                  nextReviewAt: now + 30 * 86_400_000,
+                });
+                await refreshData();
+                const updated = await touchDailyStreak(true);
+                setSettings(updated);
+                scheduleBackgroundSync(authUser?.uid);
+              }}
+            />
           ) : (
             <EndgamesView
               settings={settings}

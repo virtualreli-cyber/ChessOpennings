@@ -39,9 +39,9 @@ const SLAV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad posicional sólida (+0.17 Stockfish 19) con desarrollo armónico y todas las piezas negras activas.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['d5', 29], ['c4', 29], ['c6', 36], ['cxd5', 22], ['cxd5', 21],
-      ['Nc3', 23], ['Nf6', 26], ['Nf3', 20], ['Nc6', 21], ['Bf4', 23], ['Bf5', 28],
-      ['e3', 29], ['e6', 41], ['Bb5', 25], ['Nd7', 17],
+      ['d4', 25], ['d5', 25], ['c4', 26], ['c6', 25], ['cxd5', 29], ['cxd5', 19],
+      ['Nc3', 24], ['Nf6', 28], ['Nf3', 17], ['Nc6', 10], ['Bf4', 24], ['Bf5', 25],
+      ['e3', 29], ['e6', 25], ['Bb5', 33], ['Nd7', 19],
     ]),
     overrides: {
       5: {
@@ -95,9 +95,9 @@ const SLAV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición clásica, sana y equilibrada (+0.28 Stockfish 19) lista para luchar con ...Cbd7 y ...c5.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['d5', 29], ['c4', 29], ['c6', 36], ['Nf3', 39], ['Nf6', 32],
-      ['Nc3', 24], ['dxc4', 18], ['a4', 25], ['Bf5', 29], ['e3', 29], ['e6', 36],
-      ['Bxc4', 34], ['Bb4', 29], ['O-O', 24], ['O-O', 28],
+      ['d4', 25], ['d5', 25], ['c4', 26], ['c6', 25], ['Nf3', 24], ['Nf6', 29],
+      ['Nc3', 24], ['dxc4', 19], ['a4', 27], ['Bf5', 26], ['e3', 30], ['e6', 36],
+      ['Bxc4', 30], ['Bb4', 27], ['O-O', 29], ['O-O', 38],
     ]),
     overrides: {
       7: {
@@ -151,9 +151,9 @@ const SLAV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Lucha estratégica rica (+0.34 Stockfish 19) con gran flexibilidad táctica y buen espacio negro en el ala de dama.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['d5', 29], ['c4', 29], ['c6', 36], ['Nf3', 39], ['Nf6', 32],
-      ['Nc3', 24], ['a6', 42], ['e3', 45], ['b5', 52], ['b3', 50], ['Bg4', 40],
-      ['Be2', 43], ['e6', 41], ['O-O', 24], ['Nbd7', 34],
+      ['d4', 25], ['d5', 25], ['c4', 26], ['c6', 25], ['Nf3', 24], ['Nf6', 29],
+      ['Nc3', 24], ['a6', 42], ['e3', 32], ['b5', 57], ['b3', 40], ['Bg4', 47],
+      ['Be2', 28], ['e6', 32], ['O-O', 25], ['Nbd7', 32],
     ]),
     overrides: {
       7: {
@@ -207,9 +207,9 @@ const SLAV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Equilibrio dinámico de nivel magistral (+0.37 Stockfish 19) donde el golpe ...c5 desata toda la energía negra.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['d5', 29], ['c4', 29], ['c6', 36], ['Nf3', 39], ['Nf6', 32],
-      ['Nc3', 24], ['e6', 29], ['e3', 28], ['Nbd7', 26], ['Bd3', 25], ['dxc4', 25],
-      ['Bxc4', 25], ['b5', 25], ['Bd3', 25], ['Bb7', 31], ['O-O', 33], ['a6', 37],
+      ['d4', 25], ['d5', 25], ['c4', 26], ['c6', 25], ['Nf3', 24], ['Nf6', 29],
+      ['Nc3', 24], ['e6', 27], ['e3', 23], ['Nbd7', 22], ['Bd3', 24], ['dxc4', 20],
+      ['Bxc4', 30], ['b5', 36], ['Bd3', 21], ['Bb7', 20], ['O-O', 28], ['a6', 16],
     ]),
     overrides: {
       11: {
@@ -263,9 +263,9 @@ const SLAV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Batalla táctica moderna de alto voltaje (+0.39 Stockfish 19) donde el cálculo preciso garantiza pleno contrajuego negro.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['d5', 29], ['c4', 29], ['c6', 36], ['Nf3', 39], ['Nf6', 32],
-      ['Nc3', 24], ['dxc4', 18], ['a4', 25], ['Bf5', 29], ['Ne5', 38], ['e6', 26],
-      ['f3', 26], ['Bb4', 10], ['e4', 9], ['Bxe4', 2], ['fxe4', -1], ['Nxe4', 39],
+      ['d4', 25], ['d5', 25], ['c4', 26], ['c6', 25], ['Nf3', 24], ['Nf6', 29],
+      ['Nc3', 24], ['dxc4', 19], ['a4', 27], ['Bf5', 26], ['Ne5', 10], ['e6', 57],
+      ['f3', 62], ['Bb4', 4], ['e4', 38], ['Bxe4', 3], ['fxe4', -4], ['Nxe4', 18],
     ]),
     overrides: {
       10: {
@@ -319,9 +319,9 @@ const SLAV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición explosiva de máximo nivel (+0.27 Stockfish 19) donde el peón extra negro equilibra la iniciativa blanca.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['d5', 29], ['c4', 29], ['c6', 36], ['Nf3', 39], ['Nf6', 32],
-      ['Nc3', 24], ['e6', 29], ['Bg5', 29], ['h6', 28], ['Bh4', 22], ['dxc4', 23],
-      ['e4', 23], ['g5', 26], ['Bg3', 26], ['b5', 26], ['Be2', 32], ['Bb7', 27],
+      ['d4', 25], ['d5', 25], ['c4', 26], ['c6', 25], ['Nf3', 24], ['Nf6', 29],
+      ['Nc3', 24], ['e6', 27], ['Bg5', 22], ['h6', 18], ['Bh4', 17], ['dxc4', 15],
+      ['e4', 15], ['g5', 23], ['Bg3', 27], ['b5', 21], ['Be2', 14], ['Bb7', 31],
     ]),
     overrides: {
       11: {
@@ -381,9 +381,9 @@ const KINGS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'La batalla más icónica de la India de Rey (+0.52 Stockfish 19), donde la velocidad del ataque ...f5 decide la partida.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['Bg7', 55],
-      ['e4', 53], ['d6', 52], ['Nf3', 50], ['O-O', 53], ['Be2', 39], ['e5', 41],
-      ['O-O', 41], ['Nc6', 48], ['d5', 52], ['Ne7', 52], ['Ne1', 38], ['Nd7', 52],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['Bg7', 42],
+      ['e4', 43], ['d6', 44], ['Nf3', 38], ['O-O', 40], ['Be2', 37], ['e5', 40],
+      ['O-O', 44], ['Nc6', 39], ['d5', 26], ['Ne7', 53], ['Ne1', 52], ['Nd7', 49],
     ]),
     overrides: {
       11: {
@@ -437,9 +437,9 @@ const KINGS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Lucha estratégica equilibrada (+0.64 Stockfish 19) ideal para jugadores posicionales que disfrutan maniobrando.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nf3', 29], ['Bg7', 36],
-      ['g3', 11], ['O-O', 14], ['Bg2', 14], ['d6', 38], ['O-O', 32], ['Nbd7', 42],
-      ['Nc3', 38], ['e5', 42], ['e4', 49], ['c6', 64],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nf3', 37], ['Bg7', 32],
+      ['g3', 17], ['O-O', 20], ['Bg2', 23], ['d6', 42], ['O-O', 40], ['Nbd7', 45],
+      ['Nc3', 34], ['e5', 47], ['e4', 60], ['c6', 53],
     ]),
     overrides: {
       11: {
@@ -487,9 +487,9 @@ const KINGS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Excelente contrajuego dinámico (+0.45 Stockfish 19) con el golpe ...d5 listo para liberar toda la posición negra.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['Bg7', 55],
-      ['e4', 53], ['d6', 52], ['Nf3', 50], ['O-O', 53], ['Be2', 39], ['e5', 41],
-      ['Be3', 44], ['exd4', 45], ['Nxd4', 48], ['Re8', 45], ['f3', 45], ['c6', 45],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['Bg7', 42],
+      ['e4', 43], ['d6', 44], ['Nf3', 38], ['O-O', 40], ['Be2', 37], ['e5', 40],
+      ['Be3', 38], ['exd4', 52], ['Nxd4', 65], ['Re8', 34], ['f3', 32], ['c6', 26],
     ]),
     overrides: {
       13: {
@@ -543,9 +543,9 @@ const KINGS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Contrajuego enérgico y moderno (+0.29 Stockfish 19) que desarma los sueños de ataque del Sämisch.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['Bg7', 55],
-      ['e4', 53], ['d6', 52], ['f3', 48], ['O-O', 29], ['Be3', 30], ['c5', 34],
-      ['Nge2', 32], ['Nc6', 32], ['d5', 28], ['Ne5', 29],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['Bg7', 42],
+      ['e4', 43], ['d6', 44], ['f3', 26], ['O-O', 35], ['Be3', 31], ['c5', 31],
+      ['Nge2', 29], ['Nc6', 22], ['d5', 0], ['Ne5', 9],
     ]),
     overrides: {
       11: {
@@ -593,9 +593,9 @@ const KINGS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición aguda y perfectamente igualada (+0.36 Stockfish 19) donde el contragolpe ...c5/...e6 neutraliza la Averbakh.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['Bg7', 55],
-      ['e4', 53], ['d6', 52], ['Be2', 50], ['O-O', 47], ['Bg5', 45], ['c5', 45],
-      ['d5', 40], ['h6', 46], ['Be3', 29], ['e6', 36],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['Bg7', 42],
+      ['e4', 43], ['d6', 44], ['Be2', 48], ['O-O', 54], ['Bg5', 38], ['c5', 30],
+      ['d5', 33], ['h6', 65], ['Be3', 36], ['e6', 40],
     ]),
     overrides: {
       11: {
@@ -643,9 +643,9 @@ const KINGS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Duelo táctico electrizante (+0.32 Stockfish 19) donde el centro blanco queda bajo fuego cruzado de ...Te8 y ...Ag7.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['Bg7', 55],
-      ['e4', 53], ['d6', 52], ['f4', 28], ['O-O', 31], ['Nf3', 31], ['c5', 30],
-      ['d5', 26], ['e6', 26], ['Be2', 25], ['exd5', 25], ['cxd5', 32], ['Re8', 32],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['Bg7', 42],
+      ['e4', 43], ['d6', 44], ['f4', 23], ['O-O', 40], ['Nf3', 47], ['c5', 43],
+      ['d5', 29], ['e6', 7], ['Be2', 13], ['exd5', 13], ['cxd5', 21], ['Re8', 26],
     ]),
     overrides: {
       11: {
@@ -699,9 +699,9 @@ const NIMZO_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad clásica de campeonato mundial (+0.25 Stockfish 19) con excelentes perspectivas estratégicas para las Negras.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['e6', 23], ['Nc3', 19], ['Bb4', 21],
-      ['e3', 20], ['O-O', 20], ['Bd3', 19], ['d5', 14], ['Nf3', 7], ['c5', 6],
-      ['O-O', 13], ['dxc4', 16], ['Bxc4', 15], ['cxd4', 25],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['e6', 14], ['Nc3', 17], ['Bb4', 19],
+      ['e3', 13], ['O-O', 17], ['Bd3', 26], ['d5', 20], ['Nf3', 6], ['c5', 7],
+      ['O-O', 12], ['dxc4', 23], ['Bxc4', 19], ['cxd4', 16],
     ]),
     overrides: {
       5: {
@@ -749,9 +749,9 @@ const NIMZO_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición sólida y moderna (+0.28 Stockfish 19) donde el control de e4 compensa plenamente la pareja de alfiles.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['e6', 23], ['Nc3', 19], ['Bb4', 21],
-      ['Qc2', 14], ['O-O', 42], ['a3', 14], ['Bxc3+', 23], ['Qxc3', 22], ['b6', 41],
-      ['Bg5', 31], ['Bb7', 27], ['e3', 34], ['d6', 28],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['e6', 14], ['Nc3', 17], ['Bb4', 19],
+      ['Qc2', 24], ['O-O', 48], ['a3', 14], ['Bxc3+', 22], ['Qxc3', 20], ['b6', 23],
+      ['Bg5', 22], ['Bb7', 33], ['e3', 29], ['d6', 20],
     ]),
     overrides: {
       9: {
@@ -799,9 +799,9 @@ const NIMZO_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Medio juego abierto y muy equilibrado (+0.25 Stockfish 19) donde las piezas negras disfrutan de plena libertad.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['e6', 23], ['Nc3', 19], ['Bb4', 21],
-      ['Nf3', 27], ['c5', 22], ['g3', 27], ['cxd4', 27], ['Nxd4', 27], ['O-O', 27],
-      ['Bg2', 34], ['d5', 31], ['cxd5', 26], ['Nxd5', 25],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['e6', 14], ['Nc3', 17], ['Bb4', 19],
+      ['Nf3', 15], ['c5', 27], ['g3', 25], ['cxd4', 22], ['Nxd4', 25], ['O-O', 22],
+      ['Bg2', 37], ['d5', 22], ['cxd5', 8], ['Nxd5', 19],
     ]),
     overrides: {
       7: {
@@ -849,9 +849,9 @@ const NIMZO_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Batalla posicional apasionante (+0.31 Stockfish 19) donde el bloqueo de casillas negras brilla con luz propia.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['e6', 23], ['Nc3', 19], ['Bb4', 21],
-      ['e3', 20], ['c5', 22], ['Bd3', 20], ['Nc6', 37], ['Nf3', 17], ['Bxc3+', 30],
-      ['bxc3', 29], ['d6', 33], ['e4', 32], ['e5', 31],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['e6', 14], ['Nc3', 17], ['Bb4', 19],
+      ['e3', 13], ['c5', 18], ['Bd3', 23], ['Nc6', 25], ['Nf3', 16], ['Bxc3+', 30],
+      ['bxc3', 23], ['d6', 40], ['e4', 27], ['e5', 40],
     ]),
     overrides: {
       11: {
@@ -899,9 +899,9 @@ const NIMZO_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Clásico duelo estratégico completamente igualado (+0.12 Stockfish 19) entre el ataque blanco y el cerco negro a c4.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['e6', 23], ['Nc3', 19], ['Bb4', 21],
-      ['a3', 9], ['Bxc3+', 8], ['bxc3', 10], ['c5', 10], ['e3', 13], ['Nc6', 24],
-      ['Bd3', 25], ['O-O', 25], ['Ne2', 24], ['b6', 12],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['e6', 14], ['Nc3', 17], ['Bb4', 19],
+      ['a3', 14], ['Bxc3+', 3], ['bxc3', 8], ['c5', 11], ['e3', 11], ['Nc6', 25],
+      ['Bd3', 31], ['O-O', 23], ['Ne2', 31], ['b6', 15],
     ]),
     overrides: {
       9: {
@@ -949,9 +949,9 @@ const NIMZO_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Contrajuego táctico brillante (+0.18 Stockfish 19) que expone el coste de desarrollo de 4.f3.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['e6', 23], ['Nc3', 19], ['Bb4', 21],
-      ['f3', 7], ['d5', 5], ['a3', 2], ['Bxc3+', 2], ['bxc3', 1], ['c5', 1],
-      ['cxd5', -3], ['Nxd5', 25], ['dxc5', 26], ['Qa5', 18],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['e6', 14], ['Nc3', 17], ['Bb4', 19],
+      ['f3', -13], ['d5', 4], ['a3', -6], ['Bxc3+', -3], ['bxc3', -6], ['c5', 3],
+      ['cxd5', 34], ['Nxd5', 34], ['dxc5', 31], ['Qa5', 24],
     ]),
     overrides: {
       7: {
@@ -1005,9 +1005,9 @@ const SCANDINAVIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Estructura tipo Caro-Kann muy fiable (+0.41 Stockfish 19) donde el alfil de f5 y la solidez central protegen a las Negras.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d5', 54], ['exd5', 52], ['Qxd5', 64], ['Nc3', 70], ['Qa5', 77],
-      ['d4', 81], ['Nf6', 74], ['Nf3', 61], ['c6', 65], ['Bc4', 58], ['Bf5', 58],
-      ['Bd2', 59], ['e6', 79], ['Qe2', 41], ['Bb4', 41],
+      ['e4', 32], ['d5', 70], ['exd5', 65], ['Qxd5', 69], ['Nc3', 67], ['Qa5', 77],
+      ['d4', 70], ['Nf6', 66], ['Nf3', 70], ['c6', 56], ['Bc4', 60], ['Bf5', 63],
+      ['Bd2', 47], ['e6', 49], ['Qe2', 43], ['Bb4', 35],
     ]),
     overrides: {
       5: {
@@ -1061,9 +1061,9 @@ const SCANDINAVIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición muy resistente y práctica (+0.79 Stockfish 19) ideal para jugadores que buscan esquemas claros sin sobresaltos.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d5', 54], ['exd5', 52], ['Qxd5', 64], ['Nc3', 70], ['Qd6', 77],
-      ['d4', 67], ['Nf6', 66], ['Nf3', 66], ['c6', 82], ['g3', 60], ['Bf5', 75],
-      ['Bg2', 80], ['e6', 74], ['O-O', 67], ['Be7', 79],
+      ['e4', 32], ['d5', 70], ['exd5', 65], ['Qxd5', 69], ['Nc3', 67], ['Qd6', 89],
+      ['d4', 68], ['Nf6', 75], ['Nf3', 53], ['c6', 76], ['g3', 67], ['Bf5', 69],
+      ['Bg2', 78], ['e6', 72], ['O-O', 51], ['Be7', 70],
     ]),
     overrides: {
       5: {
@@ -1111,9 +1111,9 @@ const SCANDINAVIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Fortaleza práctica muy difícil de derribar (+0.66 Stockfish 19) donde las Negras juegan sin ningún objetivo táctico expuesto.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d5', 54], ['exd5', 52], ['Qxd5', 64], ['Nc3', 70], ['Qd8', 62],
-      ['d4', 60], ['Nf6', 60], ['Nf3', 65], ['Bg4', 90], ['h3', 90], ['Bxf3', 88],
-      ['Qxf3', 97], ['c6', 96], ['Be3', 73], ['e6', 66],
+      ['e4', 32], ['d5', 70], ['exd5', 65], ['Qxd5', 69], ['Nc3', 67], ['Qd8', 70],
+      ['d4', 67], ['Nf6', 68], ['Nf3', 62], ['Bg4', 105], ['h3', 119], ['Bxf3', 98],
+      ['Qxf3', 101], ['c6', 106], ['Be3', 65], ['e6', 75],
     ]),
     overrides: {
       5: {
@@ -1161,9 +1161,9 @@ const SCANDINAVIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición viva estilo Grünfeld (+0.98 Stockfish 19) con ataque directo de piezas sobre el centro blanco d4.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d5', 54], ['exd5', 52], ['Nf6', 56], ['d4', 57], ['Nxd5', 57],
-      ['Nf3', 54], ['g6', 101], ['Be2', 95], ['Bg7', 101], ['O-O', 72], ['O-O', 90],
-      ['c4', 83], ['Nb6', 83], ['Nc3', 80], ['Nc6', 98],
+      ['e4', 32], ['d5', 70], ['exd5', 65], ['Nf6', 59], ['d4', 66], ['Nxd5', 65],
+      ['Nf3', 60], ['g6', 82], ['Be2', 54], ['Bg7', 54], ['O-O', 54], ['O-O', 77],
+      ['c4', 63], ['Nb6', 56], ['Nc3', 67], ['Nc6', 116],
     ]),
     overrides: {
       3: {
@@ -1211,9 +1211,9 @@ const SCANDINAVIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Gambito de gran peligro práctico (+1.23 Stockfish 19) donde el menor descuido blanco se paga con un ataque demoledor.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d5', 54], ['exd5', 52], ['Nf6', 56], ['c4', 13], ['e6', 47],
-      ['dxe6', 47], ['Bxe6', 56], ['Nf3', 37], ['Nc6', 39], ['d4', 94], ['Bb4+', 93],
-      ['Nc3', 91], ['Qe7', 123],
+      ['e4', 32], ['d5', 70], ['exd5', 65], ['Nf6', 59], ['c4', 13], ['e6', 58],
+      ['dxe6', 41], ['Bxe6', 35], ['Nf3', 41], ['Nc6', 55], ['d4', 85], ['Bb4+', 80],
+      ['Nc3', 85], ['Qe7', 128],
     ]),
     overrides: {
       5: {
@@ -1261,9 +1261,9 @@ const SCANDINAVIAN_BLUEPRINTS: CompactLineBlueprint[] = [
         'Compensación dinámica real y juego muy entretenido (+0.59 Stockfish 19) gracias al desarrollo rapidísimo negro.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d5', 54], ['exd5', 52], ['Nf6', 56], ['d4', 57], ['Bg4', 73],
-      ['f3', 75], ['Bf5', 96], ['Bb5+', 65], ['Nbd7', 59], ['c4', 26], ['e6', 60],
-      ['dxe6', 60], ['Bxe6', 59],
+      ['e4', 32], ['d5', 70], ['exd5', 65], ['Nf6', 59], ['d4', 66], ['Bg4', 101],
+      ['f3', 95], ['Bf5', 74], ['Bb5+', 65], ['Nbd7', 72], ['c4', 47], ['e6', 56],
+      ['dxe6', 54], ['Bxe6', 45],
     ]),
     overrides: {
       5: {
@@ -1317,9 +1317,9 @@ const PETROV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Solidez de campeonato mundial (+0.45 Stockfish 19) donde el salto ...Cb4 elimina las opciones de ataque blanco.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['e5', 29], ['Nf3', 32], ['Nf6', 41], ['Nxe5', 29], ['d6', 29],
-      ['Nf3', 28], ['Nxe4', 27], ['d4', 40], ['d5', 45], ['Bd3', 41], ['Nc6', 44],
-      ['O-O', 45], ['Be7', 36], ['c4', 41], ['Nb4', 45],
+      ['e4', 32], ['e5', 20], ['Nf3', 24], ['Nf6', 47], ['Nxe5', 46], ['d6', 39],
+      ['Nf3', 36], ['Nxe4', 43], ['d4', 39], ['d5', 42], ['Bd3', 34], ['Nc6', 37],
+      ['O-O', 43], ['Be7', 36], ['c4', 37], ['Nb4', 33],
     ]),
     overrides: {
       5: {
@@ -1367,9 +1367,9 @@ const PETROV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad limpia y cómoda (+0.35 Stockfish 19) con desarrollo armónico y cero problemas estructurales.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['e5', 29], ['Nf3', 32], ['Nf6', 41], ['d4', 42], ['Nxe4', 24],
-      ['Bd3', 29], ['d5', 30], ['Nxe5', 23], ['Nd7', 28], ['Nxd7', 24], ['Bxd7', 30],
-      ['O-O', 32], ['Bd6', 35], ['c4', 35], ['c6', 35],
+      ['e4', 32], ['e5', 20], ['Nf3', 24], ['Nf6', 47], ['d4', 33], ['Nxe4', 28],
+      ['Bd3', 28], ['d5', 25], ['Nxe5', 27], ['Nd7', 22], ['Nxd7', 25], ['Bxd7', 18],
+      ['O-O', 28], ['Bd6', 29], ['c4', 31], ['c6', 33],
     ]),
     overrides: {
       9: {
@@ -1417,9 +1417,9 @@ const PETROV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Lucha fresca y asimétrica (+0.40 Stockfish 19) donde la estructura sana negra neutraliza los alfiles blancos.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['e5', 29], ['Nf3', 32], ['Nf6', 41], ['Nc3', 30], ['Bb4', 27],
-      ['Nxe5', 37], ['O-O', 37], ['Be2', 40], ['Re8', 38], ['Nd3', 31], ['Bxc3', 31],
-      ['dxc3', 41], ['Nxe4', 34], ['O-O', 35], ['d6', 40],
+      ['e4', 32], ['e5', 20], ['Nf3', 24], ['Nf6', 47], ['Nc3', 14], ['Bb4', 36],
+      ['Nxe5', 33], ['O-O', 33], ['Be2', 37], ['Re8', 38], ['Nd3', 37], ['Bxc3', 38],
+      ['dxc3', 33], ['Nxe4', 41], ['O-O', 34], ['d6', 35],
     ]),
     overrides: {
       5: {
@@ -1467,9 +1467,9 @@ const PETROV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad absoluta (+0.05 Stockfish 19) en un final técnico impecable para las Negras.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['e5', 29], ['Nf3', 32], ['Nf6', 41], ['Nxe5', 29], ['d6', 29],
-      ['Nf3', 28], ['Nxe4', 27], ['Qe2', 25], ['Qe7', 17], ['d3', 7], ['Nf6', 10],
-      ['Bg5', 11], ['Qxe2+', 11], ['Bxe2', 12], ['Be7', 5],
+      ['e4', 32], ['e5', 20], ['Nf3', 24], ['Nf6', 47], ['Nxe5', 46], ['d6', 39],
+      ['Nf3', 36], ['Nxe4', 43], ['Qe2', 14], ['Qe7', 10], ['d3', 17], ['Nf6', 10],
+      ['Bg5', 6], ['Qxe2+', 11], ['Bxe2', 8], ['Be7', 4],
     ]),
     overrides: {
       9: {
@@ -1517,9 +1517,9 @@ const PETROV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Duelo moderno de élite totalmente equilibrado (+0.18 Stockfish 19) entre el ataque blanco y la técnica negra.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['e5', 29], ['Nf3', 32], ['Nf6', 41], ['Nxe5', 29], ['d6', 29],
-      ['Nf3', 28], ['Nxe4', 27], ['Nc3', 16], ['Nxc3', 19], ['dxc3', 18], ['Be7', 17],
-      ['Be3', 19], ['O-O', 18], ['Qd2', 18], ['Nd7', 18],
+      ['e4', 32], ['e5', 20], ['Nf3', 24], ['Nf6', 47], ['Nxe5', 46], ['d6', 39],
+      ['Nf3', 36], ['Nxe4', 43], ['Nc3', 13], ['Nxc3', 28], ['dxc3', 23], ['Be7', 22],
+      ['Be3', 9], ['O-O', 27], ['Qd2', 14], ['Nd7', 27],
     ]),
     overrides: {
       9: {
@@ -1567,9 +1567,9 @@ const PETROV_BLUEPRINTS: CompactLineBlueprint[] = [
         'Equilibrio activo de máximo nivel (+0.37 Stockfish 19) con excelentes recursos dinámicos para las Negras.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['e5', 29], ['Nf3', 32], ['Nf6', 41], ['Nxe5', 29], ['d6', 29],
-      ['Nf3', 28], ['Nxe4', 27], ['d4', 40], ['d5', 45], ['Bd3', 41], ['Bd6', 48],
-      ['O-O', 47], ['O-O', 50], ['c4', 49], ['c6', 37],
+      ['e4', 32], ['e5', 20], ['Nf3', 24], ['Nf6', 47], ['Nxe5', 46], ['d6', 39],
+      ['Nf3', 36], ['Nxe4', 43], ['d4', 39], ['d5', 42], ['Bd3', 34], ['Bd6', 53],
+      ['O-O', 40], ['O-O', 49], ['c4', 51], ['c6', 48],
     ]),
     overrides: {
       11: {
@@ -1623,9 +1623,9 @@ const GRUNFELD_BLUEPRINTS: CompactLineBlueprint[] = [
         'Batalla hipermoderna de libro (+0.64 Stockfish 19) donde el centro blanco lucha contra la mayoría negra del ala de dama.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['d5', 32],
-      ['cxd5', 27], ['Nxd5', 29], ['e4', 33], ['Nxc3', 33], ['bxc3', 32], ['Bg7', 39],
-      ['Nf3', 39], ['c5', 39], ['Rb1', 30], ['O-O', 36], ['Be2', 33], ['Nc6', 64],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['d5', 32],
+      ['cxd5', 31], ['Nxd5', 27], ['e4', 39], ['Nxc3', 41], ['bxc3', 26], ['Bg7', 38],
+      ['Nf3', 24], ['c5', 35], ['Rb1', 22], ['O-O', 22], ['Be2', 24], ['Nc6', 47],
     ]),
     overrides: {
       5: {
@@ -1679,9 +1679,9 @@ const GRUNFELD_BLUEPRINTS: CompactLineBlueprint[] = [
         'Duelo clásico de alta tensión (+0.34 Stockfish 19) donde las piezas negras disfrutan de blancos concretos en c4 y d4.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['d5', 32],
-      ['cxd5', 27], ['Nxd5', 29], ['e4', 33], ['Nxc3', 33], ['bxc3', 32], ['Bg7', 39],
-      ['Bc4', 38], ['c5', 36], ['Ne2', 30], ['Nc6', 33], ['Be3', 34], ['O-O', 34],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['d5', 32],
+      ['cxd5', 31], ['Nxd5', 27], ['e4', 39], ['Nxc3', 41], ['bxc3', 26], ['Bg7', 38],
+      ['Bc4', 33], ['c5', 28], ['Ne2', 38], ['Nc6', 1], ['Be3', 41], ['O-O', 35],
     ]),
     overrides: {
       13: {
@@ -1729,9 +1729,9 @@ const GRUNFELD_BLUEPRINTS: CompactLineBlueprint[] = [
         'Contrajuego muy moderno y enérgico (+0.27 Stockfish 19) con doble fianchetto amenazando el centro blanco.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['d5', 32],
-      ['Nf3', 32], ['Bg7', 38], ['Qb3', 37], ['dxc4', 42], ['Qxc4', 40], ['O-O', 32],
-      ['e4', 29], ['a6', 25], ['Be2', 27], ['b5', 27],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['d5', 32],
+      ['Nf3', 30], ['Bg7', 31], ['Qb3', 30], ['dxc4', 35], ['Qxc4', 26], ['O-O', 31],
+      ['e4', 35], ['a6', 28], ['Be2', 10], ['b5', 28],
     ]),
     overrides: {
       13: {
@@ -1779,9 +1779,9 @@ const GRUNFELD_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad posicional muy limpia (+0.22 Stockfish 19) donde el salto ...Ce4 neutraliza el fianchetto blanco.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['g3', 12], ['Bg7', 41],
-      ['Bg2', 44], ['d5', 42], ['Nf3', 14], ['O-O', 39], ['O-O', 23], ['c6', 12],
-      ['cxd5', 13], ['cxd5', 12], ['Nc3', 14], ['Ne4', 22],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['g3', 16], ['Bg7', 36],
+      ['Bg2', 35], ['d5', 39], ['Nf3', 19], ['O-O', 39], ['O-O', 19], ['c6', 22],
+      ['cxd5', 15], ['cxd5', 23], ['Nc3', 14], ['Ne4', 18],
     ]),
     overrides: {
       11: {
@@ -1829,9 +1829,9 @@ const GRUNFELD_BLUEPRINTS: CompactLineBlueprint[] = [
         'Juego dinámico y abierto (+0.34 Stockfish 19) donde la dama en a5 y el alfil de g7 crean problemas inmediatos.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['Nc3', 32], ['d5', 32],
-      ['Nf3', 32], ['Bg7', 38], ['Bf4', 16], ['O-O', 17], ['e3', 8], ['c5', -6],
-      ['dxc5', -3], ['Qa5', 9], ['Rc1', 11], ['dxc4', 34],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['Nc3', 33], ['d5', 32],
+      ['Nf3', 30], ['Bg7', 31], ['Bf4', 9], ['O-O', 22], ['e3', 0], ['c5', 1],
+      ['dxc5', -29], ['Qa5', 17], ['Rc1', 22], ['dxc4', 35],
     ]),
     overrides: {
       11: {
@@ -1879,9 +1879,9 @@ const GRUNFELD_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad completa y dinámica (+0.04 Stockfish 19) donde el golpe ...e5 desarma por completo 3.f3.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['g6', 36], ['f3', 28], ['d5', 34],
-      ['cxd5', 34], ['Nxd5', 22], ['e4', 23], ['Nb6', 19], ['Nc3', 12], ['Bg7', 25],
-      ['Be3', 18], ['O-O', 18], ['Qd2', 16], ['Nc6', 4],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['g6', 42], ['f3', 29], ['d5', 16],
+      ['cxd5', 10], ['Nxd5', 29], ['e4', 27], ['Nb6', 24], ['Nc3', 25], ['Bg7', 28],
+      ['Be3', 14], ['O-O', 6], ['Qd2', 10], ['Nc6', 2],
     ]),
     overrides: {
       5: {
@@ -1935,9 +1935,9 @@ const PIRC_BLUEPRINTS: CompactLineBlueprint[] = [
         'Lucha estratégica rica (+0.77 Stockfish 19) donde la flexibilidad negra ofrece múltiples planes de contrajuego.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d6', 49], ['d4', 48], ['Nf6', 44], ['Nc3', 49], ['g6', 68],
-      ['Nf3', 68], ['Bg7', 50], ['Be2', 50], ['O-O', 53], ['O-O', 29], ['c6', 56],
-      ['a4', 66], ['a5', 75], ['h3', 62], ['Na6', 77],
+      ['e4', 32], ['d6', 55], ['d4', 38], ['Nf6', 56], ['Nc3', 46], ['g6', 59],
+      ['Nf3', 55], ['Bg7', 54], ['Be2', 43], ['O-O', 46], ['O-O', 43], ['c6', 55],
+      ['a4', 48], ['a5', 66], ['h3', 83], ['Na6', 81],
     ]),
     overrides: {
       11: {
@@ -1985,9 +1985,9 @@ const PIRC_BLUEPRINTS: CompactLineBlueprint[] = [
         'Contraataque vertiginoso y muy equilibrado (+0.29 Stockfish 19) donde el rey blanco en b1 siente toda la presión.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d6', 49], ['d4', 48], ['Nf6', 44], ['Nc3', 49], ['g6', 68],
-      ['Be3', 57], ['Bg7', 63], ['Qd2', 58], ['c6', 64], ['f3', 52], ['b5', 48],
-      ['O-O-O', 12], ['Nbd7', 17], ['Kb1', 7], ['Nb6', 29],
+      ['e4', 32], ['d6', 55], ['d4', 38], ['Nf6', 56], ['Nc3', 46], ['g6', 59],
+      ['Be3', 59], ['Bg7', 61], ['Qd2', 64], ['c6', 74], ['f3', 49], ['b5', 41],
+      ['O-O-O', 19], ['Nbd7', 28], ['Kb1', 25], ['Nb6', 40],
     ]),
     overrides: {
       9: {
@@ -2035,9 +2035,9 @@ const PIRC_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición sana y cómoda (+0.42 Stockfish 19) donde las Negras igualan fácilmente con juego posicional.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d6', 49], ['d4', 48], ['Nf6', 44], ['Nc3', 49], ['g6', 68],
-      ['g3', 30], ['Bg7', 31], ['Bg2', 29], ['O-O', 28], ['Nge2', 26], ['e5', 26],
-      ['O-O', 13], ['c6', 29], ['a4', 28], ['Nbd7', 42],
+      ['e4', 32], ['d6', 55], ['d4', 38], ['Nf6', 56], ['Nc3', 46], ['g6', 59],
+      ['g3', 23], ['Bg7', 28], ['Bg2', 24], ['O-O', 18], ['Nge2', 29], ['e5', 18],
+      ['O-O', 14], ['c6', 34], ['a4', 33], ['Nbd7', 46],
     ]),
     overrides: {
       11: {
@@ -2085,9 +2085,9 @@ const PIRC_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición muy activa y equilibrada (+0.31 Stockfish 19) con fuerte iniciativa negra en el ala de dama.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d6', 49], ['d4', 48], ['Nf6', 44], ['Nc3', 49], ['g6', 68],
-      ['Bg5', 53], ['c6', 61], ['Qd2', 82], ['b5', 84], ['Bd3', 81], ['Nbd7', 73],
-      ['Nf3', 62], ['Bg7', 100], ['O-O', 45], ['O-O', 31],
+      ['e4', 32], ['d6', 55], ['d4', 38], ['Nf6', 56], ['Nc3', 46], ['g6', 59],
+      ['Bg5', 52], ['c6', 73], ['Qd2', 87], ['b5', 73], ['Bd3', 73], ['Nbd7', 68],
+      ['Nf3', 53], ['Bg7', 84], ['O-O', 44], ['O-O', 45],
     ]),
     overrides: {
       7: {
@@ -2135,9 +2135,9 @@ const PIRC_BLUEPRINTS: CompactLineBlueprint[] = [
         'Contrajuego clásico de nivel magistral (+0.41 Stockfish 19) que desarma la peligrosidad del Ataque Austriaco.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d6', 49], ['d4', 48], ['Nf6', 44], ['Nc3', 49], ['g6', 68],
-      ['f4', 67], ['Bg7', 65], ['Nf3', 66], ['c5', 67], ['dxc5', 39], ['Qa5', 39],
-      ['Bd3', 53], ['Qxc5', 53], ['Qe2', 39], ['O-O', 41],
+      ['e4', 32], ['d6', 55], ['d4', 38], ['Nf6', 56], ['Nc3', 46], ['g6', 59],
+      ['f4', 70], ['Bg7', 65], ['Nf3', 58], ['c5', 66], ['dxc5', 49], ['Qa5', 49],
+      ['Bd3', 49], ['Qxc5', 49], ['Qe2', 54], ['O-O', 46],
     ]),
     overrides: {
       9: {
@@ -2185,9 +2185,9 @@ const PIRC_BLUEPRINTS: CompactLineBlueprint[] = [
         'Las Negras incluso toman ventaja (-0.12 Stockfish 19) demostrando que 5.g4 se refuta rompiendo el centro.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['d6', 49], ['d4', 48], ['Nf6', 44], ['Nc3', 49], ['g6', 68],
-      ['Be2', 53], ['Bg7', 52], ['g4', 44], ['h6', 50], ['h4', 30], ['c5', 57],
-      ['d5', 63], ['e6', 61], ['dxe6', -10], ['Bxe6', -12],
+      ['e4', 32], ['d6', 55], ['d4', 38], ['Nf6', 56], ['Nc3', 46], ['g6', 59],
+      ['Be2', 46], ['Bg7', 48], ['g4', 41], ['h6', 33], ['h4', 27], ['c5', 42],
+      ['d5', 51], ['e6', 39], ['dxe6', -27], ['Bxe6', -33],
     ]),
     overrides: {
       9: {
@@ -2241,9 +2241,9 @@ const DUTCH_BLUEPRINTS: CompactLineBlueprint[] = [
         'Fortaleza estratégica clásica y muy fiable (+0.35 Stockfish 19) con planes de ataque cristalinos en el ala de rey.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['f5', 51], ['g3', 59], ['Nf6', 56], ['Bg2', 58], ['e6', 62],
-      ['Nf3', 56], ['d5', 40], ['O-O', 40], ['Bd6', 40], ['c4', 48], ['c6', 55],
-      ['b3', 41], ['Qe7', 44], ['Bb2', 25], ['O-O', 35],
+      ['d4', 25], ['f5', 57], ['g3', 60], ['Nf6', 63], ['Bg2', 56], ['e6', 52],
+      ['Nf3', 44], ['d5', 48], ['O-O', 43], ['Bd6', 41], ['c4', 39], ['c6', 42],
+      ['b3', 41], ['Qe7', 43], ['Bb2', 22], ['O-O', 31],
     ]),
     overrides: {
       7: {
@@ -2291,9 +2291,9 @@ const DUTCH_BLUEPRINTS: CompactLineBlueprint[] = [
         'Lucha asimétrica moderna de doble filo (+0.56 Stockfish 19) ideal para jugadores combativos que buscan ganar con Negras.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['f5', 51], ['g3', 59], ['Nf6', 56], ['Bg2', 58], ['g6', 38],
-      ['Nf3', 49], ['Bg7', 49], ['O-O', 48], ['O-O', 44], ['c4', 44], ['d6', 51],
-      ['Nc3', 54], ['Qe8', 62], ['d5', 53], ['Na6', 56],
+      ['d4', 25], ['f5', 57], ['g3', 60], ['Nf6', 63], ['Bg2', 56], ['g6', 53],
+      ['Nf3', 55], ['Bg7', 61], ['O-O', 56], ['O-O', 56], ['c4', 60], ['d6', 62],
+      ['Nc3', 55], ['Qe8', 54], ['d5', 50], ['Na6', 55],
     ]),
     overrides: {
       13: {
@@ -2341,9 +2341,9 @@ const DUTCH_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición llena de veneno atacante (+0.79 Stockfish 19) donde el traslado ...De8-h5 plantea problemas reales al rey blanco.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['f5', 51], ['g3', 59], ['Nf6', 56], ['Bg2', 58], ['e6', 62],
-      ['Nf3', 56], ['Be7', 51], ['O-O', 51], ['O-O', 56], ['c4', 39], ['d6', 58],
-      ['Nc3', 58], ['Qe8', 72], ['Qc2', 65], ['Qh5', 79],
+      ['d4', 25], ['f5', 57], ['g3', 60], ['Nf6', 63], ['Bg2', 56], ['e6', 52],
+      ['Nf3', 44], ['Be7', 45], ['O-O', 46], ['O-O', 40], ['c4', 43], ['d6', 60],
+      ['Nc3', 54], ['Qe8', 62], ['Qc2', 65], ['Qh5', 80],
     ]),
     overrides: {
       13: {
@@ -2391,9 +2391,9 @@ const DUTCH_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad absoluta y muy cómoda para las Negras (+0.06 Stockfish 19), anulando por completo el Gambito Staunton.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['f5', 51], ['e4', 2], ['fxe4', 2], ['Nc3', 33], ['Nf6', 29],
-      ['Bg5', 30], ['Nc6', 61], ['d5', 57], ['Ne5', 49], ['Qd4', 19], ['Nf7', 23],
-      ['Bxf6', 8], ['exf6', 10], ['Nxe4', 12], ['f5', 6],
+      ['d4', 25], ['f5', 57], ['e4', 20], ['fxe4', 10], ['Nc3', 17], ['Nf6', 0],
+      ['Bg5', 13], ['Nc6', 58], ['d5', 36], ['Ne5', 41], ['Qd4', 15], ['Nf7', 16],
+      ['Bxf6', 3], ['exf6', 10], ['Nxe4', 16], ['f5', -10],
     ]),
     overrides: {
       7: {
@@ -2441,9 +2441,9 @@ const DUTCH_BLUEPRINTS: CompactLineBlueprint[] = [
         'Juego vivo y excelente contrajuego central (+0.77 Stockfish 19) neutralizando el molesto sistema 2.Ag5.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['f5', 51], ['Bg5', 40], ['g6', 43], ['Nc3', 43], ['Bg7', 46],
-      ['e4', 35], ['fxe4', 34], ['Nxe4', 33], ['d5', 23], ['Nc3', 23], ['Nf6', 51],
-      ['Nf3', 15], ['O-O', 40], ['Be2', 32], ['c5', 77],
+      ['d4', 25], ['f5', 57], ['Bg5', 41], ['g6', 59], ['Nc3', 48], ['Bg7', 42],
+      ['e4', 26], ['fxe4', 30], ['Nxe4', 32], ['d5', 16], ['Nc3', 14], ['Nf6', 48],
+      ['Nf3', 11], ['O-O', 36], ['Be2', 33], ['c5', 80],
     ]),
     overrides: {
       9: {
@@ -2491,9 +2491,9 @@ const DUTCH_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad absoluta y gran armonía estratégica (+0.05 Stockfish 19) combinando lo mejor de la Nimzoindia y la Holandesa.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['f5', 51], ['c4', 48], ['Nf6', 41], ['Nc3', 39], ['e6', 38],
-      ['Nf3', 25], ['Bb4', 28], ['Qc2', 29], ['O-O', 32], ['a3', 16], ['Bxc3+', 16],
-      ['Qxc3', 15], ['b6', 12], ['g3', -1], ['Bb7', 5],
+      ['d4', 25], ['f5', 57], ['c4', 53], ['Nf6', 47], ['Nc3', 39], ['e6', 42],
+      ['Nf3', 42], ['Bb4', 41], ['Qc2', 28], ['O-O', 33], ['a3', 13], ['Bxc3+', 8],
+      ['Qxc3', 15], ['b6', 2], ['g3', 15], ['Bb7', 7],
     ]),
     overrides: {
       7: {
@@ -2547,9 +2547,9 @@ const ALEKHINE_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición clásica muy bien estructurada (+0.68 Stockfish 19) donde la ruptura ...d5 o la presión ...Af6 ofrecen excelente contrajuego.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['Nf6', 70], ['e5', 59], ['Nd5', 59], ['d4', 52], ['d6', 58],
-      ['Nf3', 58], ['Bg4', 79], ['Be2', 79], ['e6', 83], ['O-O', 73], ['Be7', 86],
-      ['c4', 86], ['Nb6', 86], ['exd6', 69], ['cxd6', 68],
+      ['e4', 32], ['Nf6', 54], ['e5', 64], ['Nd5', 56], ['d4', 51], ['d6', 55],
+      ['Nf3', 58], ['Bg4', 85], ['Be2', 85], ['e6', 89], ['O-O', 74], ['Be7', 86],
+      ['c4', 75], ['Nb6', 79], ['exd6', 68], ['cxd6', 71],
     ]),
     overrides: {
       1: {
@@ -2597,9 +2597,9 @@ const ALEKHINE_BLUEPRINTS: CompactLineBlueprint[] = [
         'Lucha asimétrica muy dinámica (+0.38 Stockfish 19) donde el alfil de g7 brinda magnífico contrajuego negro.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['Nf6', 70], ['e5', 59], ['Nd5', 59], ['d4', 52], ['d6', 58],
-      ['c4', 58], ['Nb6', 56], ['exd6', 57], ['cxd6', 52], ['Nc3', 44], ['g6', 51],
-      ['Be3', 38], ['Bg7', 39], ['Rc1', 38], ['O-O', 38],
+      ['e4', 32], ['Nf6', 54], ['e5', 64], ['Nd5', 56], ['d4', 51], ['d6', 55],
+      ['c4', 53], ['Nb6', 57], ['exd6', 44], ['cxd6', 59], ['Nc3', 46], ['g6', 39],
+      ['Be3', 55], ['Bg7', 33], ['Rc1', 43], ['O-O', 46],
     ]),
     overrides: {
       9: {
@@ -2647,9 +2647,9 @@ const ALEKHINE_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad total desde la jugada 8 (0.00 Stockfish 19), demostrando la eficacia de esta respuesta contra 4.c5.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['Nf6', 70], ['e5', 59], ['Nd5', 59], ['c4', 64], ['Nb6', 60],
-      ['c5', 21], ['Nd5', 21], ['Nc3', 16], ['e6', 13], ['Nxd5', 0], ['exd5', -5],
-      ['d4', -2], ['d6', -1], ['cxd6', -1], ['cxd6', 0],
+      ['e4', 32], ['Nf6', 54], ['e5', 64], ['Nd5', 56], ['c4', 63], ['Nb6', 60],
+      ['c5', 10], ['Nd5', 10], ['Nc3', 12], ['e6', 22], ['Nxd5', -11], ['exd5', 6],
+      ['d4', -6], ['d6', 0], ['cxd6', 13], ['cxd6', 0],
     ]),
     overrides: {
       9: {
@@ -2697,9 +2697,9 @@ const ALEKHINE_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad casi total desde la apertura (+0.19 Stockfish 19) con desarrollo fluido y juego completamente libre.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['Nf6', 70], ['Nc3', 7], ['d5', 1], ['exd5', 9], ['Nxd5', 16],
-      ['Bc4', 10], ['Nb6', 7], ['Bb3', 5], ['Nc6', 5], ['Nf3', 13], ['Bf5', 21],
-      ['O-O', 19], ['e6', 19],
+      ['e4', 32], ['Nf6', 54], ['Nc3', 13], ['d5', 22], ['exd5', 18], ['Nxd5', 17],
+      ['Bc4', 6], ['Nb6', 27], ['Bb3', 31], ['Nc6', 33], ['Nf3', 29], ['Bf5', 16],
+      ['O-O', 13], ['e6', 12],
     ]),
     overrides: {
       3: {
@@ -2747,9 +2747,9 @@ const ALEKHINE_BLUEPRINTS: CompactLineBlueprint[] = [
         'Combate táctico apasionante (+0.64 Stockfish 19) donde el centro blanco queda sometido a un asedio implacable.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['Nf6', 70], ['e5', 59], ['Nd5', 59], ['d4', 52], ['d6', 58],
-      ['c4', 58], ['Nb6', 56], ['f4', 55], ['dxe5', 47], ['fxe5', 56], ['Nc6', 56],
-      ['Be3', 56], ['Bf5', 56], ['Nc3', 56], ['e6', 64],
+      ['e4', 32], ['Nf6', 54], ['e5', 64], ['Nd5', 56], ['d4', 51], ['d6', 55],
+      ['c4', 53], ['Nb6', 57], ['f4', 36], ['dxe5', 40], ['fxe5', 74], ['Nc6', 75],
+      ['Be3', 68], ['Bf5', 76], ['Nc3', 80], ['e6', 64],
     ]),
     overrides: {
       11: {
@@ -2797,9 +2797,9 @@ const ALEKHINE_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición aguda y original (+0.65 Stockfish 19) ideal para sorprender a jugadores acostumbrados a 4...Ag4.',
     },
     verifiedMoves: mv([
-      ['e4', 18], ['Nf6', 70], ['e5', 59], ['Nd5', 59], ['d4', 52], ['d6', 58],
-      ['Nf3', 58], ['g6', 58], ['Bc4', 44], ['Nb6', 44], ['Bb3', 51], ['Bg7', 51],
-      ['O-O', 37], ['O-O', 30], ['Qe2', 20], ['Nc6', 65],
+      ['e4', 32], ['Nf6', 54], ['e5', 64], ['Nd5', 56], ['d4', 51], ['d6', 55],
+      ['Nf3', 58], ['g6', 58], ['Bc4', 41], ['Nb6', 58], ['Bb3', 62], ['Bg7', 47],
+      ['O-O', 42], ['O-O', 31], ['Qe2', 3], ['Nc6', 62],
     ]),
     overrides: {
       7: {
@@ -2853,9 +2853,9 @@ const BENONI_BLUEPRINTS: CompactLineBlueprint[] = [
         'Batalla estratégica icónica (+0.77 Stockfish 19) donde el dinamismo de piezas negras compensa el espacio blanco.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['c5', 59], ['d5', 52], ['e6', 74],
-      ['Nc3', 80], ['exd5', 96], ['cxd5', 91], ['d6', 84], ['e4', 87], ['g6', 88],
-      ['Nf3', 69], ['Bg7', 69], ['Be2', 42], ['O-O', 75], ['O-O', 45], ['Re8', 77],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['c5', 76], ['d5', 76], ['e6', 80],
+      ['Nc3', 80], ['exd5', 73], ['cxd5', 97], ['d6', 86], ['e4', 69], ['g6', 86],
+      ['Nf3', 58], ['Bg7', 69], ['Be2', 71], ['O-O', 64], ['O-O', 50], ['Re8', 83],
     ]),
     overrides: {
       5: {
@@ -2903,9 +2903,9 @@ const BENONI_BLUEPRINTS: CompactLineBlueprint[] = [
         'Posición muy cómoda y equilibrada (+0.24 Stockfish 19) donde las Negras juegan sin miedo a e5.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['c5', 59], ['d5', 52], ['e6', 74],
-      ['Nc3', 80], ['exd5', 96], ['cxd5', 91], ['d6', 84], ['Nf3', 77], ['g6', 78],
-      ['g3', 40], ['Bg7', 40], ['Bg2', 24], ['O-O', 26], ['O-O', 20], ['Re8', 24],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['c5', 76], ['d5', 76], ['e6', 80],
+      ['Nc3', 80], ['exd5', 73], ['cxd5', 97], ['d6', 86], ['Nf3', 73], ['g6', 64],
+      ['g3', 49], ['Bg7', 51], ['Bg2', 32], ['O-O', 22], ['O-O', 29], ['Re8', 26],
     ]),
     overrides: {
       11: {
@@ -2953,9 +2953,9 @@ const BENONI_BLUEPRINTS: CompactLineBlueprint[] = [
         'Contrajuego eléctrico y muy temático (+0.66 Stockfish 19) que demuestra el poder oculto de la ruptura ...b5.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['c5', 59], ['d5', 52], ['e6', 74],
-      ['Nc3', 80], ['exd5', 96], ['cxd5', 91], ['d6', 84], ['e4', 87], ['g6', 88],
-      ['Nf3', 69], ['Bg7', 69], ['h3', 69], ['O-O', 70], ['Bd3', 70], ['b5', 66],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['c5', 76], ['d5', 76], ['e6', 80],
+      ['Nc3', 80], ['exd5', 73], ['cxd5', 97], ['d6', 86], ['e4', 69], ['g6', 86],
+      ['Nf3', 58], ['Bg7', 69], ['h3', 64], ['O-O', 72], ['Bd3', 80], ['b5', 45],
     ]),
     overrides: {
       15: {
@@ -3003,9 +3003,9 @@ const BENONI_BLUEPRINTS: CompactLineBlueprint[] = [
         'Batalla feroz de alto riesgo (+0.69 Stockfish 19) donde 8...Cfd7 mantiene vivas todas las opciones tácticas negras.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['c5', 59], ['d5', 52], ['e6', 74],
-      ['Nc3', 80], ['exd5', 96], ['cxd5', 91], ['d6', 84], ['e4', 87], ['g6', 88],
-      ['f4', 68], ['Bg7', 68], ['Bb5+', 68], ['Nfd7', 69],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['c5', 76], ['d5', 76], ['e6', 80],
+      ['Nc3', 80], ['exd5', 73], ['cxd5', 97], ['d6', 86], ['e4', 69], ['g6', 86],
+      ['f4', 83], ['Bg7', 85], ['Bb5+', 100], ['Nfd7', 87],
     ]),
     overrides: {
       14: {
@@ -3053,9 +3053,9 @@ const BENONI_BLUEPRINTS: CompactLineBlueprint[] = [
         'Igualdad dinámica espectacular (+0.14 Stockfish 19) donde 9...Te8 desactiva por completo el rodillo de los cuatro peones.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['c5', 59], ['d5', 52], ['e6', 74],
-      ['Nc3', 80], ['exd5', 96], ['cxd5', 91], ['d6', 84], ['e4', 87], ['g6', 88],
-      ['f4', 68], ['Bg7', 68], ['Nf3', 20], ['O-O', 14], ['Be2', 14], ['Re8', 14],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['c5', 76], ['d5', 76], ['e6', 80],
+      ['Nc3', 80], ['exd5', 73], ['cxd5', 97], ['d6', 86], ['e4', 69], ['g6', 86],
+      ['f4', 83], ['Bg7', 85], ['Nf3', 28], ['O-O', 22], ['Be2', 21], ['Re8', 26],
     ]),
     overrides: {
       15: {
@@ -3103,9 +3103,9 @@ const BENONI_BLUEPRINTS: CompactLineBlueprint[] = [
         'Compensación posicional duradera (+0.73 Stockfish 19) y uno de los planes más claros y agradables para jugar con Negras.',
     },
     verifiedMoves: mv([
-      ['d4', 25], ['Nf6', 25], ['c4', 25], ['c5', 59], ['d5', 52], ['b5', 65],
-      ['cxb5', 43], ['a6', 46], ['bxa6', 45], ['Bxa6', 68], ['Nc3', 68], ['d6', 71],
-      ['e4', 72], ['Bxf1', 77], ['Kxf1', 76], ['g6', 73],
+      ['d4', 25], ['Nf6', 22], ['c4', 25], ['c5', 76], ['d5', 76], ['b5', 57],
+      ['cxb5', 46], ['a6', 53], ['bxa6', 55], ['Bxa6', 52], ['Nc3', 54], ['d6', 78],
+      ['e4', 92], ['Bxf1', 79], ['Kxf1', 81], ['g6', 85],
     ]),
     overrides: {
       5: {

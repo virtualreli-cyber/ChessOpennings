@@ -17,7 +17,9 @@ import {
   X,
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
+import { GlossaryChips } from './GlossaryChips';
 import { toSpanishSan } from '../engine/chessNotation';
+import { buildOpeningMoveVisuals } from '../engine/moveVisuals';
 import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
 import { soundEngine } from '../engine/soundEngine';
 import { speechNarrator } from '../engine/speechNarrator';
@@ -123,12 +125,15 @@ export function FundamentalLessonModal({
     }
 
     const chess = new Chess(currentTheory.fen);
+    let prevStepFen = currentTheory.fen;
     let last: [string, string] | undefined = currentTheory.lastMove;
     let lastSanEs = '';
+    let lastMover: 'w' | 'b' = 'w';
     for (let i = 0; i < clampedIdx; i++) {
       const dm = demos[i];
       if (!dm || dm.uci.length < 4) break;
       try {
+        prevStepFen = chess.fen();
         const mv = chess.move({
           from: dm.uci.slice(0, 2),
           to: dm.uci.slice(2, 4),
@@ -137,17 +142,36 @@ export function FundamentalLessonModal({
         if (mv) {
           last = [mv.from, mv.to];
           lastSanEs = toSpanishSan(mv.san);
+          lastMover = mv.color;
         }
       } catch {
         break;
       }
     }
     const activeDemo = demos[clampedIdx - 1];
+    // Always guarantee rich visual arrows & highlights even if a demoMove omitted manual arrows!
+    const autoVisuals =
+      last && ((!activeDemo?.arrows || activeDemo.arrows.length === 0) || (!activeDemo?.highlightSquares || activeDemo.highlightSquares.length === 0))
+        ? buildOpeningMoveVisuals({
+            fenBefore: prevStepFen,
+            fenAfter: chess.fen(),
+            from: last[0],
+            to: last[1],
+            moverColor: lastMover,
+          })
+        : null;
+
     return {
       fen: chess.fen(),
       lastMove: last,
-      arrows: activeDemo?.arrows ?? [],
-      highlightSquares: activeDemo?.highlightSquares ?? [],
+      arrows:
+        activeDemo?.arrows && activeDemo.arrows.length > 0
+          ? activeDemo.arrows
+          : autoVisuals?.arrows ?? [],
+      highlightSquares:
+        activeDemo?.highlightSquares && activeDemo.highlightSquares.length > 0
+          ? activeDemo.highlightSquares
+          : autoVisuals?.highlightSquares ?? [],
       activeDemoMove: activeDemo
         ? {
             sanEs: lastSanEs,
@@ -649,6 +673,7 @@ export function FundamentalLessonModal({
                   <p className="text-xs sm:text-sm text-[var(--ink)] font-medium leading-relaxed">
                     {theoryDemoState.activeDemoMove.caption}
                   </p>
+                  <GlossaryChips text={theoryDemoState.activeDemoMove.caption} />
                 </div>
               ) : (
                 <>
@@ -660,6 +685,9 @@ export function FundamentalLessonModal({
                       <strong className="text-[#FF6600]">Clave:</strong> {currentTheory.tip}
                     </div>
                   )}
+                  <GlossaryChips
+                    text={`${currentTheory.headline} ${currentTheory.explanation} ${currentTheory.tip ?? ''}`}
+                  />
                 </>
               )}
             </div>
@@ -702,6 +730,7 @@ export function FundamentalLessonModal({
                 <>
                   <div className="text-xs font-black text-[#E53935]">{feedbackTitle}</div>
                   <p className="text-xs text-[var(--ink-70)] leading-relaxed">{feedbackText}</p>
+                  <GlossaryChips text={feedbackText} />
                 </>
               ) : practiceState === 'ex_done' || practiceState === 'step_ok' ? (
                 <>
@@ -710,6 +739,7 @@ export function FundamentalLessonModal({
                     {feedbackTitle}
                   </div>
                   <p className="text-xs text-[var(--ink-70)] leading-relaxed">{feedbackText}</p>
+                  <GlossaryChips text={feedbackText} />
                 </>
               ) : (
                 <>
@@ -726,6 +756,7 @@ export function FundamentalLessonModal({
                   <p className="text-xs sm:text-sm font-bold text-[var(--ink)] leading-snug">
                     {currentExercise.prompt}
                   </p>
+                  <GlossaryChips text={currentExercise.prompt} />
                 </>
               )}
             </div>

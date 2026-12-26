@@ -179,21 +179,21 @@ const LONDON_BLUEPRINTS: CompactLineBlueprint[] = [
     tagline: 'Neutraliza el molesto ataque sobre b2 con la respuesta precisa Db3',
     plans: {
       resumenPosicion:
-        'Una de las pruebas prácticas más frecuentes contra el Londres es ...c5 y ...Db6 atacando b2. La respuesta técnica Db3 ofrece el cambio de damas (si ...Dxb3 axb3 abres la columna a!) y ante ...c4 prepara la ruptura temática e4.',
+        'Sin damas sobre el tablero, las Blancas tienen un centro sólido y sano frente a una mayoría negra en el flanco de dama con peones doblados en la columna b y columna a abierta para la torre negra.',
       estructuraPeones:
-        'Si las Negras cierran con ...c4, su centro pierde tensión y las Blancas preparan la liberación central e4.',
+        'Peones blancos compactos (c3-d4-e4) listos para ganar espacio central; las Negras tienen mayoría en el ala de dama (c4-b5-b6) y columna a abierta.',
       planesBlancas: [
-        'Romper el flanco de dama cerrado preparando b3 o la ruptura central e4.',
-        'Aprovechar que la dama negra en b6 queda expuesta una vez se abra el juego.',
-        'Completar el desarrollo armónico del flanco de rey.',
+        'Ganar espacio en el centro con e5 o exd5 para activar los alfiles y restringir los caballos negros.',
+        'Disputar la columna a abierta con a3 y Tfe1/Tae1 para que la torre negra no domine sola.',
+        'Frenar la avalancha negra ...b5-b4 controlando la casilla b4 con piezas y peones.',
       ],
       planesNegras: [
-        'Mantener espacio en el ala de dama con ...c4 y ...Af5 evitando e4.',
-        'Lanzar una ofensiva de peones en el ala de dama con ...b5-b4.',
-        'Presionar la casilla b2 y las casillas oscuras.',
+        'Empujar su mayoría en el flanco de dama con ...b4 para crear un peón pasado o debilidades en c3 y b2.',
+        'Mantener la presión por la columna a abierta con las torres y el alfil de c8.',
+        'Bloquear el centro blanco con ...dxe4 o ...Cd7 antes de que e5 gane demasiado espacio.',
       ],
       transicionMedioJuego:
-        'Lucha estratégica cerrada donde saber preparar e4 y b3 da a las Blancas excelentes perspectivas.',
+        'Final técnico equilibrado donde chocan el juego central blanco contra la expansión negra en el flanco de dama.',
     },
     verifiedMoves: V['lo-vs-qb6'].plies,
   },

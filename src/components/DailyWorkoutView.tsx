@@ -32,6 +32,7 @@ interface DailyWorkoutViewProps {
   onStartDrill: (line: OpeningLine, chunk: TheoryChunk, mode?: 'briefing' | 'study' | 'drill') => void;
   onLaunchMasterySession: (kind: 'mastery' | 'rank_test') => void;
   onGoToOpenings: () => void;
+  onGoToPawns: () => void;
   onGoToEndgames: () => void;
 }
 
@@ -42,6 +43,7 @@ export function DailyWorkoutView({
   onStartDrill,
   onLaunchMasterySession,
   onGoToOpenings,
+  onGoToPawns,
   onGoToEndgames,
 }: DailyWorkoutViewProps) {
   const nowMs = Date.now();
@@ -259,28 +261,40 @@ export function DailyWorkoutView({
       </div>
 
       {/* Shortcuts */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={onGoToOpenings}
-          className="lotus-card rounded-2xl p-4 text-left space-y-1.5 hover:border-[#FF6600] transition"
+          className="lotus-card rounded-2xl p-3 text-left space-y-1 hover:border-[#FF6600] transition"
         >
           <BookOpen className="w-5 h-5 text-[#C6283B]" />
-          <div className="text-sm font-black">Curso y Variantes</div>
-          <div className="text-[11px] text-[var(--ink-50)]">
-            {ALL_REPERTOIRES.length} aperturas · {ALL_OPENING_LINES.length} líneas narradas
+          <div className="text-xs sm:text-sm font-black">Aperturas</div>
+          <div className="text-[10.5px] text-[var(--ink-50)]">
+            {ALL_REPERTOIRES.length} · {ALL_OPENING_LINES.length} líneas
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={onGoToPawns}
+          className="lotus-card rounded-2xl p-3 text-left space-y-1 hover:border-[#D97706] transition"
+        >
+          <Shield className="w-5 h-5 text-[#D97706]" />
+          <div className="text-xs sm:text-sm font-black">Peones</div>
+          <div className="text-[10.5px] text-[var(--ink-50)]">
+            6 cap. · 48 lecciones
           </div>
         </button>
 
         <button
           type="button"
           onClick={onGoToEndgames}
-          className="lotus-card rounded-2xl p-4 text-left space-y-1.5 hover:border-[#FF6600] transition"
+          className="lotus-card rounded-2xl p-3 text-left space-y-1 hover:border-[#2F8D1B] transition"
         >
           <Trophy className="w-5 h-5 text-[#2F8D1B]" />
-          <div className="text-sm font-black">Entrenador de Finales</div>
-          <div className="text-[11px] text-[var(--ink-50)]">
-            Curso completo de Finales + Stockfish 19
+          <div className="text-xs sm:text-sm font-black">Finales</div>
+          <div className="text-[10.5px] text-[var(--ink-50)]">
+            Curso + SF19
           </div>
         </button>
       </div>

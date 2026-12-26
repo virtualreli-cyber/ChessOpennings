@@ -18,6 +18,11 @@ import {
   ENDGAME_CHAPTERS,
 } from './endgames/endgameCourse';
 import {
+  ALL_PAWN_LESSONS,
+  ALL_PAWN_SECTIONS,
+  PAWN_STRUCTURE_CHAPTERS,
+} from './pawns';
+import {
   BUNDLED_LICHESS_PUZZLES,
   countThemeIn12kPack,
   pickNextLichessPuzzle,
@@ -66,6 +71,12 @@ import {
   analyzeFinalBoardPresentState,
   buildLineTaxonomy,
 } from '../engine/openingTaxonomy';
+import {
+  buildAmateurPlanDiagnostics,
+  buildOpeningMoveVisuals,
+} from '../engine/moveVisuals';
+import { findGlossaryTermsInText } from '../engine/chessGlossary';
+import { queryLocalOpeningBook } from '../services/lichessExplorerService';
 import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
@@ -177,6 +188,35 @@ describe('26 Complete Openings (13 White, 13 Black) = 180 Verified Lines', () =>
     expect(qgaTax.milestones.map((m) => m.name)).toContain('Peón de Dama');
     expect(qgaTax.milestones.map((m) => m.name)).toContain('Gambito de Dama');
     expect(qgaTax.definingMoveLabel).toBe('2... dxc4');
+
+    // Verify amateur visuals (arrows + colors), glossary, and local explorer book
+    const vis = buildOpeningMoveVisuals({
+      fenBefore: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+      fenAfter: 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
+      from: 'f1',
+      to: 'b5',
+      moverColor: 'w',
+    });
+    expect(vis.arrows.length).toBeGreaterThanOrEqual(2);
+    expect(vis.arrows.some((a) => a.brush === 'red')).toBe(true);
+
+    const planDiag = buildAmateurPlanDiagnostics(
+      getPositionAtPly(hungarian.plies, hungarian.plies.length).fen,
+    );
+    expect(planDiag.whitePlanArrows.length).toBeGreaterThanOrEqual(1);
+    expect(planDiag.blackPlanArrows.length).toBeGreaterThanOrEqual(1);
+    expect(planDiag.whiteExpansionHint.length).toBeGreaterThan(20);
+
+    const glossary = findGlossaryTermsInText(
+      'Esta clavada prepara un fianchetto y evita el zugzwang en el final.',
+    );
+    expect(glossary.map((g) => g.key)).toEqual(
+      expect.arrayContaining(['clavada', 'fianchetto', 'zugzwang']),
+    );
+
+    const localBook = queryLocalOpeningBook(new Chess().fen());
+    expect(localBook.moves.some((m) => m.san === 'e4')).toBe(true);
+    expect(localBook.moves.some((m) => m.san === 'd4')).toBe(true);
   });
 
   it('verifies Lotus incremental chunks cleanly cover ply 0 to end of theory for all 60 lines', () => {
@@ -1079,5 +1119,136 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(totalDemoPlies).toBeGreaterThanOrEqual(200);
     expect(totalExercises).toBeGreaterThanOrEqual(72);
     expect(totalMultiMove).toBeGreaterThanOrEqual(60);
+  });
+
+  it('verifies 100% deterministic chess.js legality and ZERO theory/practice FEN overlaps across ALL 6 Chapters / 12 Sections / 48 Lessons of Pawn Structures Course', () => {
+    expect(PAWN_STRUCTURE_CHAPTERS).toHaveLength(6);
+    expect(ALL_PAWN_SECTIONS).toHaveLength(12);
+    expect(ALL_PAWN_LESSONS).toHaveLength(48);
+
+    const sqRegex = /^[a-h][1-8]$/;
+    const theoryNormFens = new Set<string>();
+    const exerciseNormFens = new Set<string>();
+    let totalTheorySlides = 0;
+    let totalDemoSequences = 0;
+    let totalDemoPlies = 0;
+    let totalExercises = 0;
+    let totalMultiMove = 0;
+
+    for (let cIdx = 0; cIdx < PAWN_STRUCTURE_CHAPTERS.length; cIdx++) {
+      expect(PAWN_STRUCTURE_CHAPTERS[cIdx].number).toBe(cIdx + 1);
+    }
+
+    for (let sIdx = 0; sIdx < ALL_PAWN_SECTIONS.length; sIdx++) {
+      const sec = ALL_PAWN_SECTIONS[sIdx];
+      expect(sec.number).toBe(sIdx + 1);
+      expect(sec.lessons).toHaveLength(4);
+
+      for (const lesson of sec.lessons) {
+        if (lesson.kind === 'theory') {
+          expect(lesson.theorySteps && lesson.theorySteps.length).toBeGreaterThanOrEqual(3);
+          for (const step of lesson.theorySteps ?? []) {
+            const c = new Chess(step.fen);
+            expect(c.fen()).toBeTruthy();
+            theoryNormFens.add(step.fen.split(' ').slice(0, 4).join(' '));
+            expect(step.arrows && step.arrows.length).toBeGreaterThanOrEqual(1);
+            expect(step.highlightSquares && step.highlightSquares.length).toBeGreaterThanOrEqual(1);
+            for (const a of step.arrows ?? []) {
+              expect(a.from).toMatch(sqRegex);
+              expect(a.to).toMatch(sqRegex);
+            }
+            for (const h of step.highlightSquares ?? []) {
+              expect(h.square).toMatch(sqRegex);
+            }
+            if (step.demoMoves && step.demoMoves.length > 0) {
+              const demoChess = new Chess(step.fen);
+              for (const dm of step.demoMoves) {
+                expect(dm.caption.trim().length).toBeGreaterThan(10);
+                const mv = demoChess.move({
+                  from: dm.uci.slice(0, 2),
+                  to: dm.uci.slice(2, 4),
+                  promotion:
+                    dm.uci.length === 5 ? (dm.uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal pawn demoMove "${dm.uci}" in ${lesson.id}`).not.toBeNull();
+                theoryNormFens.add(demoChess.fen().split(' ').slice(0, 4).join(' '));
+                totalDemoPlies += 1;
+              }
+              totalDemoSequences += 1;
+            }
+            totalTheorySlides += 1;
+          }
+        }
+      }
+    }
+
+    for (const sec of ALL_PAWN_SECTIONS) {
+      for (const lesson of sec.lessons) {
+        if (lesson.kind === 'theory') continue;
+        expect(lesson.exercises && lesson.exercises.length).toBeGreaterThanOrEqual(3);
+        for (const ex of lesson.exercises ?? []) {
+          const normKey = ex.fen.split(' ').slice(0, 4).join(' ');
+          expect(
+            theoryNormFens.has(normKey),
+            `Exercise ${ex.id} repeats a theory FEN!`,
+          ).toBe(false);
+          expect(
+            exerciseNormFens.has(normKey),
+            `Exercise ${ex.id} duplicates another exercise FEN!`,
+          ).toBe(false);
+          exerciseNormFens.add(normKey);
+
+          const chess = new Chess(ex.fen);
+          expect(chess.turn(), `Turn mismatch in ${ex.id}`).toBe(ex.orientation);
+          for (const st of ex.steps) {
+            for (const uci of st.acceptedUcis) {
+              const probe = new Chess(chess.fen());
+              const mv = probe.move({
+                from: uci.slice(0, 2),
+                to: uci.slice(2, 4),
+                promotion: uci.length === 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+              });
+              expect(mv, `Illegal pawn accepted UCI "${uci}" in ${ex.id}`).not.toBeNull();
+            }
+            for (const wrongUci of Object.keys(st.commonMistakes ?? {})) {
+              const probe = new Chess(chess.fen());
+              const mv = probe.move({
+                from: wrongUci.slice(0, 2),
+                to: wrongUci.slice(2, 4),
+                promotion:
+                  wrongUci.length === 5 ? (wrongUci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+              });
+              expect(mv, `Illegal pawn commonMistake UCI "${wrongUci}" in ${ex.id}`).not.toBeNull();
+            }
+            const primary = st.acceptedUcis[0];
+            chess.move({
+              from: primary.slice(0, 2),
+              to: primary.slice(2, 4),
+              promotion:
+                primary.length === 5 ? (primary[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+            });
+            if (st.opponentReplyUci) {
+              const opp = chess.move({
+                from: st.opponentReplyUci.slice(0, 2),
+                to: st.opponentReplyUci.slice(2, 4),
+                promotion:
+                  st.opponentReplyUci.length === 5
+                    ? (st.opponentReplyUci[4] as 'q' | 'r' | 'b' | 'n')
+                    : undefined,
+              });
+              expect(opp, `Illegal pawn opponentReplyUci in ${ex.id}`).not.toBeNull();
+            }
+          }
+          totalExercises += 1;
+          if (ex.steps.length >= 2) totalMultiMove += 1;
+        }
+      }
+    }
+
+    expect(totalTheorySlides).toBeGreaterThanOrEqual(72);
+    expect(totalDemoSequences).toBeGreaterThanOrEqual(48);
+    expect(totalDemoPlies).toBeGreaterThanOrEqual(140);
+    expect(totalExercises).toBeGreaterThanOrEqual(72);
+    expect(totalMultiMove).toBeGreaterThanOrEqual(48);
   });
 });
