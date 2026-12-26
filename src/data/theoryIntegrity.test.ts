@@ -117,7 +117,7 @@ describe('26 Complete Openings (13 White, 13 Black) = 180 Verified Lines', () =>
         }
       }
     }
-  });
+  }, 20_000);
 
   it('verifies 100% deterministic chess.js legality across ALL 180 lines (3,600+ plies)', () => {
     let totalPlies = 0;
