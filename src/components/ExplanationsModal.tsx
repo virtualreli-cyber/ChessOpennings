@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   ArrowLeft,
+  ChevronRight,
+  Sparkles,
   Volume2,
   VolumeX,
   X,
+  Zap,
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import {
@@ -13,6 +16,11 @@ import {
   getPositionAtPly,
   toSpanishSan,
 } from '../engine/chessNotation';
+import {
+  analyzeFinalBoardPresentState,
+  buildLineTaxonomy,
+} from '../engine/openingTaxonomy';
+import { findRepertoireById } from '../data/openings/repertoires';
 import { speechNarrator } from '../engine/speechNarrator';
 import type { AppSettings, CoachArrow, OpeningLine } from '../types/chess';
 
@@ -134,13 +142,43 @@ export function ExplanationsModal({
     () => getPositionAtPly(line.plies, plyCount),
     [line.plies, plyCount],
   );
-  const planVisuals = useMemo(
-    () => buildPlanVisuals(getPositionAtPly(line.plies, line.plies.length).fen),
+  const finalPos = useMemo(
+    () => getPositionAtPly(line.plies, line.plies.length),
     [line.plies],
   );
+  const planVisuals = useMemo(
+    () => buildPlanVisuals(finalPos.fen),
+    [finalPos.fen],
+  );
+  const presentSnapshot = useMemo(
+    () => analyzeFinalBoardPresentState(finalPos.fen),
+    [finalPos.fen],
+  );
+  const taxonomy = useMemo(() => {
+    const siblings = findRepertoireById(line.repertoireId)?.lines ?? [];
+    return buildLineTaxonomy(line, siblings);
+  }, [line]);
 
   const currentPly = !isPlanSlide ? line.plies[step] : null;
+  const activeMilestone = !isPlanSlide
+    ? taxonomy.milestones.find((m) => m.plyIndex === step) ?? null
+    : null;
   const progressPct = Math.round(((step + 1) / totalSteps) * 100);
+
+  /**
+   * Strips retrospective move-history clauses (e.g. "Tras 8...d5 9.exd5 Cxd5 queda...")
+   * so the final Structure slide strictly describes the PRESENT board state.
+   */
+  const presentStructureText = useMemo(() => {
+    const raw = line.plans.estructuraPeones.trim();
+    const cleaned = raw.replace(/^Tras\s+[^,.;]+(?:,\s*|\s+(?:queda|surgen|se\s+forma|las\s+Blancas|las\s+Negras)\s+)/i, (match) => {
+      if (/queda/i.test(match)) return 'En el tablero queda ';
+      if (/surgen/i.test(match)) return 'En el tablero surgen ';
+      if (/se\s+forma/i.test(match)) return 'En el tablero hay ';
+      return '';
+    });
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }, [line.plans.estructuraPeones]);
 
   const arrows: CoachArrow[] = useMemo(() => {
     if (isStructureSlide) return [];
@@ -168,15 +206,15 @@ export function ExplanationsModal({
       speechNarrator.speakPly(currentPly, step, true);
     } else if (isStructureSlide) {
       speechNarrator.speakText(
-        `El plan en ${line.shortName}. ${line.plans.resumenPosicion} Estructura de peones: ${line.plans.estructuraPeones}`,
+        `Posición actual en ${line.shortName}. ${presentSnapshot.summaryBullets.join(' ')} ${presentStructureText}`,
       );
     } else if (isPlanWhite) {
       speechNarrator.speakText(
-        `Planes estratégicos de las Blancas: ${line.plans.planesBlancas.join(' ')}`,
+        `Plan futuro de las Blancas: ${line.plans.planesBlancas.join(' ')}`,
       );
     } else {
       speechNarrator.speakText(
-        `Planes estratégicos de las Negras: ${line.plans.planesNegras.join(' ')} ${line.plans.transicionMedioJuego}`,
+        `Plan futuro de las Negras: ${line.plans.planesNegras.join(' ')}`,
       );
     }
   };
@@ -185,9 +223,9 @@ export function ExplanationsModal({
     speechNarrator.stop();
     if (settings.voiceAutoPlay && settings.voiceNarrationEnabled) {
       if (currentPly) speechNarrator.speakPly(currentPly, step, false);
-      else if (isStructureSlide) speechNarrator.speakText(`El plan. ${line.plans.estructuraPeones}`);
-      else if (isPlanWhite) speechNarrator.speakText(`Plan de las Blancas. ${line.plans.planesBlancas[0]}`);
-      else if (isPlanBlack) speechNarrator.speakText(`Plan de las Negras. ${line.plans.planesNegras[0]}`);
+      else if (isStructureSlide) speechNarrator.speakText(`Posición actual. ${presentStructureText}`);
+      else if (isPlanWhite) speechNarrator.speakText(`Plan futuro de las Blancas. ${line.plans.planesBlancas[0]}`);
+      else if (isPlanBlack) speechNarrator.speakText(`Plan futuro de las Negras. ${line.plans.planesNegras[0]}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
@@ -230,6 +268,38 @@ export function ExplanationsModal({
             style={{ width: `${progressPct}%` }}
           />
         </div>
+
+        {/* Hierarchical Opening Taxonomy Breadcrumb Strip (Broadest -> Exact Defining Move!) */}
+        {taxonomy.milestones.length > 0 && (
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5 pb-0.5">
+            {taxonomy.milestones.map((m, idx) => {
+              const isCurrent = !isPlanSlide && step === m.plyIndex;
+              return (
+                <div key={`${m.plyIndex}-${m.name}`} className="flex items-center gap-1 shrink-0">
+                  {idx > 0 && <ChevronRight className="w-3 h-3 text-[var(--ink-50)] shrink-0" />}
+                  <button
+                    type="button"
+                    onClick={() => setStep(m.plyIndex)}
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-black transition inline-flex items-center gap-1 ${
+                      m.isDefiningMove
+                        ? isCurrent
+                          ? 'bg-[#FF6600] text-white shadow-xs ring-2 ring-[#FF6600]/35'
+                          : 'bg-[var(--orange-soft)] text-[#FF6600] border border-[#FF6600]/45'
+                        : isCurrent
+                          ? 'bg-[#1E62D0] text-white shadow-xs'
+                          : 'bg-[var(--inset)] text-[var(--ink-70)] hover:text-[var(--ink)]'
+                    }`}
+                    title={`${m.levelLabel}: ${m.name} (${m.moveLabel})`}
+                  >
+                    {m.isDefiningMove && <Sparkles className="w-2.5 h-2.5 shrink-0" />}
+                    <span className="num-t opacity-85">{m.moveLabel}</span>
+                    <span>{m.name}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Single-line Eval + Jump-to-Plan + Voice Row */}
         <div className="flex items-center justify-between text-xs pt-0.5 gap-2">
@@ -292,63 +362,93 @@ export function ExplanationsModal({
         >
           {currentPly ? (
             <div className="space-y-2 select-text">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-black num-t ${
-                    step % 2 === 0
-                      ? 'bg-white text-[#111820] border border-[var(--border)]'
-                      : 'bg-[#1a2229] text-white'
-                  }`}
-                >
-                  {formatMoveNumber(step)} {toSpanishSan(currentPly.san)}
-                </span>
-                <span className="text-[11px] font-bold text-[var(--ink-50)]">
-                  {step % 2 === 0 ? 'Jugada de las Blancas' : 'Jugada de las Negras'}
-                </span>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-black num-t ${
+                      step % 2 === 0
+                        ? 'bg-white text-[#111820] border border-[var(--border)]'
+                        : 'bg-[#1a2229] text-white'
+                    }`}
+                  >
+                    {formatMoveNumber(step)} {toSpanishSan(currentPly.san)}
+                  </span>
+                  <span className="text-[11px] font-bold text-[var(--ink-50)]">
+                    {step % 2 === 0 ? 'Blancas' : 'Negras'}
+                  </span>
+                </div>
+
+                {activeMilestone && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 ${
+                      activeMilestone.isDefiningMove
+                        ? 'bg-[#FF6600] text-white'
+                        : 'bg-[#1E62D0]/15 text-[#1E62D0] dark:text-[#60A5FA]'
+                    }`}
+                  >
+                    {activeMilestone.isDefiningMove && <Sparkles className="w-3 h-3" />}
+                    {activeMilestone.isDefiningMove
+                      ? `Define esta línea · ${activeMilestone.name}`
+                      : `${activeMilestone.levelLabel}: ${activeMilestone.name}`}
+                  </span>
+                )}
               </div>
 
-              <p className="text-[13px] font-semibold leading-snug text-[var(--ink)]">
+              {/* Milestone box explaining what branch this exact move enters */}
+              {activeMilestone && (
+                <div
+                  className={`rounded-xl px-2.5 py-1.5 text-[11.5px] leading-snug font-semibold ${
+                    activeMilestone.isDefiningMove
+                      ? 'bg-[#FF6600]/12 border border-[#FF6600]/35 text-[var(--ink)]'
+                      : 'bg-[#1E62D0]/10 border border-[#1E62D0]/25 text-[var(--ink)]'
+                  }`}
+                >
+                  {activeMilestone.description}
+                </div>
+              )}
+
+              {/* Single clear, non-redundant move explanation */}
+              <p className="text-[13px] font-medium leading-relaxed text-[var(--ink)]">
                 {currentPly.narracion}
               </p>
 
-              <div className="space-y-1 text-[11.5px] leading-snug pt-1 border-t border-[var(--border)]">
-                <div>
-                  <strong className="text-[#2563EB]">Sentido: </strong>
-                  <span className="text-[var(--ink-70)]">{currentPly.sentido}</span>
+              {/* Show concrete tactical threat ONLY when the move genuinely threatens/checks/pins */}
+              {currentPly.realThreat && (
+                <div className="flex items-start gap-1.5 rounded-xl bg-[#C6283B]/10 border border-[#C6283B]/25 px-2.5 py-1.5 text-[11.5px] leading-snug">
+                  <Zap className="w-3.5 h-3.5 text-[#C6283B] shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-[#C6283B]">Amenaza concreta: </strong>
+                    <span className="text-[var(--ink)]">{currentPly.realThreat}</span>
+                  </div>
                 </div>
-                <div>
-                  <strong className="text-[#C6283B]">Amenaza: </strong>
-                  <span className="text-[var(--ink-70)]">{currentPly.amenaza}</span>
-                </div>
-                <div>
-                  <strong className="text-[#2F8D1B]">Intención: </strong>
-                  <span className="text-[var(--ink-70)]">{currentPly.intencion}</span>
-                </div>
-              </div>
+              )}
             </div>
           ) : isStructureSlide ? (
             <div className="space-y-2 text-white select-text">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">
-                  El plan · 1/3 · Estructura clave
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                  El plan · 1/3 · Qué hay ahora en el tablero
                 </span>
-                <span className="text-[10px] font-bold text-white/85">Peones marcados en tablero</span>
               </div>
-              <p className="text-[13px] font-bold leading-snug">{line.plans.resumenPosicion}</p>
-              <p className="text-xs leading-snug text-white/95 pt-1 border-t border-white/25">
-                <strong>Estructura de peones:</strong> {line.plans.estructuraPeones}
-              </p>
+              <p className="text-[12.5px] font-bold leading-snug">{presentStructureText}</p>
+              <ul className="space-y-1 text-[11.5px] leading-snug text-white/95 pt-1 border-t border-white/25">
+                {presentSnapshot.summaryBullets.map((b, i) => (
+                  <li key={i} className="bg-black/12 rounded-xl px-2.5 py-1.5">
+                    • {b}
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : isPlanWhite ? (
             <div className="space-y-2 text-white select-text">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">
-                  El plan · 2/3 · Blancas (flechas verdes)
+                <span className="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                  El plan · 2/3 · Blancas en adelante (flechas verdes)
                 </span>
               </div>
               <ul className="space-y-1.5 text-xs leading-snug font-medium">
                 {line.plans.planesBlancas.map((p, i) => (
-                  <li key={i} className="bg-black/10 rounded-xl px-2.5 py-1.5">
+                  <li key={i} className="bg-black/12 rounded-xl px-2.5 py-1.5">
                     <strong>{i + 1}.</strong> {p}
                   </li>
                 ))}
@@ -357,20 +457,17 @@ export function ExplanationsModal({
           ) : (
             <div className="space-y-2 text-white select-text">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">
-                  El plan · 3/3 · Negras (flechas naranjas)
+                <span className="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                  El plan · 3/3 · Negras en adelante (flechas naranjas)
                 </span>
               </div>
               <ul className="space-y-1.5 text-xs leading-snug font-medium">
                 {line.plans.planesNegras.map((p, i) => (
-                  <li key={i} className="bg-black/10 rounded-xl px-2.5 py-1.5">
+                  <li key={i} className="bg-black/12 rounded-xl px-2.5 py-1.5">
                     <strong>{i + 1}.</strong> {p}
                   </li>
                 ))}
               </ul>
-              <p className="text-xs leading-snug font-semibold pt-1.5 border-t border-white/25">
-                <strong>Medio juego:</strong> {line.plans.transicionMedioJuego}
-              </p>
             </div>
           )}
         </div>

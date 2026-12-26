@@ -233,35 +233,36 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
               },
               {
                 id: 'eg-1-1-p2',
-                fen: '6k1/4Q3/8/6K1/8/8/8/8 w - - 0 1',
+                fen: '8/8/8/8/2K5/8/4Q3/1k6 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Tu dama ya corta la séptima fila. Acerca tu rey sin ahogar y da jaque mate en 2 jugadas.',
+                  'Tu dama ya corta la segunda fila y acorrala al rey negro en el borde inferior. Acerca tu rey sin ahogar y da jaque mate en 2 jugadas.',
                 steps: [
                   {
-                    acceptedUcis: ['g5g6'],
-                    opponentReplyUci: 'g8h8',
+                    acceptedUcis: ['c4b3'],
+                    opponentReplyUci: 'b1a1',
                     commonMistakes: {
-                      e7g7: '¡Cuidado! Todavía no está protegida g7: el rey negro capturaría tu dama con Rxg7.',
-                      g5f6: 'Rf6 deja escapar al rey negro hacia h8 y retrasa el mate; Rg6 cierra f7, g7 y h7 de golpe.',
-                      e7f6: 'Mover la dama hacia f6 permite Rh7 y retrasas el mate innecesariamente.',
+                      e2b2: '¡Cuidado! Todavía no está protegida b2: el rey negro capturaría tu dama con Rxb2.',
+                      c4c3: 'Rc3 deja sin protección a2 y b2 tras Ra1 y retrasa el mate; Rb3 cierra a2, b2 y c2 de golpe.',
+                      e2d3: 'Mover la dama hacia d3 suelta la segunda fila y permite Ra2 retrasando el mate.',
                     },
                     praise:
-                      '¡Rg6! Controlas g7 y dejas a las Negras solo la casilla h8 sin ahogarlas.',
+                      '¡Rb3! Controlas a2 y b2 y dejas a las Negras solo la esquina a1 sin ahogarlas.',
                     whyNotHint:
-                      'Avanza tu rey a la sexta fila justo enfrente del rey negro para preparar el «beso de la muerte» en g7.',
-                    hintArrow: { from: 'g5', to: 'g6', brush: 'green' },
+                      'Avanza tu rey a la tercera fila justo enfrente del rey negro (Rb3) para preparar el «beso de la muerte» en b2.',
+                    hintArrow: { from: 'c4', to: 'b3', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['e7g7', 'e7h7', 'e7f8', 'e7e8'],
+                    acceptedUcis: ['e2b2', 'e2a2', 'e2e1', 'e2d1', 'e2f1'],
                     commonMistakes: {
-                      e7f7: '¡Ahogado! Df7 quita la única casilla libre (g8) sin dar jaque y regala tablas.',
+                      e2c2: '¡Ahogado! Dc2 quita la única casilla libre (b1) sin dar jaque y regala tablas.',
+                      e2d3: '¡Ahogado! Dd3 controla b1 desde la diagonal sin dar jaque y ahoga al rey negro.',
                     },
                     praise:
                       '¡Jaque mate! El rey blanco respaldó el remate final con precisión total.',
                     whyNotHint:
-                      'Remata dando jaque mate en la casilla g7 protegida por tu rey (o en la octava fila).',
-                    hintArrow: { from: 'e7', to: 'g7', brush: 'green' },
+                      'Remata dando jaque mate en la casilla b2 protegida por tu rey (o en la primera fila).',
+                    hintArrow: { from: 'e2', to: 'b2', brush: 'green' },
                   },
                 ],
               },
@@ -2461,79 +2462,81 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
             exercises: [
               {
                 id: 'eg-3-5-c1',
-                fen: '3k4/2p5/p1P5/P3K3/8/8/8/8 w - - 0 1',
-                orientation: 'w',
+                fen: '8/8/8/8/3k3p/5p1P/5P2/4K3 b - - 0 1',
+                orientation: 'b',
                 prompt:
-                  'Las jugadas directas Rd5? y Re6? permiten empatar al negro. ¡Ejecuta la triangulación exacta en 3 jugadas para ganar el peón de c7!',
+                  'Juegas con Negras y las jugadas directas ...Re4? o ...Rd3? permiten empatar al blanco. ¡Ejecuta la triangulación exacta en 3 jugadas para ganar el peón de f2!',
                 steps: [
                   {
-                    acceptedUcis: ['e5f6'],
-                    opponentReplyUci: 'd8e8',
+                    acceptedUcis: ['d4c3'],
+                    opponentReplyUci: 'e1d1',
                     commonMistakes: {
-                      e5d5: '¡Tablas! Rd5 permite Re7 y el rey negro te corta el paso para siempre.',
-                      e5e6: 'Re6 directo permite Re8 y tras Rf6 Rf8 las Negras mantienen el bloqueo.',
+                      d4e4: '¡Tablas! ...Re4 permite Rd2 y el rey blanco te corta el paso para siempre.',
+                      d4d3: '...Rd3 directo permite Rd1 y tras ...Rc3 Rc1 las Blancas mantienen el bloqueo.',
                     },
                     praise:
-                      '¡Rf6! Inicias el rodeo triangular y quitas al negro el recurso Re7.',
+                      '¡Rc3! Inicias el rodeo triangular y quitas al blanco el recurso Rd2.',
                     whyNotHint:
-                      'Rodea por f6 en lugar de ir directo a d5 o e6.',
-                    hintArrow: { from: 'e5', to: 'f6', brush: 'green' },
+                      'Rodea por c3 en lugar de ir directo a e4 o d3.',
+                    hintArrow: { from: 'd4', to: 'c3', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['f6e6'],
-                    opponentReplyUci: 'e8d8',
+                    acceptedUcis: ['c3d3'],
+                    opponentReplyUci: 'd1e1',
                     commonMistakes: {
-                      f6g7: 'Rg7 permite Re7 y el rey negro se escapa hacia d6 capturando tu peón de c6.',
+                      c3b2: '...Rb2 permite Rd2 y el rey blanco se escapa hacia e3 capturando tu peón de f3.',
                     },
                     praise:
-                      '¡Re6! Ahora sí pisas e6 con el turno cambiado: si Rf8 ganas con Rd7, así que el negro cede a d8.',
+                      '¡Rd3! Ahora sí pisas d3 con el turno cambiado: si Rc1 ganas con ...Re2, así que el blanco cede a e1.',
                     whyNotHint:
-                      'Completa el giro entrando en e6 para poner a las Negras en zugzwang.',
-                    hintArrow: { from: 'f6', to: 'e6', brush: 'green' },
+                      'Completa el giro entrando en d3 para poner a las Blancas en zugzwang.',
+                    hintArrow: { from: 'c3', to: 'd3', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['e6f7'],
+                    acceptedUcis: ['d3c2'],
                     commonMistakes: {
-                      e6d5: 'Rd5 devuelve el empate tras Re7.',
+                      d3e4: '...Re4 devuelve el empate tras Rd2.',
                     },
                     praise:
-                      '¡Rf7! Triangulación magistral: tras Rc8 Re7 Rb8 Rd7, c7 cae y coronas.',
+                      '¡Rc2! Triangulación magistral: tras Rf1 Rd2 Rg1 Re2, f2 cae y coronas.',
                     whyNotHint:
-                      'Entra en f7 para empujar al rey negro hacia la esquina y rodear hasta d7.',
-                    hintArrow: { from: 'e6', to: 'f7', brush: 'green' },
+                      'Entra en c2 para empujar al rey blanco hacia f1 y rodear hasta e2.',
+                    hintArrow: { from: 'd3', to: 'c2', brush: 'green' },
                   },
                 ],
               },
               {
                 id: 'eg-3-5-c2',
-                fen: '8/2k1p3/1p2P3/pP1K4/P7/8/8/8 w - - 0 1',
+                fen: '8/3p1k2/3P2p1/4K1Pp/7P/8/8/8 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  '¡Cuidado con d6! Encuentra la única maniobra ganadora en 2 jugadas que evita el contragolpe Rd6! de las Negras.',
+                  '¡Cuidado con e6! Encuentra la única maniobra de rodeo ganadora en 2 jugadas que evita el contragolpe ...Re6! de las Negras.',
                 steps: [
                   {
-                    acceptedUcis: ['d5e5'],
-                    opponentReplyUci: 'c7d8',
+                    acceptedUcis: ['e5d5'],
+                    opponentReplyUci: 'f7e8',
                     commonMistakes: {
-                      d5d4: '¡Desastre! Rd4 suelta d6 y tras Rd6! las Negras capturan tu peón de e6 y ganan ellas.',
-                      d5e4: '¡Error grave! Re4 permite Rd6! atacando e6 y dándote la vuelta a la partida.',
+                      e5e4: '¡Desastre! Re4 suelta e6 y tras ...Re6! las Negras capturan tu peón de d6 y ganan ellas.',
+                      e5d4: '¡Error grave! Rd4 permite ...Re6! atacando d6 y dándote la vuelta a la partida.',
+                      e5f4: '¡Error grave! Rf4 suelta e6 y permite ...Re6! con ventaja decisiva negra.',
                     },
                     praise:
-                      '¡Re5! Única jugada ganadora: sigues vigilando d6 mientras expulsas al rey negro.',
+                      '¡Rd5! Única jugada ganadora: sigues vigilando e6 mientras expulsas al rey negro.',
                     whyNotHint:
-                      'Muévete hacia el flanco de rey sin soltar jamás el control de la casilla d6.',
-                    hintArrow: { from: 'd5', to: 'e5', brush: 'green' },
+                      'Muévete hacia el flanco de dama sin soltar jamás el control de la casilla e6.',
+                    hintArrow: { from: 'e5', to: 'd5', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['e5f5', 'e5d5'],
+                    acceptedUcis: ['d5c5'],
                     commonMistakes: {
-                      e5f4: 'Rf4 permite Re8 y retrasas innecesariamente la invasión por la quinta fila.',
+                      d5c4: 'Rc4 permite ...Rf7! amenazando de nuevo ...Re6 y pierdes el ritmo de la invasión.',
+                      d5e5: 'Re5 solo repite la posición: ¡avanza hacia el flanco de dama para rodear hasta c7!',
                     },
                     praise:
-                      '¡Rf5! Ya tienes vía libre para entrar por g6-f7 y ganar el peón de e7.',
+                      '¡Rc5! Ya tienes vía libre para entrar por b6-a7-b7-c7 y ganar el peón de d7.',
                     whyNotHint:
-                      'Avanza hacia el flanco de rey (Rf5) para rodear hasta f7.',
-                    hintArrow: { from: 'e5', to: 'f5', brush: 'green' },
+                      'Avanza por la quinta fila hacia el flanco de dama (Rc5) para rodear hasta c7.',
+                    hintArrow: { from: 'd5', to: 'c5', brush: 'green' },
                   },
                 ],
               },
@@ -2800,34 +2803,35 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
               },
               {
                 id: 'eg-3-6-p3',
-                fen: '8/5pk1/p1p5/P1P5/1P6/5K2/8/8 w - - 0 1',
-                orientation: 'w',
+                fen: '8/8/5k2/1p6/p1p5/P1P3K1/6P1/8 b - - 0 1',
+                orientation: 'b',
                 prompt:
-                  'Tus tres peones del flanco de dama enfrentan a dos peones bloqueadores (a6 y c6). ¡Ejecuta el minado ganador en 2 jugadas!',
+                  'Juegas con Negras: tus tres peones del flanco de dama enfrentan a dos bloqueadores blancos (a3 y c3). ¡Ejecuta el minado ganador en 2 jugadas!',
                 steps: [
                   {
-                    acceptedUcis: ['b4b5'],
-                    opponentReplyUci: 'a6b5',
+                    acceptedUcis: ['b5b4'],
+                    opponentReplyUci: 'c3b4',
                     commonMistakes: {
-                      f3e4: 'Si mueves el rey sin romper ahora, el rey negro corre a f6-e6-d7 y llega a tiempo de frenar tu mayoría.',
-                      f3f4: 'Desperdicias la ruptura inmediata b5!! antes de que el rey negro pueda acercarse.',
+                      f6e5: 'Si mueves el rey sin romper ahora, el rey blanco corre a f3-e3-d2 y entra en el cuadrado de tus peones.',
+                      f6f5: 'Desperdicias la ruptura inmediata ...b4!! antes de que el rey blanco pueda acercarse.',
                     },
                     praise:
-                      '¡b5!! Minado táctico: da igual con qué peón capture el negro, el peón contrario queda libre.',
+                      '¡b4!! Minado táctico: da igual con qué peón capture el blanco, el peón contrario queda libre.',
                     whyNotHint:
-                      'Sacrifica el peón central de la estructura (b4 -> b5) para romper el bloqueo de a6 y c6.',
-                    hintArrow: { from: 'b4', to: 'b5', brush: 'green' },
+                      'Sacrifica el peón central de la estructura (b5 -> b4) para romper el bloqueo de a3 y c3.',
+                    hintArrow: { from: 'b5', to: 'b4', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['a5a6'],
+                    acceptedUcis: ['c4c3'],
                     commonMistakes: {
-                      f3e4: '¡No pierdas tiempo moviendo el rey! Tu peón libre de a5 corona imparable antes de que el rey negro pueda acercarse.',
+                      f6e5: '¡No pierdas tiempo moviendo el rey! Tu peón libre de c4 corona imparable antes de que el rey blanco llegue.',
+                      f6g5: 'Mover el rey desperdicia el tiempo ganador: ¡empuja ...c3 de inmediato!',
                     },
                     praise:
-                      '¡a6! El rey negro de g7 está lejísimos del cuadrado a6-c6-c8-a8: coronación limpia en a8.',
+                      '¡c3! El rey blanco de g3 queda completamente fuera del cuadrado c3-e3-e1-c1: coronación limpia en c1.',
                     whyNotHint:
-                      'Empuja el peón de la columna a, cuyo bloqueador acaba de desviarse a b5.',
-                    hintArrow: { from: 'a5', to: 'a6', brush: 'green' },
+                      'Empuja el peón de la columna c, cuyo bloqueador acaba de desviarse a b4.',
+                    hintArrow: { from: 'c4', to: 'c3', brush: 'green' },
                   },
                 ],
               },
@@ -2936,34 +2940,35 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
             exercises: [
               {
                 id: 'eg-3-6-c1',
-                fen: '8/p7/1k3p1p/5P1P/6P1/2K5/8/8 w - - 0 1',
+                fen: '8/p7/k3p1p1/4P1P1/5P2/2K5/8/8 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Material igualado (3 contra 3), pero el rey negro está lejos en b6. ¡Ejecuta el minado ganador en el flanco de rey en 2 jugadas!',
+                  'Material igualado (3 contra 3), pero el rey negro está lejos en a6. ¡Ejecuta el minado ganador en las columnas e-f-g en 2 jugadas!',
                 steps: [
                   {
-                    acceptedUcis: ['g4g5'],
-                    opponentReplyUci: 'f6g5',
+                    acceptedUcis: ['f4f5'],
+                    opponentReplyUci: 'g6f5',
                     commonMistakes: {
-                      c3d4: 'Mover el rey permite Rc6-d6 y pierdes el momento exacto de la ruptura en el flanco de rey.',
-                      c3b4: 'Rb4 deja a las Negras consolidar su defensa con Rc6-d5.',
+                      c3d4: 'Mover el rey permite ...Rb5 y pierdes el momento exacto del minado en el otro flanco.',
+                      c3c4: 'Rc4 desperdicia la ruptura inmediata f5!! mientras el rey negro sigue atrapado en a6.',
                     },
                     praise:
-                      '¡g5!! Minado brillante: atacas f6 y h6 a la vez para abrir un corredor imparable.',
+                      '¡f5!! Minado brillante: atacas e6 y g6 a la vez para abrir un corredor imparable.',
                     whyNotHint:
-                      'Sacrifica tu peón central del flanco de rey (g4 -> g5) para abrir paso a uno de los peones laterales.',
-                    hintArrow: { from: 'g4', to: 'g5', brush: 'green' },
+                      'Sacrifica tu peón central de la mayoría (f4 -> f5) para desviar a uno de los bloqueadores negros.',
+                    hintArrow: { from: 'f4', to: 'f5', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['f5f6'],
+                    acceptedUcis: ['g5g6'],
                     commonMistakes: {
-                      c3d4: '¡No pierdas tiempo con el rey! Lanza tu peón libre de f5 antes de que el rey negro vuelva.',
+                      c3d4: '¡No pierdas tiempo con el rey! Lanza tu peón libre de g5 antes de que el rey negro regrese.',
+                      c3b4: 'Mover el rey regala el tiempo decisivo: ¡empuja g6 hacia la coronación!',
                     },
                     praise:
-                      '¡f6! El rey negro de b6 está completamente fuera del cuadrado f6-h6-h8-f8: coronación garantizada.',
+                      '¡g6! El rey negro de a6 está completamente fuera del cuadrado g6-e6-e8-g8: coronación garantizada.',
                     whyNotHint:
-                      'Empuja el peón de f5 ahora que el bloqueador de f6 se desvió a g5.',
-                    hintArrow: { from: 'f5', to: 'f6', brush: 'green' },
+                      'Empuja el peón de g5 ahora que el bloqueador de g6 se desvió a f5.',
+                    hintArrow: { from: 'g5', to: 'g6', brush: 'green' },
                   },
                 ],
               },
@@ -3001,43 +3006,44 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
               },
               {
                 id: 'eg-3-6-c3',
-                fen: '8/5ppp/8/5PPP/8/k7/8/K7 w - - 0 1',
-                orientation: 'w',
+                fen: 'k7/8/K7/8/5ppp/8/5PPP/8 b - - 0 1',
+                orientation: 'b',
                 prompt:
-                  'Ruptura 3 contra 3: las Negras responderán capturando con el peón f (fxg6). Encuentra la continuación exacta en 3 jugadas.',
+                  'Ruptura 3 contra 3 con Negras: las Blancas responderán capturando con el peón h (hxg3). Encuentra la continuación exacta en 3 jugadas.',
                 steps: [
                   {
-                    acceptedUcis: ['g5g6'],
-                    opponentReplyUci: 'f7g6',
+                    acceptedUcis: ['g4g3'],
+                    opponentReplyUci: 'h2g3',
                     commonMistakes: {
-                      h5h6: 'Avanzar h6 primero permite g6! y toda tu estructura queda bloqueada.',
-                      f5f6: 'Avanzar f6 primero permite g6! y bloqueas tu propia ruptura.',
+                      f4f3: 'Avanzar ...f3 primero permite g3! y toda tu estructura queda bloqueada.',
+                      h4h3: 'Avanzar ...h3 primero permite g3! y bloqueas tu propia ruptura.',
                     },
-                    praise: '¡g6!! Rompes por el centro y obligas al negro a capturar.',
-                    whyNotHint: 'Empuja el peón central g5 -> g6.',
-                    hintArrow: { from: 'g5', to: 'g6', brush: 'green' },
+                    praise: '¡g3!! Rompes por el centro y obligas al blanco a capturar.',
+                    whyNotHint: 'Empuja el peón central g4 -> g3.',
+                    hintArrow: { from: 'g4', to: 'g3', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['h5h6'],
-                    opponentReplyUci: 'g7h6',
+                    acceptedUcis: ['f4f3'],
+                    opponentReplyUci: 'g2f3',
                     commonMistakes: {
-                      f5g6: 'Si recapturas fxg6, el negro responde hxg6 y bloquea el flanco de rey.',
+                      h4g3: 'Si recapturas ...hxg3, el blanco responde fxg3 y bloquea el flanco de rey.',
+                      f4g3: 'Si recapturas ...fxg3, el blanco responde fxg3 y frena tu ruptura.',
                     },
                     praise:
-                      '¡h6!! Como el negro tomó con f, sacrificas el peón del lado opuesto (h) para abrir la columna f.',
+                      '¡f3!! Como el blanco tomó con h, sacrificas el peón del lado opuesto (f) para abrir la columna h.',
                     whyNotHint:
-                      'Sacrifica el peón del lado contrario al que capturó el negro (h5 -> h6).',
-                    hintArrow: { from: 'h5', to: 'h6', brush: 'green' },
+                      'Sacrifica el peón del lado contrario al que capturó el blanco (f4 -> f3).',
+                    hintArrow: { from: 'f4', to: 'f3', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['f5f6'],
+                    acceptedUcis: ['h4h3'],
                     commonMistakes: {
-                      a1b1: '¡No pierdas un tiempo con el rey! Lanza tu peón libre de f5 hacia la octava fila.',
+                      a8b8: '¡No pierdas un tiempo con el rey! Lanza tu peón libre de h4 hacia la primera fila.',
                     },
                     praise:
-                      '¡f6! Imparable hacia f8=D: dominaste ambas variantes de la ruptura 3 contra 3.',
-                    whyNotHint: 'Avanza el peón libre de f5 hacia la coronación.',
-                    hintArrow: { from: 'f5', to: 'f6', brush: 'green' },
+                      '¡h3! Imparable hacia h1=D: dominas la ruptura 3 contra 3 también desde el bando negro.',
+                    whyNotHint: 'Avanza el peón libre de h4 hacia la coronación.',
+                    hintArrow: { from: 'h4', to: 'h3', brush: 'green' },
                   },
                 ],
               },
@@ -3249,34 +3255,36 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
               },
               {
                 id: 'eg-4-7-p2',
-                fen: '8/6k1/8/3P4/3K4/8/r7/2R5 w - - 0 1',
-                orientation: 'w',
+                fen: '1r6/R7/8/2k5/2p5/8/5K2/8 b - - 0 1',
+                orientation: 'b',
                 prompt:
-                  'El rey negro en g7 quiere cruzar hacia la columna d. ¡Corta al rey enemigo a dos columnas de distancia y avanza con tu rey (2 jugadas)!',
+                  'El rey blanco en f2 quiere cruzar hacia la columna c para frenar tu peón de c4. ¡Corta al rey enemigo a dos columnas de distancia y avanza tu rey (2 jugadas)!',
                 steps: [
                   {
-                    acceptedUcis: ['c1f1'],
-                    opponentReplyUci: 'a2a4',
+                    acceptedUcis: ['b8e8'],
+                    opponentReplyUci: 'a7a5',
                     commonMistakes: {
-                      d5d6: 'Empujar d6 antes de cortar al rey permite Rf6-e6 y el negro frena tu peón delante.',
-                      c1c7: 'Tc7+ permite Rf6 y el rey negro cruza hacia el centro a frenar tu peón.',
+                      c4c3: 'Empujar ...c3 antes de cortar al rey permite Re3-d3 y las Blancas frenan tu peón por delante.',
+                      b8d8: '...Td8 solo corta a una columna de distancia; ¡corta en la columna e (Te8!) para dejar al rey blanco a dos columnas y dar espacio a tu rey en d4!',
+                      b8b2: '...Tb2+ permite Re3 y el rey blanco cruza hacia el centro a detener tu peón.',
                     },
                     praise:
-                      '¡Tf1! Corte vertical perfecto: el rey negro queda aislado en el flanco de rey.',
+                      '¡Te8! Corte vertical perfecto: el rey blanco queda aislado en el flanco de rey a dos columnas de tu peón.',
                     whyNotHint:
-                      'Lleva tu torre a la columna f (Tf1) para impedir que el rey negro cruce hacia el centro.',
-                    hintArrow: { from: 'c1', to: 'f1', brush: 'green' },
+                      'Lleva tu torre a la columna e (Te8) para cortar al rey blanco a dos columnas del peón c4.',
+                    hintArrow: { from: 'b8', to: 'e8', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['d4e5', 'd4c5'],
+                    acceptedUcis: ['c5d4', 'c5b4'],
                     commonMistakes: {
-                      d4d3: 'Retroceder hacia la tercera fila cede terreno innecesariamente: avanza tu rey hacia quinta fila.',
+                      c5c6: 'Retroceder hacia la sexta fila cede terreno innecesariamente: avanza tu rey hacia la cuarta fila.',
+                      c5d6: 'Retirar el rey a d6 abandona la presión sobre c3; ¡avanza hacia la cuarta fila!',
                     },
                     praise:
-                      '¡Avance perfecto! Tu rey acompaña el peón hacia la sexta fila mientras el rey negro sigue cortado.',
+                      '¡Avance perfecto! Tu rey desciende a la cuarta fila escoltando el peón c4 mientras el rey blanco sigue cortado.',
                     whyNotHint:
-                      'Sube tu rey hacia la quinta fila (Re5 o Rc5) para apoyar el avance d5-d6.',
-                    hintArrow: { from: 'd4', to: 'e5', brush: 'green' },
+                      'Baja tu rey a la cuarta fila (Rd4 o Rb4) para apoyar el avance ...c4-c3.',
+                    hintArrow: { from: 'c5', to: 'd4', brush: 'green' },
                   },
                 ],
               },
@@ -3726,34 +3734,35 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
               },
               {
                 id: 'eg-4-8-p3',
-                fen: '1K6/1P2k3/8/8/3R4/8/r7/8 w - - 0 1',
+                fen: '5K2/2k2P2/8/8/3R4/8/6r1/8 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Ya construiste el puente en d4. Inicia la salida del rey y desciende defendiendo tu peón en 2 jugadas.',
+                  'Lucena en la columna f: ya construiste el puente en d4. Inicia la salida del rey y desciende protegiendo tu peón en 2 jugadas.',
                 steps: [
                   {
-                    acceptedUcis: ['b8c7'],
-                    opponentReplyUci: 'a2c2',
+                    acceptedUcis: ['f8e7'],
+                    opponentReplyUci: 'g2e2',
                     commonMistakes: {
-                      d4d5: 'Tu puente ya está en la fila perfecta (d4): ¡ahora es el turno de sacar al rey de b8!',
-                      b8c8: 'Rc8 no despeja bien el camino hacia tu puente de la cuarta fila.',
+                      d4d5: 'Tu puente ya está en la fila perfecta (d4): ¡ahora es el turno de sacar al rey de f8!',
+                      f8e8: 'Re8 no despeja bien el descenso hacia tu puente de la cuarta fila.',
                     },
                     praise:
-                      '¡Rc7! Despejas b8 y empiezas el descenso rumbo al puente de d4.',
+                      '¡Re7! Despejas f8 y empiezas el descenso rumbo al puente de d4.',
                     whyNotHint:
-                      'Saca a tu rey de la casilla de coronación hacia c7.',
-                    hintArrow: { from: 'b8', to: 'c7', brush: 'green' },
+                      'Saca a tu rey de la casilla de coronación hacia e7.',
+                    hintArrow: { from: 'f8', to: 'e7', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['c7b6'],
+                    acceptedUcis: ['e7f6'],
                     commonMistakes: {
-                      c7b8: 'Volver a b8 repite la posición sin acercarte a tu puente de la cuarta fila.',
+                      e7f8: 'Volver a f8 repite la posición sin acercarte a tu puente de la cuarta fila.',
+                      d4e4: '¡Error grave! Te4 todavía NO está protegida por tu rey: las Negras capturan gratis tu torre con ...Txe4.',
                     },
                     praise:
-                      '¡Rb6! Bajas hacia el puente manteniendo defendido el peón de b7.',
+                      '¡Rf6! Bajas hacia el puente manteniendo defendido el peón de f7 para tapar pronto en g4.',
                     whyNotHint:
-                      'Baja tu rey a b6 defendiendo b7 para acercarte a la cuarta fila.',
-                    hintArrow: { from: 'c7', to: 'b6', brush: 'green' },
+                      'Baja tu rey a f6 defendiendo f7 para acercarte a la cuarta fila.',
+                    hintArrow: { from: 'e7', to: 'f6', brush: 'green' },
                   },
                 ],
               },
@@ -4147,55 +4156,70 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
               },
               {
                 id: 'eg-5-9-p2',
-                fen: '8/5k2/4p3/3pP3/2bP4/3BK3/P7/8 w - - 0 1',
-                orientation: 'w',
+                fen: '8/7p/3kb3/4pB2/3pP3/3P4/2K5/8 b - - 0 1',
+                orientation: 'b',
                 prompt:
-                  'Tienes un peón pasado alejado en a2 y alfiles del mismo color. ¡Simplifica al final de peones ganador y lanza tu ventaja en 2 jugadas!',
+                  'Juegas con Negras y tienes un peón pasado alejado en h7 con alfiles del mismo color. ¡Simplifica al final de peones ganador y lanza tu ventaja en 2 jugadas!',
                 steps: [
                   {
-                    acceptedUcis: ['d3c4'],
-                    opponentReplyUci: 'd5c4',
+                    acceptedUcis: ['e6f5'],
+                    opponentReplyUci: 'e4f5',
                     commonMistakes: {
-                      d3b1: 'Evitar el cambio mantiene al alfil negro vivo frenando tu peón de a2 desde la diagonal.',
-                      e3d2: 'Si dejas vivo al alfil negro, tras Axa2 pierdes tu arma principal.',
+                      e6g8: 'Evitar el cambio mantiene al alfil blanco vivo frenando tu peón de h7 desde la diagonal.',
+                      d6e7: 'Si dejas vivo al alfil blanco, tras Axh7 pierdes tu peón pasado alejado.',
+                      h7h6: 'Mover ...h6 deja al alfil blanco activo frenando tu peón; ¡cambia primero los alfiles en f5!',
                     },
                     praise:
-                      '¡Axc4! Cambias los alfiles para entrar en un final de peones trivialmente ganado gracias al peón de a2.',
+                      '¡Axf5! Cambias los alfiles para entrar en un final de peones trivialmente ganado gracias al peón de h7.',
                     whyNotHint:
-                      'Cambia inmediatamente los alfiles en c4 para quedarte con un peón pasado alejado en la columna a.',
-                    hintArrow: { from: 'd3', to: 'c4', brush: 'green' },
+                      'Cambia inmediatamente los alfiles en f5 para quedarte con un peón pasado alejado en la columna h.',
+                    hintArrow: { from: 'e6', to: 'f5', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['a2a4'],
+                    acceptedUcis: ['h7h5'],
                     commonMistakes: {
-                      e3d2: 'Antes de acercar el rey a c4, lanza tu peón pasado de a2 dos casillas para atar al rey negro!',
+                      d6e7: 'Antes de mover tu rey hacia f5, ¡lanza tu peón pasado de h7 dos casillas (...h5!) para atar al rey blanco!',
+                      h7h6: '...h6 es demasiado lenta: avanza dos casillas (...h5!) para arrastrar de inmediato al rey blanco.',
                     },
                     praise:
-                      '¡a4! El peón pasado alejado arrastra al rey negro al extremo izquierdo mientras tu rey recoge c4 y e6.',
+                      '¡h5! El peón pasado alejado arrastra al rey blanco al extremo derecho mientras tu rey recoge f5 y decide.',
                     whyNotHint:
-                      'Lanza tu peón pasado alejado dos casillas hacia a4.',
-                    hintArrow: { from: 'a2', to: 'a4', brush: 'green' },
+                      'Lanza tu peón pasado alejado dos casillas hacia h5.',
+                    hintArrow: { from: 'h7', to: 'h5', brush: 'green' },
                   },
                 ],
               },
               {
                 id: 'eg-5-9-p3',
-                fen: '8/1p1b1k2/p3p1p1/3pP1P1/P2P4/3B1K2/8/8 w - - 0 1',
+                fen: '3b4/4k1p1/3p3p/2pPp3/2P1P2P/4BK2/8/8 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Las Negras quieren jugar a5! para escapar con sus peones de las casillas claras. ¡Congela su flanco de dama en el color de su alfil!',
+                  'Alfiles de casillas oscuras: las Negras quieren jugar ...h5! para escapar con sus peones del color de su alfil. ¡Congela su flanco de rey y activa tu rey en 2 jugadas!',
                 steps: [
                   {
-                    acceptedUcis: ['a4a5'],
+                    acceptedUcis: ['h4h5'],
+                    opponentReplyUci: 'e7f7',
                     commonMistakes: {
-                      d3c2: 'Si retiras el alfil primero, las Negras responden a5! colocando su peón en casilla oscura y aliviando su posición.',
-                      f3f4: 'Antes de mover el rey, fija el flanco de dama negro con a5! para impedir que el rival se libere.',
+                      f3g4: 'Si mueves el rey primero, las Negras responden ...h5+! colocando su peón en casilla clara y liberando su posición.',
+                      e3d2: 'Retirar el alfil primero permite ...h5! y las Negras escapan del bloqueo en casillas oscuras.',
                     },
                     praise:
-                      '¡a5! Congelas a6 y b7 en casillas claras para toda la partida: el alfil negro queda encerrado tras sus propios peones.',
+                      '¡h5! Congelas h6 y g7 en casillas oscuras para toda la partida: el alfil negro queda encerrado tras sus propios peones.',
                     whyNotHint:
-                      'Avanza el peón de a4 a a5 para impedir ...a5 y fijar los peones negros en casillas claras.',
-                    hintArrow: { from: 'a4', to: 'a5', brush: 'green' },
+                      'Avanza el peón de h4 a h5 para impedir ...h5 y fijar los peones negros en casillas oscuras.',
+                    hintArrow: { from: 'h4', to: 'h5', brush: 'green' },
+                  },
+                  {
+                    acceptedUcis: ['f3g4'],
+                    commonMistakes: {
+                      e3d2: 'No hace falta retirar el alfil de e3: ¡activa tu rey por casillas claras (Rg4!) mirando hacia f5!',
+                      f3e2: 'Retroceder con Re2 cede iniciativa; avanza tu rey a g4 para invadir por f5.',
+                    },
+                    praise:
+                      '¡Rg4! Con las debilidades fijas en casillas oscuras, tu rey marcha invulnerable por las casillas claras hacia f5.',
+                    whyNotHint:
+                      'Activa tu rey a g4 por las casillas claras que el alfil negro no puede controlar.',
+                    hintArrow: { from: 'f3', to: 'g4', brush: 'green' },
                   },
                 ],
               },
@@ -4312,31 +4336,32 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
             exercises: [
               {
                 id: 'eg-5-9-c1',
-                fen: '8/3P4/4K2k/2B5/7b/8/8/8 w - - 0 1',
+                fen: '8/5P2/k3K3/6B1/1b6/8/8/8 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Tu peón está a un paso de coronar, pero Ah4 vigila d8. ¡Intercepta la diagonal con seguridad y corona en 2 jugadas!',
+                  'Tu peón de f7 está a un paso de coronar, pero Ab4 vigila f8. ¡Intercepta la diagonal con seguridad y corona en 2 jugadas!',
                 steps: [
                   {
-                    acceptedUcis: ['c5e7'],
-                    opponentReplyUci: 'h4e7',
+                    acceptedUcis: ['g5e7'],
+                    opponentReplyUci: 'b4e7',
                     commonMistakes: {
-                      d7d8q: '¡Blunder! Ah4 captura inmediatamente tu dama con Axd8.',
-                      c5d4: 'Ad4 no intercepta la diagonal h4-d8 y pierdes el tiempo decisivo.',
+                      f7f8q: '¡Error grave! Ab4 captura inmediatamente tu dama con Axf8.',
+                      g5f6: 'Af6 no intercepta la diagonal b4-f8 y pierdes el tiempo decisivo.',
+                      e6d7: 'Rd7 permite ...Af8! y el alfil negro bloquea la casilla de coronación.',
                     },
                     praise:
-                      '¡Ae7! Interceptas la diagonal bajo la protección de Re6: el negro no tiene escapatoria.',
+                      '¡Ae7! Interceptas la diagonal b4-f8 bajo la protección de Re6: el negro no tiene escapatoria.',
                     whyNotHint:
-                      'Coloca tu alfil en e7 (en la diagonal h4-d8 y protegido por tu rey).',
-                    hintArrow: { from: 'c5', to: 'e7', brush: 'green' },
+                      'Coloca tu alfil en e7 (en la diagonal b4-f8 y protegido por tu rey).',
+                    hintArrow: { from: 'g5', to: 'e7', brush: 'green' },
                   },
                   {
                     acceptedUcis: ['e6e7'],
                     commonMistakes: {
-                      d7d8q: 'Captura primero el alfil negro de e7 para despejar d8.',
+                      f7f8q: '¡Cuidado! El alfil negro de e7 sigue controlando f8 y tomaría tu dama (Axf8). ¡Recaptura primero en e7!',
                     },
                     praise:
-                      '¡Rxe7! Camino libre hacia d8=D en la siguiente jugada.',
+                      '¡Rxe7! Camino libre hacia f8=D en la siguiente jugada.',
                     whyNotHint: 'Recaptura el alfil negro en e7 con tu rey.',
                     hintArrow: { from: 'e6', to: 'e7', brush: 'green' },
                   },
@@ -4536,99 +4561,102 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
             exercises: [
               {
                 id: 'eg-5-10-p1',
-                fen: '8/5k2/4b3/4P3/3B1P2/6K1/8/8 b - - 0 1',
-                orientation: 'b',
+                fen: '8/8/1k6/2p1b3/3p4/3B4/2K5/8 w - - 0 1',
+                orientation: 'w',
                 prompt:
-                  'Tienes DOS peones de menos, pero los alfiles son de distinto color. Construye el bloqueo invulnerable en casillas claras en 2 jugadas.',
+                  'Juegas con Blancas con DOS peones de menos, pero los alfiles son de distinto color. Construye el bloqueo invulnerable en casillas claras en 2 jugadas.',
                 steps: [
                   {
-                    acceptedUcis: ['f7g6'],
-                    opponentReplyUci: 'g3f3',
+                    acceptedUcis: ['c2b3'],
+                    opponentReplyUci: 'b6c6',
                     commonMistakes: {
-                      f7e7: 'Re7 deja que las Blancas jueguen Rf3-e4-f5 ganando demasiado espacio en casillas claras.',
-                      e6c4: 'Alejar el alfil de e6-f5 permite a las Blancas empujar f5 y e6 rompiendo tu bloqueo.',
+                      c2d2: 'Rd2 cede el control de c4 y permite a las Negras avanzar con ventaja de espacio.',
+                      d3f5: 'Alejar el alfil de d3-c4 permite a las Negras empujar ...c4+ y ...d3 rompiendo tu bloqueo.',
                     },
                     praise:
-                      '¡Rg6! Activas tu rey hacia la casilla clara f5 mientras el alfil domina e6.',
+                      '¡Rb3! Activas tu rey hacia la casilla clara c4 mientras tu alfil bloquea d4 desde d3.',
                     whyNotHint:
-                      'Acércate con tu rey a g6 rumbo a la casilla clara f5 para sellar el bloqueo.',
-                    hintArrow: { from: 'f7', to: 'g6', brush: 'green' },
+                      'Acércate con tu rey a b3 rumbo a la casilla clara c4 para sellar el bloqueo.',
+                    hintArrow: { from: 'c2', to: 'b3', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['g6f5'],
+                    acceptedUcis: ['b3c4'],
                     commonMistakes: {
-                      e6b3: 'No abandones el control de las casillas claras clave (e6/f5) frente a los peones blancos.',
+                      d3c4: 'Es mucho mejor instalar el REY en c4 (Rc4!) manteniendo tu alfil libre vigilando d3; así la fortaleza es totalmente inexpugnable.',
+                      b3a4: 'Ra4 abandona c4 y permite a las Negras avanzar ...c4 rompiendo la muralla.',
                     },
                     praise:
-                      '¡Rf5! Bloqueo perfecto en casillas claras: el alfil blanco de casillas oscuras no puede desalojarte jamás. ¡Tablas!',
+                      '¡Rc4! Bloqueo perfecto en casillas claras (c4 y d3): el alfil negro de casillas oscuras no puede desalojarte jamás. ¡Tablas!',
                     whyNotHint:
-                      'Instala tu rey en la casilla clara f5 para sellar la muralla.',
-                    hintArrow: { from: 'g6', to: 'f5', brush: 'green' },
+                      'Instala tu rey en la casilla clara c4 frente al peón c5 para sellar la muralla.',
+                    hintArrow: { from: 'b3', to: 'c4', brush: 'green' },
                   },
                 ],
               },
               {
                 id: 'eg-5-10-p2',
-                fen: '8/3k4/8/P4P2/4K3/3B4/8/4b3 w - - 0 1',
+                fen: '8/4k3/8/2P4P/3K4/1b2B3/8/8 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Tienes dos peones pasados muy separados (a5 y f5) con alfiles de distinto color. ¡Estira la defensa del alfil negro en 2 jugadas!',
+                  'Tienes dos peones pasados muy separados (c5 y h5) con alfiles de distinto color. ¡Estira la defensa del alfil negro en 2 jugadas!',
                 steps: [
                   {
-                    acceptedUcis: ['a5a6'],
-                    opponentReplyUci: 'e1f2',
+                    acceptedUcis: ['h5h6'],
+                    opponentReplyUci: 'b3g8',
                     commonMistakes: {
-                      d3c4: 'Ac4 no presiona de inmediato ninguno de los dos peones pasados: ¡empuja a6!',
-                      e4d5: 'Rd5 permite Af2 bloqueando a7 antes de que lances los dos peones a la vez.',
+                      e3f4: 'Af4 no presiona de inmediato ninguno de los dos peones pasados: ¡empuja h6!',
+                      d4e5: 'Re5 permite ...Ag8 bloqueando h7 antes de que lances los dos peones a la vez.',
                     },
                     praise:
-                      '¡a6! Obligas al alfil negro a correr al extremo izquierdo para frenar la coronación.',
+                      '¡h6! Obligas al alfil negro a correr hasta g8 para frenar la coronación en h8.',
                     whyNotHint:
-                      'Avanza el peón alejado de a5 a a6 para desviar al alfil negro.',
-                    hintArrow: { from: 'a5', to: 'a6', brush: 'green' },
+                      'Avanza el peón alejado de h5 a h6 para desviar al alfil negro hacia el extremo derecho.',
+                    hintArrow: { from: 'h5', to: 'h6', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['f5f6', 'e4e5'],
+                    acceptedUcis: ['c5c6', 'd4e5'],
                     commonMistakes: {
-                      a6a7: 'a7 permite Axa7 y pierdes gratis tu peón pasado alejado!',
+                      h6h7: '¡Error! h7 permite ...Axh7 y pierdes gratis tu peón pasado de la columna h.',
                     },
                     praise:
-                      '¡Imparable! Mientras el alfil negro está atado al peón a6, tu peón f y tu rey deciden en el otro extremo.',
+                      '¡Imparable! Mientras el alfil negro está atado al peón h6 desde g8, tu peón c y tu rey deciden en el otro extremo.',
                     whyNotHint:
-                      'Ahora que el alfil negro se desvió para frenar a6, avanza tu segundo peón pasado (f6) o tu rey (Re5).',
-                    hintArrow: { from: 'f5', to: 'f6', brush: 'green' },
+                      'Ahora que el alfil negro se desvió a g8 para frenar h6, avanza tu segundo peón pasado (c6) o tu rey (Re5).',
+                    hintArrow: { from: 'c5', to: 'c6', brush: 'green' },
                   },
                 ],
               },
               {
                 id: 'eg-5-10-p3',
-                fen: '8/4k3/8/1P4P1/3K4/4B3/8/3b4 w - - 0 1',
-                orientation: 'w',
+                fen: '4B3/8/3b4/4k3/1p4p1/8/3K4/8 b - - 0 1',
+                orientation: 'b',
                 prompt:
-                  'Dos peones pasados separados por 4 columnas (b5 y g5). Lanza el peón b y apoya el avance ganador con tu rey en 2 jugadas.',
+                  'Juegas con Negras y tienes dos peones pasados separados por 4 columnas (b4 y g4). Lanza el peón g y apoya el avance ganador con tu rey en 2 jugadas.',
                 steps: [
                   {
-                    acceptedUcis: ['b5b6'],
-                    opponentReplyUci: 'd1f3',
+                    acceptedUcis: ['g4g3'],
+                    opponentReplyUci: 'e8c6',
                     commonMistakes: {
-                      e3f4: 'No hace falta mover el alfil todavía: ¡empuja b6 para obligar al alfil negro a tomar la diagonal h1-a8!',
+                      d6c5: 'No hace falta mover el alfil todavía: ¡empuja ...g3! para obligar al alfil blanco a tomar la gran diagonal a8-h1!',
+                      b4b3: '...b3 permite Ac6-a4 frenando el peón b antes de estirar al alfil blanco con ...g3!.',
                     },
                     praise:
-                      '¡b6! Obligas al alfil negro a colocarse en f3 para vigilar b7-b8.',
+                      '¡g3! Obligas al alfil blanco a colocarse en c6 para vigilar g2-g1.',
                     whyNotHint:
-                      'Empuja el peón de b5 a b6 para atar al alfil negro a la gran diagonal.',
-                    hintArrow: { from: 'b5', to: 'b6', brush: 'green' },
+                      'Empuja el peón de g4 a g3 para atar al alfil blanco a la gran diagonal.',
+                    hintArrow: { from: 'g4', to: 'g3', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['d4e5'],
+                    acceptedUcis: ['e5d4'],
                     commonMistakes: {
-                      b6b7: 'b7 permite Axb7 y pierdes tu peón pasado gratis!',
+                      g3g2: '¡Error! ...g2 permite Axg2 y pierdes tu peón pasado gratis.',
+                      e5f4: '...Rf4 se aleja del peón b: centraliza tu rey en la casilla oscura d4 rumbo a c3.',
                     },
                     praise:
-                      '¡Re5! Centralizas el rey rumbo a f6-g6 para escoltar el peón g mientras el alfil negro está atado a b6.',
+                      '¡Rd4! Centralizas el rey por casillas oscuras rumbo a c3-b3 para escoltar el peón b mientras el alfil blanco está atado a g3.',
                     whyNotHint:
-                      'Avanza tu rey hacia el flanco de rey (Re5 -> Rf6) para apoyar el peón de g5.',
-                    hintArrow: { from: 'd4', to: 'e5', brush: 'green' },
+                      'Avanza tu rey hacia el flanco de dama (Rd4 -> Rc3) para apoyar el peón de b4.',
+                    hintArrow: { from: 'e5', to: 'd4', brush: 'green' },
                   },
                 ],
               },
@@ -4788,33 +4816,34 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
               },
               {
                 id: 'eg-5-10-c2',
-                fen: '8/5k2/p1p1b1p1/P1P1P1P1/1P3N2/5K2/8/8 w - - 0 1',
+                fen: '8/2k5/1p1b1p1p/1P1P1P1P/2N3P1/2K5/8/8 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Caballo bueno contra Alfil malo: todos los peones negros están atascados en casillas claras. Activa tu rey hacia el centro dominante (2 jugadas).',
+                  'Caballo bueno contra Alfil malo: todos los peones negros están atascados en casillas oscuras. Activa tu rey por las casillas claras hacia el centro dominante (2 jugadas).',
                 steps: [
                   {
-                    acceptedUcis: ['f3e4'],
-                    opponentReplyUci: 'e6f5',
+                    acceptedUcis: ['c3d4'],
+                    opponentReplyUci: 'd6c5',
                     commonMistakes: {
-                      f4e6: 'Si cambias tu gran caballo por el alfil malo ahora, tras Rxe6 todavía puedes ganar, pero activar el rey primero es más aplastante.',
-                      f3g3: 'Rg3 es demasiado pasiva: ¡tu rey debe invadir por las casillas oscuras centrales!',
+                      c4d6: 'Cambiar tu gran caballo por el alfil malo ahora deja a las Negras resistir más tiempo; ¡activar tu rey primero es mucho más aplastante!',
+                      c3b3: 'Rb3 es demasiado pasiva: ¡tu rey debe invadir por las casillas claras centrales!',
                     },
                     praise:
-                      '¡Re4! Tu rey marcha por las casillas oscuras que el alfil negro de casillas claras no puede defender.',
+                      '¡Rd4! Tu rey marcha por las casillas claras que el alfil negro de casillas oscuras no puede defender.',
                     whyNotHint:
-                      'Avanza tu rey hacia el centro (Re4) por las casillas oscuras.',
-                    hintArrow: { from: 'f3', to: 'e4', brush: 'green' },
+                      'Avanza tu rey hacia el centro (Rd4) por las casillas claras.',
+                    hintArrow: { from: 'c3', to: 'd4', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['e4d4'],
+                    acceptedUcis: ['d4e4'],
                     commonMistakes: {
-                      e4f3: 'No retrocedas: avanza tu rey a d4 mirando hacia c5 y dominando el tablero.',
+                      d4c3: 'No retrocedas a c3: avanza tu rey a e4 mirando hacia el flanco de rey y dominando el tablero.',
+                      d4d3: 'Rd3 cede espacio en el centro; instala tu rey en la casilla clara dominante e4.',
                     },
                     praise:
-                      '¡Rd4! Dominación total de Caballo + Rey sobre el alfil malo negro.',
-                    whyNotHint: 'Coloca tu rey en la casilla central dominante d4.',
-                    hintArrow: { from: 'e4', to: 'd4', brush: 'green' },
+                      '¡Re4! Dominación total de Caballo + Rey por casillas claras sobre el alfil malo negro.',
+                    whyNotHint: 'Coloca tu rey en la casilla central dominante e4.',
+                    hintArrow: { from: 'd4', to: 'e4', brush: 'green' },
                   },
                 ],
               },
@@ -5254,35 +5283,36 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
               },
               {
                 id: 'eg-6-11-c2',
-                fen: '7k/P5p1/7p/8/Q7/6q1/6P1/7K b - - 0 1',
-                orientation: 'b',
+                fen: 'k7/1p6/1Q6/7q/8/P7/1P5p/K7 w - - 0 1',
+                orientation: 'w',
                 prompt:
-                  'Las Blancas amenazan coronar a8=D en la siguiente jugada. ¡Encuentra el jaque perpetuo salvador en 2 jugadas!',
+                  'Las Negras amenazan coronar ...h1=D en la siguiente jugada. ¡Encuentra el jaque perpetuo salvador con Blancas en 2 jugadas!',
                 steps: [
                   {
-                    acceptedUcis: ['g3e1'],
-                    opponentReplyUci: 'h1h2',
+                    acceptedUcis: ['b6d8'],
+                    opponentReplyUci: 'a8a7',
                     commonMistakes: {
-                      g3g6: 'Dg6 permite a8=D+ y pierdes de inmediato.',
-                      g3d6: 'Dd6 permite a8=D+ y la partida se acaba.',
+                      b6a6: '¡Error! Da6+ permite ...bxa6 y pierdes la dama de inmediato.',
+                      b6b3: 'Db3 permite ...h1=D+ y pierdes al instante.',
+                      b6c5: 'Dc5 permite ...Dxc5 o ...h1=D+ y la partida se acaba.',
                     },
                     praise:
-                      '¡De1+! Atacas al rey blanco desprotegido en la primera fila sin darle respiro.',
+                      '¡Dd8+! Atacas al rey negro desprotegido en la octava fila sin darle respiro.',
                     whyNotHint:
-                      'Da jaque inmediatamente en la primera fila (De1+) explotando al rey en h1.',
-                    hintArrow: { from: 'g3', to: 'e1', brush: 'green' },
+                      'Da jaque inmediatamente en la octava fila (Dd8+) explotando al rey en a8.',
+                    hintArrow: { from: 'b6', to: 'd8', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['e1e5'],
+                    acceptedUcis: ['d8d4'],
                     commonMistakes: {
-                      e1h4: '¡Cuidado! Dh4+ regala la dama a la dama blanca de a4 con Dxh4!',
-                      e1a5: 'Da5 permite Dxa5 y pierdes la dama.',
+                      d8a5: '¡Cuidado! Da5+ regala tu dama a la dama negra de h5 con ...Dxa5.',
+                      d8b6: '¡Error! Db6+ permite ...Rxb6 y pierdes la dama.',
                     },
                     praise:
-                      '¡De5+! Si Rh1 sigue De1+, y si g3 sigue De2+ Rg1 De1+: ¡jaque perpetuo imparable!',
+                      '¡Dd4+! Si ...Ra8 sigue Dd8+, y si ...b6 sigue Dd7+ Rb8 Dd8+: ¡jaque perpetuo imparable!',
                     whyNotHint:
-                      'Da jaque en la diagonal b8-h2 (De5+) evitando la cuarta fila controlada por Da4.',
-                    hintArrow: { from: 'e1', to: 'e5', brush: 'green' },
+                      'Da jaque en la diagonal g1-a7 (Dd4+) evitando la quinta fila controlada por Dh5.',
+                    hintArrow: { from: 'd8', to: 'd4', brush: 'green' },
                   },
                 ],
               },
@@ -5457,67 +5487,69 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
             exercises: [
               {
                 id: 'eg-6-12-p1',
-                fen: '2r3k1/p4pp1/7p/1P6/7P/6P1/5PK1/R7 w - - 0 1',
+                fen: '1k3r2/1pp4p/p7/6P1/P7/1P6/1KP5/7R w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Aplica el principio de las dos debilidades: invade la séptima fila capturando a7 y luego lanza tu peón pasado para atar a la torre negra (2 jugadas).',
+                  'Aplica el principio de las dos debilidades en el flanco de rey: invade la séptima fila capturando h7 y luego lanza tu peón pasado para atar a la torre negra (2 jugadas).',
                 steps: [
                   {
-                    acceptedUcis: ['a1a7'],
-                    opponentReplyUci: 'c8c3',
+                    acceptedUcis: ['h1h7'],
+                    opponentReplyUci: 'f8f5',
                     commonMistakes: {
-                      b5b6: 'Si empujas b6 antes de tomar a7, las Negras juegan Tb8 atacando b6 y manteniéndose más activas.',
-                      g2f3: 'Activar el rey ahora permite Tc5 atacando b5 y complicando la técnica.',
+                      g5g6: 'Si empujas g6 antes de tomar h7, las Negras juegan ...Tg8 atacando g6 y manteniéndose más activas.',
+                      b2c3: 'Activar el rey ahora permite ...Tf5 atacando g5 y complicando la técnica.',
                     },
                     praise:
-                      '¡Txa7! Tomas la séptima fila presionando el flanco de rey mientras preparas el avance de b5.',
+                      '¡Txh7! Tomas la séptima fila presionando el flanco de dama negro mientras preparas el avance de g5.',
                     whyNotHint:
-                      'Captura el peón de a7 invadiendo la séptima fila con tu torre.',
-                    hintArrow: { from: 'a1', to: 'a7', brush: 'green' },
+                      'Captura el peón de h7 invadiendo la séptima fila con tu torre.',
+                    hintArrow: { from: 'h1', to: 'h7', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['b5b6'],
+                    acceptedUcis: ['g5g6'],
                     commonMistakes: {
-                      a7a8: 'No regales la séptima fila: empuja b6 para crear la segunda amenaza decisiva.',
+                      h7h8: 'No abandones la séptima fila ni dejes caer g5: empuja g6 para crear la segunda amenaza decisiva.',
+                      h7g7: 'Tg7 cede la séptima fila y es más pasiva que lanzar de inmediato tu peón pasado con g6!.',
                     },
                     praise:
-                      '¡b6! Ahora la torre negra queda atada al flanco de dama mientras tu torre en a7 domina la séptima fila.',
+                      '¡g6! Ahora la torre negra queda atada al peón pasado del flanco de rey mientras tu torre en h7 domina la séptima fila.',
                     whyNotHint:
-                      'Avanza tu peón pasado a b6 para atar definitivamente a la torre negra.',
-                    hintArrow: { from: 'b5', to: 'b6', brush: 'green' },
+                      'Avanza tu peón pasado a g6 para escapar de Tf5 y atar definitivamente a la torre negra.',
+                    hintArrow: { from: 'g5', to: 'g6', brush: 'green' },
                   },
                 ],
               },
               {
                 id: 'eg-6-12-p2',
-                fen: '8/1p1b2k1/p4pp1/P6p/7P/3B1PP1/5K2/8 w - - 0 1',
+                fen: '8/1k2b1p1/1pp4p/p6P/P7/1PP1B3/2K5/8 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Las debilidades negras en a6 y b7 ya están fijas. Aplica «no tengas prisa»: centraliza tu rey hacia d4 antes de abrir el segundo frente (2 jugadas).',
+                  'Las debilidades negras en h6 y g7 ya están fijas. Aplica «no tengas prisa»: centraliza tu rey hacia e4 antes de abrir el segundo frente (2 jugadas).',
                 steps: [
                   {
-                    acceptedUcis: ['f2e3'],
-                    opponentReplyUci: 'g7f7',
+                    acceptedUcis: ['c2d3'],
+                    opponentReplyUci: 'b7c7',
                     commonMistakes: {
-                      g3g4: 'Abrir g4 precipitadamente antes de activar tu rey da contrajuego innecesario a las Negras.',
-                      f3f4: 'f4 debilita tus propias casillas claras antes de centralizar el rey.',
+                      b3b4: 'Abrir b4 precipitadamente antes de activar tu rey da contrajuego innecesario a las Negras tras ...axb4.',
+                      c3c4: 'c4 debilita tus casillas centrales antes de centralizar el rey.',
                     },
                     praise:
-                      '¡Re3! Mejoras primero a tu rey con paciencia de Gran Maestro.',
+                      '¡Rd3! Mejoras primero a tu rey con paciencia de Gran Maestro.',
                     whyNotHint:
-                      'Activa tu rey hacia el centro (Re3) antes de tocar los peones.',
-                    hintArrow: { from: 'f2', to: 'e3', brush: 'green' },
+                      'Activa tu rey hacia el centro (Rd3) antes de tocar los peones.',
+                    hintArrow: { from: 'c2', to: 'd3', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['e3d4'],
+                    acceptedUcis: ['d3e4'],
                     commonMistakes: {
-                      e3f4: 'Rd4 es aún más fuerte: domina el centro y amenaza entrar en c5 atacando el flanco de dama negro.',
+                      d3c4: 'Rc4 permite ...b5+! dando contrajuego en el flanco de dama; Re4 domina el centro mirando hacia f5.',
+                      c3c4: 'Todavía no toques los peones: completa primero la centralización de tu rey en e4.',
                     },
                     praise:
-                      '¡Rd4! Rey perfectamente centralizado amenazando ambos flancos a la vez.',
+                      '¡Re4! Rey perfectamente centralizado amenazando invadir por f5 y ambos flancos a la vez.',
                     whyNotHint:
-                      'Lleva tu rey a la casilla central d4 mirando hacia c5 y el centro.',
-                    hintArrow: { from: 'e3', to: 'd4', brush: 'green' },
+                      'Lleva tu rey a la casilla central e4 mirando hacia f5 y el centro.',
+                    hintArrow: { from: 'd3', to: 'e4', brush: 'green' },
                   },
                 ],
               },
@@ -5677,68 +5709,69 @@ export const ENDGAME_CHAPTERS: FundamentalChapter[] = [
             exercises: [
               {
                 id: 'eg-6-12-c1',
-                fen: '8/6k1/6p1/8/5r2/4Q3/6K1/8 b - - 0 1',
-                orientation: 'b',
+                fen: '8/1k6/3q4/2R5/8/1P6/1K6/8 w - - 0 1',
+                orientation: 'w',
                 prompt:
-                  'Defiendes Torre y Peón contra Dama. ¡Construye y mantén la fortaleza impenetrable de la quinta fila en 2 jugadas exactas!',
+                  'Defiendes Torre y Peón contra Dama con Blancas en el flanco de dama. ¡Construye y mantén la fortaleza impenetrable de la cuarta fila en 2 jugadas exactas!',
                 steps: [
                   {
-                    acceptedUcis: ['f4f5'],
-                    opponentReplyUci: 'e3e7',
+                    acceptedUcis: ['c5c4'],
+                    opponentReplyUci: 'd6d2',
                     commonMistakes: {
-                      f4g4: '¡Error grave! Alejar la torre de la protección de g6 permite al rey blanco cruzar la quinta fila o atacar tu torre con dobles de dama.',
-                      g7f7: 'Si no subes primero Tf5, las Blancas juegan De5 o Da7+ impidiéndote montar el muro en la quinta fila.',
+                      c5b5: '¡Error grave! Alejar la torre de la protección de b3 permite al rey negro cruzar la cuarta fila o atacar tu torre con dobles de dama.',
+                      b2c2: 'Si no bajas primero Tc4, las Negras juegan ...Dd4 o ...Dh2+ impidiéndote montar el muro en la cuarta fila.',
                     },
                     praise:
-                      '¡Tf5! Tu torre queda protegida por g6 y corta al rey blanco en la quinta fila.',
+                      '¡Tc4! Tu torre queda protegida por b3 y corta al rey negro en la cuarta fila.',
                     whyNotHint:
-                      'Coloca tu torre en la quinta fila protegida por tu peón de g6 (Tf5).',
-                    hintArrow: { from: 'f4', to: 'f5', brush: 'green' },
+                      'Coloca tu torre en la cuarta fila protegida por tu peón de b3 (Tc4).',
+                    hintArrow: { from: 'c5', to: 'c4', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['g7h6'],
+                    acceptedUcis: ['b2a3'],
                     commonMistakes: {
-                      f5f7: '¡No desarmes tu fortaleza! Si tapas con Tf7 dejas de cortar la quinta fila y permites que el rey blanco invada.',
-                      g7g8: 'Si retrocedes a g8 dejas sin defensa tu peón de g6: ¡mantén el rey pegado a g6 en h6!',
+                      c4c2: '¡No desarmes tu fortaleza! Si tapas con Tc2 dejas de cortar la cuarta fila y permites que el rey negro invada.',
+                      b2b1: 'Si retrocedes a b1 dejas sin defensa tu peón de b3: ¡mantén el rey pegado a b3 en a3!',
+                      b2a1: 'Ra1 abandona la defensa de b3; mantén el triángulo Rey-Peón-Torre unido jugando Ra3!.',
                     },
                     praise:
-                      '¡Rh6! Mantienes unido el triángulo Rey-Peón-Torre sin mover tu torre de f5: fortaleza invulnerable.',
+                      '¡Ra3! Mantienes unido el triángulo Rey-Peón-Torre sin mover tu torre de c4: fortaleza invulnerable.',
                     whyNotHint:
-                      'Mueve el rey a h6 manteniéndolo pegado a la defensa de g6 sin tocar tu torre de f5.',
-                    hintArrow: { from: 'g7', to: 'h6', brush: 'green' },
+                      'Mueve el rey a a3 manteniéndolo pegado a la defensa de b3 sin tocar tu torre de c4.',
+                    hintArrow: { from: 'b2', to: 'a3', brush: 'green' },
                   },
                 ],
               },
               {
                 id: 'eg-6-12-c2',
-                fen: '8/5k2/p3p3/Pp1pPb2/1P1P4/4K3/8/5R2 w - - 0 1',
+                fen: '8/2k5/3p3p/2bPp1pP/4P1P1/3K4/8/2R5 w - - 0 1',
                 orientation: 'w',
                 prompt:
-                  'Todas las columnas están cerradas y las Negras creen tener una fortaleza con su alfil en f5. ¡Demuele la falsa fortaleza en 2 jugadas!',
+                  'Todas las columnas están cerradas y las Negras creen tener una fortaleza con su alfil en c5. ¡Demuele la falsa fortaleza en 2 jugadas!',
                 steps: [
                   {
-                    acceptedUcis: ['f1f5'],
-                    opponentReplyUci: 'e6f5',
+                    acceptedUcis: ['c1c5'],
+                    opponentReplyUci: 'd6c5',
                     commonMistakes: {
-                      f1h1: 'Buscar columnas inexistentes no rompe nada: el tablero está sellado y tu rey necesita entrar por f4-g5.',
-                      e3f3: 'Rf3 bloquea tu propia columna f y deja vivo al alfil negro vigilando todas las entradas.',
+                      c1a1: 'Buscar columnas inexistentes no rompe nada: el tablero está sellado y tu rey necesita entrar por c4-b5.',
+                      d3c3: 'Rc3 bloquea tu propia columna c y deja vivo al alfil negro vigilando todas las entradas.',
                     },
                     praise:
-                      '¡Txf5!! Brillante sacrificio posicional de calidad que demuele la fortaleza negra.',
+                      '¡Txc5!! Brillante sacrificio posicional de calidad que demuele la fortaleza negra.',
                     whyNotHint:
-                      'Sacrifica tu torre por el alfil bloqueador de f5 (Txf5!!) para entrar en un final de peones ganado.',
-                    hintArrow: { from: 'f1', to: 'f5', brush: 'green' },
+                      'Sacrifica tu torre por el alfil bloqueador de c5 (Txc5!!) para entrar en un final de peones ganado.',
+                    hintArrow: { from: 'c1', to: 'c5', brush: 'green' },
                   },
                   {
-                    acceptedUcis: ['e3f4'],
+                    acceptedUcis: ['d3c4'],
                     commonMistakes: {
-                      e3f3: 'Rf3 es demasiado lenta: ¡Rf4 ataca directamente f5 y amenaza entrar en g5 ganando de inmediato!',
+                      d3c3: 'Rc3 es demasiado lenta: ¡Rc4 ataca directamente c5 y amenaza invadir por b5 ganando de inmediato!',
                     },
                     praise:
-                      '¡Rf4! Tras Re6 Rg5 el peón f5 cae y tu peón pasado e5 corona sin oposición. ¡Conversión de Gran Maestro!',
+                      '¡Rc4! Tras ...Rd6 Rb5 el peón c5 cae en zugzwang y tu peón pasado d5 corona sin oposición. ¡Conversión de Gran Maestro!',
                     whyNotHint:
-                      'Avanza tu rey a f4 para atacar f5 e invadir por g5.',
-                    hintArrow: { from: 'e3', to: 'f4', brush: 'green' },
+                      'Avanza tu rey a c4 para atacar c5 e invadir por b5.',
+                    hintArrow: { from: 'd3', to: 'c4', brush: 'green' },
                   },
                 ],
               },

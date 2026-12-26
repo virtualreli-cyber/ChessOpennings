@@ -26,6 +26,24 @@ function resolveRecipient_() {
   );
 }
 
+/**
+ * EJECUTA ESTA FUNCIÓN UNA SOLA VEZ desde el editor de Apps Script (botón "Ejecutar")
+ * para conceder permiso a MailApp.sendEmail (https://www.googleapis.com/auth/script.send_mail).
+ * Después ve a Implementar -> Gestionar implementaciones -> Editar (lápiz) -> Nueva versión -> Implementar.
+ */
+function autorizarPermisos() {
+  var recipient = resolveRecipient_();
+  if (!recipient) {
+    throw new Error('Rellena FALLBACK_RECIPIENT arriba con tu correo y vuelve a ejecutar autorizarPermisos.');
+  }
+  MailApp.sendEmail({
+    to: recipient,
+    subject: '[ChessOpennings] Permisos de correo activados correctamente',
+    body: 'Tu webhook de Google Apps Script ya tiene permiso para enviar peticiones de nuevas aperturas y líneas.',
+  });
+  Logger.log('Correo de prueba enviado a: ' + recipient);
+}
+
 function doGet() {
   var recipient = resolveRecipient_();
   return ContentService.createTextOutput(

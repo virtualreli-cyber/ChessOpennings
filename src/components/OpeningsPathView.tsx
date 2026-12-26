@@ -14,6 +14,7 @@ import {
 import { MiniBoardPreview } from './MiniBoardPreview';
 import { MasteryInfoModal, type MasteryInfoTarget } from './MasteryInfoModal';
 import { getPositionAtPly } from '../engine/chessNotation';
+import { buildLineTaxonomy } from '../engine/openingTaxonomy';
 import {
   computeDynamicFlashcardCount,
   computeEffectiveMastery,
@@ -132,6 +133,10 @@ export function OpeningsPathView({
   const selectedLine = useMemo(
     () => repertoire.lines.find((l) => l.id === selectedLineId) ?? repertoire.lines[0],
     [repertoire.lines, selectedLineId],
+  );
+  const selectedTaxonomy = useMemo(
+    () => buildLineTaxonomy(selectedLine, repertoire.lines),
+    [selectedLine, repertoire.lines],
   );
 
   const nowMs = Date.now();
@@ -394,6 +399,31 @@ export function OpeningsPathView({
                 </button>
               </div>
             </div>
+
+            {/* Hierarchical Taxonomy Breadcrumb (Broad -> Narrow -> ★ Exact Defining Move) */}
+            {selectedTaxonomy.milestones.length > 0 && (
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                {selectedTaxonomy.milestones.map((m, idx) => (
+                  <div key={`${m.plyIndex}-${m.name}`} className="flex items-center gap-1 shrink-0">
+                    {idx > 0 && (
+                      <ChevronRight className="w-3 h-3 text-[var(--ink-50)] shrink-0" />
+                    )}
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 ${
+                        m.isDefiningMove
+                          ? 'bg-[#FF6600] text-white shadow-2xs'
+                          : 'bg-[var(--inset)] text-[var(--ink-70)]'
+                      }`}
+                      title={`${m.levelLabel}: ${m.name}`}
+                    >
+                      {m.isDefiningMove && <Sparkles className="w-2.5 h-2.5 shrink-0" />}
+                      <span className="num-t opacity-90">{m.moveLabel}</span>
+                      <span>{m.name}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Classic Lotus Winding Vertical Node Path */}
             <div className="relative py-3 flex flex-col items-center gap-5">

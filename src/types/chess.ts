@@ -41,6 +41,8 @@ export interface AnnotatedPly {
   sentido: string;
   amenaza: string;
   intencion: string;
+  /** Optional concrete tactical threat ONLY when the move genuinely attacks/checks/pins something */
+  realThreat?: string;
   keySquares?: string[];
 }
 

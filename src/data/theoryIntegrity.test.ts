@@ -62,6 +62,10 @@ import {
 } from './fundamentals';
 import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
 import { findMatchingCatalogLine } from '../engine/openingAlternatives';
+import {
+  analyzeFinalBoardPresentState,
+  buildLineTaxonomy,
+} from '../engine/openingTaxonomy';
 import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
@@ -136,7 +140,43 @@ describe('26 Complete Openings (13 White, 13 Black) = 180 Verified Lines', () =>
         expect(p.intencion.trim().length).toBeGreaterThan(10);
         expect(Number.isFinite(p.evalCp)).toBe(true);
       }
+
+      // Guarantee ZERO duplicated narracion texts inside the same line!
+      const uniqueNarrations = new Set(line.plies.map((p) => p.narracion.trim()));
+      expect(
+        uniqueNarrations.size,
+        `Duplicate narracion found inside opening line ${line.id}`,
+      ).toBe(line.plies.length);
     }
+
+    // Verify hierarchical taxonomy & exact defining move across ALL 26 repertoires / 180 lines!
+    for (const rep of ALL_REPERTOIRES) {
+      for (const line of rep.lines) {
+        const tax = buildLineTaxonomy(line, rep.lines);
+        expect(tax.milestones.length, `Missing taxonomy milestones for ${line.id}`).toBeGreaterThanOrEqual(2);
+        const defs = tax.milestones.filter((m) => m.isDefiningMove);
+        expect(defs, `Expected exactly 1 defining move for ${line.id}`).toHaveLength(1);
+        const finalFen = getPositionAtPly(line.plies, line.plies.length).fen;
+        const snap = analyzeFinalBoardPresentState(finalFen);
+        expect(snap.summaryBullets.length).toBeGreaterThanOrEqual(2);
+      }
+    }
+
+    // Spot-check user's exact examples: Italiana vs Defensa Húngara (3...Ae7) & Gambito de Dama Aceptado (2...dxc4)
+    const italianRep = findRepertoireById('italian')!;
+    const hungarian = findOpeningLineById('it-hungarian')!;
+    const hungTax = buildLineTaxonomy(hungarian, italianRep.lines);
+    expect(hungTax.milestones.map((m) => m.name)).toContain('Peón de Rey');
+    expect(hungTax.milestones.map((m) => m.name)).toContain('Juego Abierto');
+    expect(hungTax.milestones.map((m) => m.name)).toContain('Apertura Italiana');
+    expect(hungTax.definingMoveLabel).toBe('3... Ae7');
+
+    const qgRep = findRepertoireById('queens-gambit')!;
+    const qga = findOpeningLineById('qg-qga')!;
+    const qgaTax = buildLineTaxonomy(qga, qgRep.lines);
+    expect(qgaTax.milestones.map((m) => m.name)).toContain('Peón de Dama');
+    expect(qgaTax.milestones.map((m) => m.name)).toContain('Gambito de Dama');
+    expect(qgaTax.definingMoveLabel).toBe('2... dxc4');
   });
 
   it('verifies Lotus incremental chunks cleanly cover ply 0 to end of theory for all 60 lines', () => {

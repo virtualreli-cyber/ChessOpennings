@@ -255,12 +255,9 @@ export function FundamentalLessonModal({
     speechNarrator.stop();
     soundEngine.playSuccess();
     await onComplete();
+    // NEVER auto-advance without explicit button click! Wait for user to tap Next or Exit.
     if (onAdvanceNext && nextItemPreview) {
       setAdvancingNext(true);
-      clearTimer();
-      timerRef.current = window.setTimeout(() => {
-        onAdvanceNext();
-      }, 1350);
     } else {
       setFinished(true);
     }
@@ -401,7 +398,7 @@ export function FundamentalLessonModal({
 
           <div className="rounded-2xl bg-[var(--inset)] p-3.5 text-left space-y-1">
             <div className="text-[10px] font-black uppercase tracking-wider text-[var(--ink-50)]">
-              Pasando automáticamente a · {nextKindLabel}
+              Siguiente paso disponible · {nextKindLabel}
             </div>
             <div className="text-sm font-black leading-snug" style={{ color: accentColor }}>
               {nextItemPreview.title}
@@ -420,7 +417,7 @@ export function FundamentalLessonModal({
               }}
               className="py-3 rounded-2xl bg-[var(--inset)] text-[var(--ink-70)] text-xs font-black"
             >
-              Salir (guardado)
+              Volver a la ruta
             </button>
             <button
               type="button"
@@ -431,7 +428,7 @@ export function FundamentalLessonModal({
               className="py-3 rounded-2xl text-white text-xs font-black shadow-md inline-flex items-center justify-center gap-1"
               style={{ backgroundColor: accentColor }}
             >
-              Continuar ya
+              Siguiente lección
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

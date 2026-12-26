@@ -448,9 +448,7 @@ class SpeechNarratorService {
     const spokenMove = sanToSpokenSpanish(ply.san);
     const moveNum = formatMoveNumber(plyIndex).replace('.', '');
     const core = `Jugada ${moveNum}. ${colorLabel} ${spokenMove}. ${ply.narracion}`;
-    const extra = includeDetails
-      ? ` Amenaza: ${ply.amenaza} Intención: ${ply.intencion}`
-      : '';
+    const extra = includeDetails && ply.realThreat ? ` Amenaza concreta: ${ply.realThreat}` : '';
     this.speakText(`${core}${extra}`);
   }
 

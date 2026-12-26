@@ -35,6 +35,8 @@ import {
   type CatalogMoveMatch,
   type SavedCustomOpeningMove,
 } from '../engine/openingAlternatives';
+import { buildLineTaxonomy } from '../engine/openingTaxonomy';
+import { findRepertoireById } from '../data/openings/repertoires';
 import { computeEffectiveMastery, computeNextSm2Progress } from '../engine/srsEngine';
 import { stockfish } from '../engine/stockfishService';
 import { speechNarrator } from '../engine/speechNarrator';
@@ -638,6 +640,10 @@ export function OpeningTrainerView({
     () => getPositionAtPly(line.plies, line.plies.length),
     [line.plies],
   );
+  const lineTaxonomy = useMemo(() => {
+    const siblings = findRepertoireById(line.repertoireId)?.lines ?? [];
+    return buildLineTaxonomy(line, siblings);
+  }, [line]);
 
   const quizItems = useMemo(
     () =>
@@ -676,8 +682,8 @@ export function OpeningTrainerView({
               {openingName}
             </h2>
             <p className="text-[11px] text-[var(--ink-50)] truncate">
-              {line.shortName} · {line.eco} ·{' '}
-              {activeChunk.isFullLine ? 'Línea completa' : `Bloque ${activeChunk.index + 1}`}
+              {line.shortName} · <strong className="text-[#FF6600] num-t">★ {lineTaxonomy.definingMoveLabel}</strong> ·{' '}
+              {activeChunk.isFullLine ? 'Completa' : `B${activeChunk.index + 1}`}
             </p>
           </div>
 
@@ -937,9 +943,11 @@ export function OpeningTrainerView({
               <p className="text-xs leading-snug text-[var(--ink)] font-medium">
                 {pausedPly.ply.narracion}
               </p>
-              <p className="text-[11px] text-[var(--ink-50)] leading-snug">
-                <strong>Intención:</strong> {pausedPly.ply.intencion}
-              </p>
+              {pausedPly.ply.realThreat && (
+                <p className="text-[11px] text-[#C6283B] leading-snug font-semibold">
+                  Amenaza: {pausedPly.ply.realThreat}
+                </p>
+              )}
             </div>
           ) : status !== 'wrong' ? (
             <div className="flex flex-wrap items-center justify-center gap-1.5 py-2">
