@@ -2,8 +2,10 @@ export type PieceColor = 'w' | 'b';
 
 export type MoveClassification =
   | 'book'
+  | 'brilliant'
   | 'only_move'
   | 'best'
+  | 'interesting'
   | 'good'
   | 'inaccuracy'
   | 'mistake'

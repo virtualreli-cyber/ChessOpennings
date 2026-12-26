@@ -123,8 +123,9 @@ export function buildStandardRequestPayload(input: OpeningRequestPayload): {
 
 /**
  * Dispatches the standardized opening/line request to the opaque Google Apps Script Web App.
- * Uses `mode: 'no-cors'` + `text/plain` JSON body so Google Apps Script accepts cross-origin
- * requests cleanly from GitHub Pages without preflight blocks or exposing any email address.
+ * Sends `text/plain;charset=utf-8` (CORS-safelisted simple POST, no preflight) so Google Apps
+ * Script's JSON response (`{ ok: true | false, error }`) can be verified cleanly.
+ * Falls back to `mode: 'no-cors'` only if a network/browser blocks reading the redirected response.
  */
 export async function submitOpeningRequest(
   input: OpeningRequestPayload,
@@ -140,14 +141,35 @@ export async function submitOpeningRequest(
   }
 
   const payload = buildStandardRequestPayload(input);
+  const bodyStr = JSON.stringify(payload);
 
   try {
-    await fetch(webhookUrl, {
+    const res = await fetch(webhookUrl, {
       method: 'POST',
-      mode: 'no-cors',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload),
+      body: bodyStr,
     });
+    const text = await res.text();
+    try {
+      const parsed = JSON.parse(text) as { ok?: boolean; error?: string };
+      if (parsed && parsed.ok === false) {
+        return {
+          ok: false,
+          status: 'error',
+          message: `El script devolvió un error: ${parsed.error ?? 'revisa los permisos de MailApp en Google Apps Script.'}`,
+        };
+      }
+    } catch {
+      // Non-JSON HTML response (e.g. login wall if "Anyone" access wasn't enabled)
+      if (!res.ok) {
+        return {
+          ok: false,
+          status: 'error',
+          message: `El webhook respondió HTTP ${res.status}. Revisa que el script esté publicado con acceso "Cualquier persona".`,
+        };
+      }
+    }
     markRequestSent(input.requestKey);
     return {
       ok: true,
@@ -155,10 +177,26 @@ export async function submitOpeningRequest(
       message: '¡Petición enviada! La recibiremos para añadirla en próximas actualizaciones.',
     };
   } catch {
-    return {
-      ok: false,
-      status: 'error',
-      message: 'No se pudo enviar la petición ahora (comprueba tu conexión a internet).',
-    };
+    // Fallback for strict browsers/extensions that block cross-origin redirect body reads
+    try {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: bodyStr,
+      });
+      markRequestSent(input.requestKey);
+      return {
+        ok: true,
+        status: 'sent',
+        message: '¡Petición enviada! La recibiremos para añadirla en próximas actualizaciones.',
+      };
+    } catch {
+      return {
+        ok: false,
+        status: 'error',
+        message: 'No se pudo enviar la petición ahora (comprueba tu conexión a internet).',
+      };
+    }
   }
 }

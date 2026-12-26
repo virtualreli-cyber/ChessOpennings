@@ -205,7 +205,7 @@ export function DailyWorkoutView({
             onClick={onGoToOpenings}
             className="text-xs font-bold text-[#FF6600] hover:underline"
           >
-            Ver 6 aperturas
+            Ver {ALL_REPERTOIRES.length} aperturas
           </button>
         </div>
 
@@ -268,7 +268,7 @@ export function DailyWorkoutView({
           <BookOpen className="w-5 h-5 text-[#C6283B]" />
           <div className="text-sm font-black">Curso y Variantes</div>
           <div className="text-[11px] text-[var(--ink-50)]">
-            6 aperturas · 60 líneas narradas
+            {ALL_REPERTOIRES.length} aperturas · {ALL_OPENING_LINES.length} líneas narradas
           </div>
         </button>
 
@@ -280,7 +280,7 @@ export function DailyWorkoutView({
           <Trophy className="w-5 h-5 text-[#2F8D1B]" />
           <div className="text-sm font-black">Entrenador de Finales</div>
           <div className="text-[11px] text-[var(--ink-50)]">
-            3 finales técnicos contra Stockfish 19
+            Curso completo de Finales + Stockfish 19
           </div>
         </button>
       </div>

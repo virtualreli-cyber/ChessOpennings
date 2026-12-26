@@ -8,6 +8,17 @@ import type { DrawShape } from 'chessground/draw';
 import { BookOpen, Check, X } from 'lucide-react';
 import type { CoachArrow, PieceColor } from '../types/chess';
 
+export type BoardSquareBadgeKind =
+  | 'book'
+  | 'good'
+  | 'wrong'
+  | 'brilliant'
+  | 'best'
+  | 'interesting'
+  | 'inaccuracy'
+  | 'mistake'
+  | 'blunder';
+
 interface ChessBoardProps {
   fen: string;
   orientation: PieceColor;
@@ -18,7 +29,7 @@ interface ChessBoardProps {
   highlightRingSquare?: string | null;
   highlightSquares?: Array<{ square: string; brush: 'green' | 'red' | 'blue' | 'yellow' }>;
   boardResetKey?: number;
-  squareBadge?: { square: string; kind: 'book' | 'good' | 'wrong' } | null;
+  squareBadge?: { square: string; kind: BoardSquareBadgeKind } | null;
   onMove: (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => void;
   maxWidthClass?: string;
 }
@@ -225,18 +236,42 @@ export function ChessBoard({
 
       {squareBadge && badgePos && (
         <div
-          className={`pointer-events-none absolute z-20 w-6 h-6 -translate-x-1/2 -translate-y-1/4 rounded-full flex items-center justify-center shadow-md border-2 border-white ${
+          className={`pointer-events-none absolute z-20 w-6 h-6 -translate-x-1/2 -translate-y-1/4 rounded-full flex items-center justify-center shadow-md border-2 border-white font-black text-[10px] leading-none ${
             squareBadge.kind === 'book'
               ? 'bg-[#B7791F] text-white'
-              : squareBadge.kind === 'good'
-                ? 'bg-[#38BA3C] text-white'
-                : 'bg-[#E53935] text-white'
+              : squareBadge.kind === 'brilliant'
+                ? 'bg-[#1BADA6] text-white'
+                : squareBadge.kind === 'best' || squareBadge.kind === 'good'
+                  ? 'bg-[#38BA3C] text-white'
+                  : squareBadge.kind === 'interesting'
+                    ? 'bg-[#2563EB] text-white'
+                    : squareBadge.kind === 'inaccuracy'
+                      ? 'bg-[#22B8CF] text-white'
+                      : squareBadge.kind === 'mistake'
+                        ? 'bg-[#E67E22] text-white'
+                        : 'bg-[#E53935] text-white'
           }`}
           style={{ left: `${Math.min(96, Math.max(4, badgePos.left))}%`, top: `${Math.max(4, badgePos.top + 3)}%` }}
         >
-          {squareBadge.kind === 'book' && <BookOpen className="w-3 h-3" />}
-          {squareBadge.kind === 'good' && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-          {squareBadge.kind === 'wrong' && <X className="w-3.5 h-3.5" strokeWidth={3} />}
+          {squareBadge.kind === 'book' ? (
+            <BookOpen className="w-3 h-3" />
+          ) : squareBadge.kind === 'good' ? (
+            <Check className="w-3.5 h-3.5" strokeWidth={3} />
+          ) : squareBadge.kind === 'wrong' ? (
+            <X className="w-3.5 h-3.5" strokeWidth={3} />
+          ) : squareBadge.kind === 'brilliant' ? (
+            '!!'
+          ) : squareBadge.kind === 'best' ? (
+            '★'
+          ) : squareBadge.kind === 'interesting' ? (
+            '!?'
+          ) : squareBadge.kind === 'inaccuracy' ? (
+            '?!'
+          ) : squareBadge.kind === 'mistake' ? (
+            '?'
+          ) : (
+            '??'
+          )}
         </div>
       )}
 

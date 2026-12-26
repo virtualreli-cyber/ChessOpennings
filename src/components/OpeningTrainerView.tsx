@@ -2,12 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   ArrowLeft,
+  BookmarkCheck,
+  BookmarkPlus,
   BookOpen,
   Check,
+  GitBranch,
   RefreshCw,
   RotateCcw,
   Search,
   Swords,
+  Trash2,
+  Undo2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -22,6 +27,14 @@ import {
   getPositionAtPly,
   toSpanishSan,
 } from '../engine/chessNotation';
+import {
+  deleteCustomOpeningMove,
+  findMatchingCatalogLine,
+  getCustomOpeningMove,
+  saveCustomOpeningMove,
+  type CatalogMoveMatch,
+  type SavedCustomOpeningMove,
+} from '../engine/openingAlternatives';
 import { computeEffectiveMastery, computeNextSm2Progress } from '../engine/srsEngine';
 import { stockfish } from '../engine/stockfishService';
 import { speechNarrator } from '../engine/speechNarrator';
@@ -45,6 +58,7 @@ type DrillPhase = 'guided' | 'recall' | 'error_review';
 
 interface WrongFeedback {
   wrongSan: string;
+  wrongUci: string;
   wrongFrom: string;
   wrongTo: string;
   wrongFenAfter: string;
@@ -52,6 +66,14 @@ interface WrongFeedback {
   expectedSan: string;
   expectedEvalCp: number;
   isReasonableAlt: boolean;
+  matchedCatalogLine: CatalogMoveMatch | null;
+  savedAsPersonal: boolean;
+}
+
+interface CustomAltAccepted {
+  move: SavedCustomOpeningMove;
+  expectedSan: string;
+  fenAfter: string;
 }
 
 interface OpeningTrainerViewProps {
@@ -65,6 +87,7 @@ interface OpeningTrainerViewProps {
   onProgressUpdated: () => Promise<void>;
   onStreakUpdated: (next: AppSettings) => void;
   onLaunchSparring: (fen: string, title: string, color: 'w' | 'b') => void;
+  onSwitchLine?: (line: OpeningLine, openingName: string, chunk: TheoryChunk) => void;
 }
 
 /**
@@ -86,6 +109,7 @@ export function OpeningTrainerView({
   onProgressUpdated,
   onStreakUpdated,
   onLaunchSparring,
+  onSwitchLine,
 }: OpeningTrainerViewProps) {
   const [activeChunk, setActiveChunk] = useState<TheoryChunk>(initialChunk);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -104,8 +128,9 @@ export function OpeningTrainerView({
   const [fen, setFen] = useState<string>(new Chess().fen());
   const [lastMove, setLastMove] = useState<[string, string] | undefined>(undefined);
   const [status, setStatus] = useState<
-    'prompt' | 'settled_ok' | 'waiting_continue' | 'wrong' | 'phase_done' | 'completed'
+    'prompt' | 'settled_ok' | 'waiting_continue' | 'wrong' | 'custom_alt' | 'phase_done' | 'completed'
   >('prompt');
+  const [boardResetKey, setBoardResetKey] = useState<number>(0);
   const [bannerMessage, setBannerMessage] = useState<string>('');
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
   const [stepsCompleted, setStepsCompleted] = useState<number>(0);
@@ -113,6 +138,7 @@ export function OpeningTrainerView({
   const [failedPliesInRecall, setFailedPliesInRecall] = useState<number[]>([]);
   const [errorReviewQueue, setErrorReviewQueue] = useState<number[]>([]);
   const [wrongFeedback, setWrongFeedback] = useState<WrongFeedback | null>(null);
+  const [customAltAccepted, setCustomAltAccepted] = useState<CustomAltAccepted | null>(null);
   const [pausedPly, setPausedPly] = useState<{ ply: AnnotatedPly; idx: number } | null>(null);
   const [savedMasterySteps, setSavedMasterySteps] = useState<number>(initialEff.steps);
   const [lastCompletedInterval, setLastCompletedInterval] = useState<number | null>(null);
@@ -192,7 +218,9 @@ export function OpeningTrainerView({
     setLastMove(pos.lastMove);
     setStatus('prompt');
     setWrongFeedback(null);
+    setCustomAltAccepted(null);
     setPausedPly(null);
+    setBoardResetKey((k) => k + 1);
     setHintLevel(phase === 'guided' ? 2 : 0);
     setStepsCompleted(0);
     if (phase === 'guided') {
@@ -210,11 +238,13 @@ export function OpeningTrainerView({
     clearTimers();
     speechNarrator.stop();
     setWrongFeedback(null);
+    setCustomAltAccepted(null);
     setPausedPly(null);
 
     const targetPly = queue[0];
     if (targetPly === undefined) {
-      setQuizOpen(true);
+      if (activeChunk.isFullLine) setQuizOpen(true);
+      else void completeChunkProgress(sessionMistakes);
       return;
     }
     const pos = getPositionAtPly(line.plies, targetPly);
@@ -254,7 +284,11 @@ export function OpeningTrainerView({
         const t = window.setTimeout(() => {
           soundEngine.playSuccess();
           setStatus('phase_done');
-          setBannerMessage('¡Errores corregidos! Vamos al mini-test aleatorio.');
+          setBannerMessage(
+            activeChunk.isFullLine
+              ? '¡Errores corregidos! Vamos al test final de la línea.'
+              : '¡Errores corregidos! Bloque listo para completar.',
+          );
         }, 720);
         timersRef.current.push(t);
       } else {
@@ -380,7 +414,6 @@ export function OpeningTrainerView({
 
     const playedUci = `${from}${to}${promotion ?? ''}`;
     if (playedUci !== expected.uci) {
-      soundEngine.playError();
       const tmp = new Chess(fen);
       let wrongSan = `${from}-${to}`;
       let wrongFenAfter = fen;
@@ -394,33 +427,76 @@ export function OpeningTrainerView({
         // ignore
       }
 
-      setSessionMistakes((m) => m + 1);
-      if (drillPhase === 'recall') {
-        setFailedPliesInRecall((prev) => (prev.includes(plyIndex) ? prev : [...prev, plyIndex]));
+      // 1. Check if the user previously saved this exact move as their personal alternative!
+      const savedAlt = getCustomOpeningMove(line.id, plyIndex);
+      if (savedAlt && savedAlt.uci === playedUci) {
+        soundEngine.playMoveEvent({
+          san: wrongSan,
+          captured: wrongSan.includes('x'),
+          isCheck: wrongSan.includes('+'),
+        });
+        setCustomAltAccepted({
+          move: savedAlt,
+          expectedSan: expectedPly.san,
+          fenAfter: wrongFenAfter,
+        });
+        setStatus('custom_alt');
+        setBannerMessage(
+          `✓ Tu jugada guardada (${toSpanishSan(savedAlt.san)}) aceptada en esta línea.`,
+        );
+        return;
+      }
+
+      // 2. Check if this move belongs to ANOTHER existing line in our 180-line catalog!
+      const matchedCatalogLine = findMatchingCatalogLine({
+        fen,
+        playedUci,
+        currentLineId: line.id,
+        currentRepertoireId: line.repertoireId,
+        preferredColor: line.color,
+      });
+
+      if (matchedCatalogLine) {
+        soundEngine.playMoveEvent({
+          san: wrongSan,
+          captured: wrongSan.includes('x'),
+          isCheck: wrongSan.includes('+'),
+        });
+      } else {
+        soundEngine.playError();
+        setSessionMistakes((m) => m + 1);
+        if (drillPhase === 'recall') {
+          setFailedPliesInRecall((prev) => (prev.includes(plyIndex) ? prev : [...prev, plyIndex]));
+        }
       }
 
       setStatus('wrong');
       setWrongFeedback({
         wrongSan,
+        wrongUci: playedUci,
         wrongFrom: from,
         wrongTo: to,
         wrongFenAfter,
         wrongEvalCp: null,
         expectedSan: expectedPly.san,
         expectedEvalCp: expectedPly.evalCp,
-        isReasonableAlt: false,
+        isReasonableAlt: Boolean(matchedCatalogLine),
+        matchedCatalogLine,
+        savedAsPersonal: false,
       });
 
-      await recordMistake({
-        lineId: line.id,
-        lineName: line.shortName,
-        chunkId: activeChunk.id,
-        plyIndex,
-        fen,
-        expectedSan: expectedPly.san,
-        wrongSan,
-      });
-      await onProgressUpdated();
+      if (!matchedCatalogLine) {
+        await recordMistake({
+          lineId: line.id,
+          lineName: line.shortName,
+          chunkId: activeChunk.id,
+          plyIndex,
+          fen,
+          expectedSan: expectedPly.san,
+          wrongSan,
+        });
+        await onProgressUpdated();
+      }
 
       // Live Stockfish 19 evaluation of user's move (exact Lotus comparison!)
       try {
@@ -432,7 +508,7 @@ export function OpeningTrainerView({
             ? {
                 ...cur,
                 wrongEvalCp: res.scoreCp,
-                isReasonableAlt: dropCp <= 55,
+                isReasonableAlt: Boolean(cur.matchedCatalogLine) || dropCp <= 55,
               }
             : null,
         );
@@ -445,7 +521,30 @@ export function OpeningTrainerView({
     await applyCorrectMove(from, to, promotion);
   };
 
+  const handleCancelWrongMove = () => {
+    setWrongFeedback(null);
+    setCustomAltAccepted(null);
+    setStatus('prompt');
+    setBoardResetKey((k) => k + 1);
+    setBannerMessage('Elige otra jugada en el tablero');
+  };
+
+  const handleSavePersonalAlternative = () => {
+    if (!wrongFeedback) return;
+    saveCustomOpeningMove({
+      lineId: line.id,
+      plyIndex,
+      fen,
+      uci: wrongFeedback.wrongUci,
+      san: wrongFeedback.wrongSan,
+      evalCp: wrongFeedback.wrongEvalCp,
+      savedAt: Date.now(),
+    });
+    setWrongFeedback((cur) => (cur ? { ...cur, savedAsPersonal: true } : null));
+  };
+
   const handleAcceptCorrectionMove = () => {
+    setCustomAltAccepted(null);
     const expectedPly = line.plies[plyIndex];
     if (!expectedPly) return;
     const exp = getExpectedMoveUci(fen, expectedPly.san);
@@ -454,27 +553,7 @@ export function OpeningTrainerView({
     void applyCorrectMove(exp.from, exp.to, promo);
   };
 
-  const handleAdvancePhase = () => {
-    if (drillPhase === 'guided') {
-      initDrillForChunk(activeChunk, 'recall');
-      return;
-    }
-    if (drillPhase === 'recall' && failedPliesInRecall.length > 0) {
-      loadErrorReviewPosition(failedPliesInRecall);
-      return;
-    }
-    setQuizOpen(true);
-  };
-
-  const handleQuizFinished = async (quizStats: {
-    totalAttempts: number;
-    correctFirstTry: number;
-    accuracyPct: number;
-    mistakesCount: number;
-  }) => {
-    setQuizOpen(false);
-    const totalSessionMistakes = sessionMistakes + quizStats.mistakesCount;
-
+  const completeChunkProgress = async (totalSessionMistakes: number) => {
     const nextProgress = computeNextSm2Progress({
       previous: existingProgress,
       chunkId: activeChunk.id,
@@ -492,8 +571,35 @@ export function OpeningTrainerView({
     setLastCompletedInterval(nextProgress.intervalDays);
     setStatus('completed');
     setBannerMessage(
-      `¡Bloque completado! Dominio: ${nextProgress.baseMasterySteps ?? 2}/10 · Repaso en ${nextProgress.intervalDays}d.`,
+      `${activeChunk.isFullLine ? '¡Línea completada!' : '¡Bloque completado!'} Dominio: ${nextProgress.baseMasterySteps ?? 2}/10 · Repaso en ${nextProgress.intervalDays}d.`,
     );
+  };
+
+  const handleAdvancePhase = () => {
+    if (drillPhase === 'guided') {
+      initDrillForChunk(activeChunk, 'recall');
+      return;
+    }
+    if (drillPhase === 'recall' && failedPliesInRecall.length > 0) {
+      loadErrorReviewPosition(failedPliesInRecall);
+      return;
+    }
+    // Mini-test ONLY at the end of the entire line (not after intermediate blocks!)
+    if (activeChunk.isFullLine) {
+      setQuizOpen(true);
+    } else {
+      void completeChunkProgress(sessionMistakes);
+    }
+  };
+
+  const handleQuizFinished = async (quizStats: {
+    totalAttempts: number;
+    correctFirstTry: number;
+    accuracyPct: number;
+    mistakesCount: number;
+  }) => {
+    setQuizOpen(false);
+    await completeChunkProgress(sessionMistakes + quizStats.mistakesCount);
   };
 
   const expectedNow =
@@ -543,7 +649,10 @@ export function OpeningTrainerView({
   );
 
   const bannerIsGreen =
-    status === 'phase_done' || status === 'completed' || status === 'settled_ok';
+    status === 'phase_done' ||
+    status === 'completed' ||
+    status === 'settled_ok' ||
+    status === 'custom_alt';
 
   return (
     <div className="fixed inset-0 z-40 h-dvh bg-[var(--page)] flex flex-col overflow-hidden">
@@ -665,17 +774,28 @@ export function OpeningTrainerView({
             lastMove={lastMove}
             arrows={drillArrows}
             hintSquare={drillHintSquare}
+            boardResetKey={boardResetKey}
             squareBadge={
               status === 'wrong' && wrongFeedback
-                ? { square: wrongFeedback.wrongTo, kind: 'wrong' }
-                : status === 'settled_ok' || status === 'phase_done' || status === 'completed'
+                ? {
+                    square: wrongFeedback.wrongTo,
+                    kind: wrongFeedback.matchedCatalogLine
+                      ? 'interesting'
+                      : wrongFeedback.isReasonableAlt
+                        ? 'inaccuracy'
+                        : 'wrong',
+                  }
+                : status === 'settled_ok' ||
+                    status === 'custom_alt' ||
+                    status === 'phase_done' ||
+                    status === 'completed'
                   ? lastMove
                     ? { square: lastMove[1], kind: 'good' }
                     : null
                   : null
             }
             onMove={handleDrillMove}
-            maxWidthClass="max-w-[min(100%,48dvh)]"
+            maxWidthClass="max-w-[min(100%,44dvh)]"
           />
         </div>
 
@@ -693,9 +813,14 @@ export function OpeningTrainerView({
               Error anterior
             </span>
           ) : status === 'wrong' && wrongFeedback ? (
-            wrongFeedback.isReasonableAlt ? (
+            wrongFeedback.matchedCatalogLine ? (
               <span>
-                <strong className="text-[#FF6600]">{toSpanishSan(wrongFeedback.wrongSan)}</strong> es jugable, pero en esta línea jugamos{' '}
+                <strong className="text-[#2563EB]">{toSpanishSan(wrongFeedback.wrongSan)}</strong> pertenece a otra línea existente:{' '}
+                <strong>{wrongFeedback.matchedCatalogLine.line.shortName}</strong>.
+              </span>
+            ) : wrongFeedback.isReasonableAlt ? (
+              <span>
+                <strong className="text-[#FF6600]">{toSpanishSan(wrongFeedback.wrongSan)}</strong> es jugable, pero esta línea sigue con{' '}
                 <strong className="text-[#2F8D1B]">{toSpanishSan(wrongFeedback.expectedSan)}</strong>.
               </span>
             ) : (
@@ -709,9 +834,87 @@ export function OpeningTrainerView({
           )}
         </div>
 
-        {/* Middle flexible area: either Paused Explanation (if enabled) OR Lotus Progress Squares */}
+        {/* Middle flexible area: Paused Explanation, Cross-Line Jump / Personal Alt Card, OR Lotus Progress Squares */}
         <div className="flex-1 min-h-0 flex flex-col justify-center px-3 overflow-y-auto">
-          {status === 'waiting_continue' && pausedPly ? (
+          {status === 'custom_alt' && customAltAccepted ? (
+            <div className="rounded-2xl bg-[#38BA3C]/10 border border-[#38BA3C]/35 p-3 space-y-2 my-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-[#2F8D1B] inline-flex items-center gap-1">
+                  <BookmarkCheck className="w-4 h-4" />
+                  Alternativa personal guardada
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteCustomOpeningMove(line.id, plyIndex);
+                    handleCancelWrongMove();
+                  }}
+                  className="text-[10px] font-bold text-[#DC2626] inline-flex items-center gap-0.5 hover:underline"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  Olvidar
+                </button>
+              </div>
+              <p className="text-[11px] text-[var(--ink-70)] leading-snug">
+                Aceptada sin penalización. Puedes explorar tu posición con Stockfish 19 o seguir la rama principal con{' '}
+                <strong>{toSpanishSan(customAltAccepted.expectedSan)}</strong>.
+              </p>
+            </div>
+          ) : status === 'wrong' && wrongFeedback ? (
+            <div className="space-y-1.5 my-1">
+              {wrongFeedback.matchedCatalogLine && onSwitchLine && (
+                <div className="rounded-2xl bg-[#2563EB]/10 border border-[#2563EB]/30 p-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-[#2563EB] inline-flex items-center gap-1">
+                      <GitBranch className="w-3 h-3" />
+                      Línea existente detectada
+                    </div>
+                    <div className="text-xs font-black truncate">
+                      {wrongFeedback.matchedCatalogLine.line.shortName}
+                    </div>
+                    <div className="text-[10px] text-[var(--ink-50)] truncate">
+                      {wrongFeedback.matchedCatalogLine.repertoireName}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const m = wrongFeedback.matchedCatalogLine!;
+                      onSwitchLine(m.line, m.repertoireName, m.chunk);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-[#2563EB] text-white text-[11px] font-black shrink-0 shadow-xs"
+                  >
+                    Saltar a esa línea →
+                  </button>
+                </div>
+              )}
+
+              {wrongFeedback.isReasonableAlt && (
+                <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-3 py-2 flex items-center justify-between gap-2">
+                  {wrongFeedback.savedAsPersonal ? (
+                    <span className="text-[11px] font-bold text-[#2F8D1B] inline-flex items-center gap-1.5">
+                      <BookmarkCheck className="w-4 h-4 shrink-0" />
+                      Guardada para futuras sesiones en esta línea.
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-[11px] text-[var(--ink-70)] leading-snug">
+                        ¿Prefieres jugar <strong>{toSpanishSan(wrongFeedback.wrongSan)}</strong> aquí?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleSavePersonalAlternative}
+                        className="px-2.5 py-1.5 rounded-lg lotus-btn-peach text-[11px] font-black inline-flex items-center gap-1 shrink-0"
+                      >
+                        <BookmarkPlus className="w-3.5 h-3.5" />
+                        Guardar para mí
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : status === 'waiting_continue' && pausedPly ? (
             <div className="lotus-card rounded-2xl p-3 space-y-1.5 my-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black text-[#FF6600]">
@@ -773,30 +976,60 @@ export function OpeningTrainerView({
           >
             Continuar
           </button>
-        ) : status === 'wrong' && wrongFeedback ? (
-          /* Exact Lotus 3-button Error Bar: Peach 🔍 (Blue Stockfish!) | Gray Wrong Move | Orange Correct Move */
+        ) : status === 'custom_alt' && customAltAccepted ? (
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setInspectorFen(wrongFeedback.wrongFenAfter)}
-              className="lotus-btn-peach w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-              title="Abrir Análisis Stockfish 19"
+              onClick={handleCancelWrongMove}
+              className="px-3 h-11 rounded-2xl bg-[var(--inset)] text-xs font-black text-[var(--ink-70)] inline-flex items-center gap-1 shrink-0"
+              title="Cancelar y elegir otra jugada"
             >
-              <Search className="w-5 h-5" />
+              <Undo2 className="w-4 h-4" />
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => setInspectorFen(customAltAccepted.fenAfter)}
+              className="flex-1 h-11 rounded-2xl lotus-btn-peach text-xs font-black inline-flex items-center justify-center gap-1"
+            >
+              <Search className="w-3.5 h-3.5" />
+              Analizar {toSpanishSan(customAltAccepted.move.san)}
+            </button>
+            <button
+              type="button"
+              onClick={handleAcceptCorrectionMove}
+              className="flex-1 h-11 rounded-2xl lotus-btn-orange text-xs font-black"
+            >
+              Seguir {toSpanishSan(customAltAccepted.expectedSan)}
+            </button>
+          </div>
+        ) : status === 'wrong' && wrongFeedback ? (
+          /* Cancel & retry + Explore played move in Unified Lichess Analyzer + Follow official line move */
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleCancelWrongMove}
+              className="px-3 h-11 rounded-2xl bg-[var(--inset)] text-xs font-black text-[var(--ink-70)] inline-flex items-center justify-center gap-1 shrink-0"
+              title="Cancelar y probar otra jugada"
+            >
+              <Undo2 className="w-4 h-4" />
+              Cancelar
             </button>
 
             <button
               type="button"
               onClick={() => setInspectorFen(wrongFeedback.wrongFenAfter)}
-              className="flex-1 h-11 rounded-2xl bg-[var(--inset)] text-sm font-black text-[var(--ink)]"
+              className="flex-1 h-11 rounded-2xl lotus-btn-peach text-xs font-black inline-flex items-center justify-center gap-1"
+              title="Analizar tu jugada en el analizador Lichess"
             >
+              <Search className="w-3.5 h-3.5 shrink-0" />
               {toSpanishSan(wrongFeedback.wrongSan)}
             </button>
 
             <button
               type="button"
               onClick={handleAcceptCorrectionMove}
-              className="flex-1 h-11 rounded-2xl lotus-btn-orange text-sm font-black"
+              className="flex-1 h-11 rounded-2xl lotus-btn-orange text-xs font-black"
             >
               {toSpanishSan(wrongFeedback.expectedSan)}
             </button>
@@ -830,7 +1063,9 @@ export function OpeningTrainerView({
                 ? 'Continuar'
                 : drillPhase === 'recall' && failedPliesInRecall.length > 0
                   ? 'Repasar errores'
-                  : 'Siguiente · Mini-test'}
+                  : activeChunk.isFullLine
+                    ? 'Test final de la línea'
+                    : 'Completar bloque'}
             </button>
           </div>
         ) : status === 'completed' ? (
@@ -860,13 +1095,23 @@ export function OpeningTrainerView({
               </button>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setQuizOpen(true)}
-                className="py-2 rounded-xl bg-[var(--inset)] text-xs font-bold"
-              >
-                Repetir mini-test
-              </button>
+              {activeChunk.isFullLine ? (
+                <button
+                  type="button"
+                  onClick={() => setQuizOpen(true)}
+                  className="py-2 rounded-xl bg-[var(--inset)] text-xs font-bold"
+                >
+                  Repetir test final
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => initDrillForChunk(activeChunk, 'recall')}
+                  className="py-2 rounded-xl bg-[var(--inset)] text-xs font-bold"
+                >
+                  Repetir bloque
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onExit}

@@ -14,10 +14,39 @@
  *    - O directamente en la app en Ajustes -> Webhook de peticiones para probarla al instante.
  */
 
+// Opcional: si tu cuenta de Google devuelve vacío Session.getEffectiveUser().getEmail(),
+// escribe tu correo aquí DENTRO de tu Google Apps Script privado (nunca en la web ni en GitHub).
+var FALLBACK_RECIPIENT = '';
+
+function resolveRecipient_() {
+  return (
+    Session.getEffectiveUser().getEmail() ||
+    Session.getActiveUser().getEmail() ||
+    FALLBACK_RECIPIENT
+  );
+}
+
+function doGet() {
+  var recipient = resolveRecipient_();
+  return ContentService.createTextOutput(
+    JSON.stringify({
+      ok: true,
+      status: 'ready',
+      hasRecipient: Boolean(recipient),
+    }),
+  ).setMimeType(ContentService.MimeType.JSON);
+}
+
 function doPost(e) {
   try {
-    var data = JSON.parse(e.postData.contents || '{}');
-    var recipient = Session.getEffectiveUser().getEmail();
+    var raw = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    var data = JSON.parse(raw);
+    var recipient = resolveRecipient_();
+    if (!recipient) {
+      throw new Error(
+        'No se pudo detectar el correo destinatario. Rellena FALLBACK_RECIPIENT en el Apps Script y crea una Nueva implementación.',
+      );
+    }
     var subject = '[ChessOpennings] Petición de apertura o línea';
     var body =
       data.body ||

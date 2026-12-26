@@ -5,6 +5,15 @@ export interface BoardSquareHighlight {
   brush: 'green' | 'yellow' | 'red' | 'blue';
 }
 
+export interface TheoryDemoMove {
+  /** Exact legal UCI move played sequentially from the previous position on the same board */
+  uci: string;
+  /** Step-by-step Spanish explanation for THIS move */
+  caption: string;
+  arrows?: CoachArrow[];
+  highlightSquares?: BoardSquareHighlight[];
+}
+
 export interface FundamentalTheoryStep {
   fen: string;
   orientation: PieceColor;
@@ -14,6 +23,8 @@ export interface FundamentalTheoryStep {
   arrows?: CoachArrow[];
   highlightSquares?: BoardSquareHighlight[];
   lastMove?: [string, string];
+  /** Optional multi-move animated sequence played step-by-step on the SAME chessboard! */
+  demoMoves?: TheoryDemoMove[];
 }
 
 export interface FundamentalPracticeMoveStep {

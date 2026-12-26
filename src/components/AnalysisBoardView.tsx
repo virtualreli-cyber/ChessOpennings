@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
+  BarChart3,
   Cpu,
   FlipVertical2,
   Minus,
@@ -11,8 +12,14 @@ import {
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import { EvalBar } from './EvalBar';
-import { ALL_REPERTOIRES, findOpeningLineById } from '../data/openings/repertoires';
+import { UnifiedLichessAnalyzer } from './UnifiedLichessAnalyzer';
+import {
+  ALL_OPENING_LINES,
+  ALL_REPERTOIRES,
+  findOpeningLineById,
+} from '../data/openings/repertoires';
 import { computeRecommendedSparringElo } from '../engine/eloCalculator';
+import { analyzeLichessGameWithStockfish } from '../engine/gameAnalyzer';
 import { stockfish } from '../engine/stockfishService';
 import {
   formatEval,
@@ -21,7 +28,14 @@ import {
   uciPvToSpanishSan,
 } from '../engine/chessNotation';
 import { soundEngine } from '../engine/soundEngine';
-import type { AppSettings, CoachArrow, PieceColor, PositionAnalysis } from '../types/chess';
+import type {
+  AnalyzedGameRecord,
+  AppSettings,
+  CoachArrow,
+  ImportedGameRecord,
+  PieceColor,
+  PositionAnalysis,
+} from '../types/chess';
 
 interface AnalysisBoardViewProps {
   settings: AppSettings;
@@ -40,12 +54,16 @@ export function AnalysisBoardView({
   const [label, setLabel] = useState('Tablero Libre · Stockfish 19 NNUE');
   const [historyFens, setHistoryFens] = useState<string[]>([new Chess().fen()]);
   const [historySans, setHistorySans] = useState<string[]>([]);
+  const [historyRawSans, setHistoryRawSans] = useState<string[]>([]);
   const [lastMove, setLastMove] = useState<[string, string] | undefined>(undefined);
   const [analysis, setAnalysis] = useState<PositionAnalysis | null>(null);
   const [busy, setBusy] = useState(false);
   const [presetRepId, setPresetRepId] = useState(ALL_REPERTOIRES[0].id);
   const [fenInput, setFenInput] = useState('');
   const [fenError, setFenError] = useState<string | null>(null);
+  const [analyzingBoardGame, setAnalyzingBoardGame] = useState(false);
+  const [boardGameProgress, setBoardGameProgress] = useState<{ cur: number; tot: number }>({ cur: 0, tot: 1 });
+  const [boardReviewRecord, setBoardReviewRecord] = useState<AnalyzedGameRecord | null>(null);
 
   const recommendedElo = useMemo(
     () => computeRecommendedSparringElo(settings.lichessProfile, settings.chessComProfile),
@@ -70,6 +88,7 @@ export function AnalysisBoardView({
     stockfish.newGame();
     setHistoryFens([externalPosition.fen]);
     setHistorySans([]);
+    setHistoryRawSans([]);
     setLastMove(undefined);
     setOrientation(externalPosition.color);
     setPlayerColor(externalPosition.color);
@@ -146,6 +165,7 @@ export function AnalysisBoardView({
           });
           setHistoryFens((prev) => [...prev, nextChess.fen()]);
           setHistorySans((prev) => [...prev, toSpanishSan(mv.san)]);
+          setHistoryRawSans((prev) => [...prev, mv.san]);
           setLastMove([mv.from, mv.to]);
         }
       } finally {
@@ -171,6 +191,7 @@ export function AnalysisBoardView({
       });
       setHistoryFens((prev) => [...prev, chess.fen()]);
       setHistorySans((prev) => [...prev, toSpanishSan(mv.san)]);
+      setHistoryRawSans((prev) => [...prev, mv.san]);
       setLastMove([mv.from, mv.to]);
     } catch {
       // Strictly reject illegal moves
@@ -182,6 +203,7 @@ export function AnalysisBoardView({
     const drop = boardMode === 'sparring' && historyFens.length >= 3 ? 2 : 1;
     setHistoryFens((prev) => prev.slice(0, -drop));
     setHistorySans((prev) => prev.slice(0, -drop));
+    setHistoryRawSans((prev) => prev.slice(0, -drop));
     setLastMove(undefined);
   };
 
@@ -192,6 +214,7 @@ export function AnalysisBoardView({
     stockfish.newGame();
     setHistoryFens([pos.fen]);
     setHistorySans([]);
+    setHistoryRawSans([]);
     setLastMove(pos.lastMove);
     setOrientation(line.color);
     setPlayerColor(line.color);
@@ -206,6 +229,7 @@ export function AnalysisBoardView({
       const c = new Chess(trimmed);
       setHistoryFens([c.fen()]);
       setHistorySans([]);
+      setHistoryRawSans([]);
       setLastMove(undefined);
       setLabel('Posición FEN personalizada');
       setFenInput('');
@@ -229,6 +253,54 @@ export function AnalysisBoardView({
     boardMode === 'analysis' && analysis?.bestMove && analysis.bestMove.length >= 4
       ? [{ from: analysis.bestMove.slice(0, 2), to: analysis.bestMove.slice(2, 4), brush: 'blue' }]
       : [];
+
+  const handleAnalyzeBoardMoves = async () => {
+    if (historyRawSans.length === 0 || historyFens[0] !== new Chess().fen()) return;
+    setAnalyzingBoardGame(true);
+    setBoardGameProgress({ cur: 0, tot: historyRawSans.length });
+    try {
+      const pgnParts: string[] = [];
+      for (let i = 0; i < historyRawSans.length; i++) {
+        if (i % 2 === 0) pgnParts.push(`${Math.floor(i / 2) + 1}. ${historyRawSans[i]}`);
+        else pgnParts.push(historyRawSans[i]);
+      }
+      const synthetic: ImportedGameRecord = {
+        id: `board:${Date.now()}`,
+        source: 'lichess',
+        username: 'local',
+        createdAt: Date.now(),
+        speed: 'sparring',
+        rated: false,
+        whiteName: playerColor === 'w' ? 'Tú' : `Stockfish (${sessionSparringElo})`,
+        blackName: playerColor === 'b' ? 'Tú' : `Stockfish (${sessionSparringElo})`,
+        userColor: playerColor,
+        result: 'draw',
+        openingEco: '',
+        openingName: label,
+        pgn: pgnParts.join(' '),
+        openingMovesSan: historyRawSans.slice(0, 24).join(' '),
+        movesCount: Math.ceil(historyRawSans.length / 2),
+        url: '',
+      };
+      const rec = await analyzeLichessGameWithStockfish(synthetic, {
+        depth: 12,
+        onProgress: (cur, tot) => setBoardGameProgress({ cur, tot }),
+      });
+      setBoardReviewRecord(rec);
+    } finally {
+      setAnalyzingBoardGame(false);
+    }
+  };
+
+  if (boardReviewRecord) {
+    return (
+      <UnifiedLichessAnalyzer
+        record={boardReviewRecord}
+        depth={settings.analysisDepth}
+        onClose={() => setBoardReviewRecord(null)}
+      />
+    );
+  }
 
   return (
     <div className="w-full max-w-[940px] mx-auto px-1 pt-2 pb-24 space-y-3">
@@ -312,6 +384,7 @@ export function AnalysisBoardView({
                 stockfish.newGame();
                 setHistoryFens([new Chess().fen()]);
                 setHistorySans([]);
+                setHistoryRawSans([]);
                 setLastMove(undefined);
                 setLabel('Posición inicial');
               }}
@@ -321,6 +394,19 @@ export function AnalysisBoardView({
               Reiniciar
             </button>
           </div>
+          {historyRawSans.length >= 2 && historyFens[0] === new Chess().fen() && (
+            <button
+              type="button"
+              disabled={analyzingBoardGame}
+              onClick={() => void handleAnalyzeBoardMoves()}
+              className="w-full py-2.5 rounded-xl bg-[#1E62D0] text-white text-xs font-black inline-flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
+            >
+              <BarChart3 className="w-4 h-4" />
+              {analyzingBoardGame
+                ? `Analizando partida (${boardGameProgress.cur}/${boardGameProgress.tot})...`
+                : 'Analizar esta partida (estilo Lichess + Repasar errores)'}
+            </button>
+          )}
         </div>
 
         {/* Right Panel: MultiPV 3 OR Dynamic Sparring Elo Selector */}
@@ -414,10 +500,23 @@ export function AnalysisBoardView({
                   const sans = uciPvToSpanishSan(currentFen, line.pv, 8);
                   const evalStr = formatEval(line.scoreCp, line.mate);
                   const isWhite = line.mate !== null ? line.mate > 0 : line.scoreCp >= 0;
+                  const firstUci = line.pv[0];
                   return (
-                    <div
+                    <button
                       key={line.multipv}
-                      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--inset)] text-xs"
+                      type="button"
+                      onClick={() => {
+                        if (firstUci && firstUci.length >= 4) {
+                          handleMove(
+                            firstUci.slice(0, 2),
+                            firstUci.slice(2, 4),
+                            firstUci.length === 5
+                              ? (firstUci[4] as 'q' | 'r' | 'b' | 'n')
+                              : undefined,
+                          );
+                        }
+                      }}
+                      className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] transition text-xs"
                     >
                       <span
                         className={`px-2 py-0.5 rounded font-black num-t shrink-0 ${
@@ -429,7 +528,7 @@ export function AnalysisBoardView({
                         {evalStr}
                       </span>
                       <span className="font-semibold truncate">{sans.join(' ')}</span>
-                    </div>
+                    </button>
                   );
                 })
               ) : (
@@ -444,7 +543,7 @@ export function AnalysisBoardView({
           <div className="lotus-card rounded-2xl p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-black uppercase tracking-wider text-[#FF6600]">
-                Cargar fin de teoría (60 líneas)
+                Cargar fin de teoría ({ALL_OPENING_LINES.length} líneas)
               </span>
               <select
                 value={presetRepId}

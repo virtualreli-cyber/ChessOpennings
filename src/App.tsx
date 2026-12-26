@@ -347,6 +347,7 @@ export function App() {
         .filter(
           (p) =>
             p.repertoireId !== 'fundamentals' &&
+            p.repertoireId !== 'endgames' &&
             (!filterRepertoireId || p.repertoireId === filterRepertoireId),
         )
         .sort((a, b) => {
@@ -469,6 +470,7 @@ export function App() {
   if (trainerSession) {
     return (
       <OpeningTrainerView
+        key={`${trainerSession.line.id}:${trainerSession.chunk.id}`}
         openingName={trainerSession.openingName}
         line={trainerSession.line}
         initialChunk={trainerSession.chunk}
@@ -476,6 +478,20 @@ export function App() {
         existingProgress={progressMap.get(trainerSession.chunk.id)}
         settings={settings}
         onExit={() => setTrainerSession(null)}
+        onSwitchLine={(nextLine, nextOpeningName, nextChunk) => {
+          const current = settings.activeRepertoireIds ?? [];
+          if (!current.includes(nextLine.repertoireId)) {
+            void handleUpdateSettings({
+              activeRepertoireIds: [...current, nextLine.repertoireId],
+            });
+          }
+          setTrainerSession({
+            openingName: nextOpeningName,
+            line: nextLine,
+            chunk: nextChunk,
+            openExplanations: false,
+          });
+        }}
         onProgressUpdated={async () => {
           await refreshData();
           scheduleBackgroundSync(authUser?.uid);
@@ -728,7 +744,34 @@ export function App() {
               />
             )
           ) : (
-            <EndgamesView settings={settings} />
+            <EndgamesView
+              settings={settings}
+              progressMap={progressMap}
+              onCompleteCourseLesson={async (lesson, section) => {
+                const now = Date.now();
+                const chunkId = `eg:${lesson.id}`;
+                const prev = progressMap.get(chunkId);
+                await upsertChunkProgress({
+                  chunkId,
+                  lineId: section.id,
+                  repertoireId: 'endgames',
+                  repetitions: (prev?.repetitions ?? 0) + 1,
+                  easeFactor: 2.5,
+                  intervalDays: 30,
+                  baseMasterySteps: 10,
+                  consecutiveDays: (prev?.consecutiveDays ?? 0) + 1,
+                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  mastery: 100,
+                  mistakesTotal: prev?.mistakesTotal ?? 0,
+                  lastPracticedAt: now,
+                  nextReviewAt: now + 30 * 86_400_000,
+                });
+                await refreshData();
+                const updated = await touchDailyStreak(true);
+                setSettings(updated);
+                scheduleBackgroundSync(authUser?.uid);
+              }}
+            />
           )
         ) : mainTab === 'mygame' ? (
           <MyGameView

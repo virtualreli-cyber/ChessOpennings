@@ -1935,6 +1935,26 @@ export const FUNDAMENTALS_CHAPTERS_1_TO_5: FundamentalChapter[] = [
                   { from: 'a2', to: 'a7', brush: 'blue' },
                   { from: 'b1', to: 'b8', brush: 'green' },
                 ],
+                demoMoves: [
+                  {
+                    uci: 'a2a7',
+                    caption:
+                      '1. Ta7! La primera torre levanta un muro en la 7.ª fila: el rey negro ya no puede bajar hacia el centro.',
+                    arrows: [{ from: 'a7', to: 'h7', brush: 'blue' }],
+                  },
+                  {
+                    uci: 'e8f8',
+                    caption:
+                      '1... Rf8. El rey negro queda atrapado en la última fila y no tiene escapatoria hacia abajo.',
+                  },
+                  {
+                    uci: 'b1b8',
+                    caption:
+                      '2. Tb8# ¡Jaque mate de la escalera! La torre de a7 controla la 7.ª fila y la de b8 remata en la 8.ª.',
+                    arrows: [{ from: 'b8', to: 'f8', brush: 'green' }],
+                    highlightSquares: [{ square: 'f8', brush: 'red' }],
+                  },
+                ],
               },
               {
                 fen: '6k1/5pp1/7p/8/8/7P/5PP1/3R2K1 w - - 0 1',
@@ -2225,6 +2245,36 @@ export const FUNDAMENTALS_CHAPTERS_1_TO_5: FundamentalChapter[] = [
                   { from: 'e1', to: 'e4', brush: 'blue' },
                 ],
                 highlightSquares: [{ square: 'e6', brush: 'red' }],
+                demoMoves: [
+                  {
+                    uci: 'c4c5',
+                    caption:
+                      '1. Dc5! Nos colocamos exactamente a salto de caballo de Re6, cortando la 5.ª fila y la columna c.',
+                    arrows: [{ from: 'c5', to: 'e6', brush: 'yellow' }],
+                  },
+                  {
+                    uci: 'e6f6',
+                    caption:
+                      '1... Rf6. El rey negro intenta quedarse cerca del centro.',
+                  },
+                  {
+                    uci: 'c5d5',
+                    caption:
+                      '2. Dd5! Imitamos exactamente el movimiento del rey negro (un paso a la derecha) manteniendo el salto de caballo.',
+                    arrows: [{ from: 'd5', to: 'f6', brush: 'yellow' }],
+                  },
+                  {
+                    uci: 'f6g6',
+                    caption:
+                      '2... Rg6. El rey negro es empujado inexorablemente hacia el borde.',
+                  },
+                  {
+                    uci: 'd5e5',
+                    caption:
+                      '3. De5! La caja es cada vez más pequeña y el rey negro nunca queda ahogado. En cuanto pise la banda, acercaremos nuestro rey.',
+                    arrows: [{ from: 'e1', to: 'f4', brush: 'blue' }],
+                  },
+                ],
               },
               {
                 fen: '4k3/8/4K3/8/8/8/8/R7 w - - 0 1',
@@ -2556,6 +2606,28 @@ export const FUNDAMENTALS_CHAPTERS_1_TO_5: FundamentalChapter[] = [
                   { square: 'e8', brush: 'red' },
                   { square: 'a8', brush: 'red' },
                 ],
+                demoMoves: [
+                  {
+                    uci: 'd5c7',
+                    caption:
+                      '1. Cc7+! Ataque doble con jaque: el rey negro en e8 y la torre en a8 caen bajo el mismo salto.',
+                    arrows: [
+                      { from: 'c7', to: 'e8', brush: 'yellow' },
+                      { from: 'c7', to: 'a8', brush: 'yellow' },
+                    ],
+                  },
+                  {
+                    uci: 'e8d7',
+                    caption:
+                      '1... Rd7. Las Negras están obligadas a responder al jaque y no tienen tiempo de salvar la torre.',
+                  },
+                  {
+                    uci: 'c7a8',
+                    caption:
+                      '2. Cxa8! Ganamos la torre limpia y la ventaja material decide la partida.',
+                    highlightSquares: [{ square: 'a8', brush: 'green' }],
+                  },
+                ],
               },
               {
                 fen: '6k1/5pp1/7p/1b6/8/8/3Q1PPP/6K1 w - - 0 1',
@@ -2852,6 +2924,25 @@ export const FUNDAMENTALS_CHAPTERS_1_TO_5: FundamentalChapter[] = [
                   { square: 'e8', brush: 'red' },
                   { square: 'a8', brush: 'yellow' },
                 ],
+                demoMoves: [
+                  {
+                    uci: 'h2h8',
+                    caption:
+                      '1. Th8+! La torre enfila en la 8.ª fila al rey negro (delante) y a la dama de a8 (detrás).',
+                    arrows: [{ from: 'h8', to: 'a8', brush: 'yellow' }],
+                  },
+                  {
+                    uci: 'e8d7',
+                    caption:
+                      '1... Rd7. El rey se aparta forzado del jaque y deja completamente abandonada a su dama.',
+                  },
+                  {
+                    uci: 'h8a8',
+                    caption:
+                      '2. Txa8! Capturamos la dama negra limpia gracias a la enfilada.',
+                    highlightSquares: [{ square: 'a8', brush: 'green' }],
+                  },
+                ],
               },
               {
                 fen: '4k3/8/3q4/8/4B3/8/4R3/6K1 w - - 0 1',
@@ -2895,6 +2986,38 @@ export const FUNDAMENTALS_CHAPTERS_1_TO_5: FundamentalChapter[] = [
                   { from: 'e1', to: 'e8', brush: 'yellow' },
                 ],
                 highlightSquares: [{ square: 'e8', brush: 'red' }],
+                demoMoves: [
+                  {
+                    uci: 'e6c7',
+                    caption:
+                      '1. Cc7+! Jaque doble simultáneo de caballo y torre: es imposible capturar dos piezas a la vez o interponer una pieza.',
+                    arrows: [
+                      { from: 'c7', to: 'e8', brush: 'green' },
+                      { from: 'e1', to: 'e8', brush: 'yellow' },
+                    ],
+                  },
+                  {
+                    uci: 'e8f8',
+                    caption:
+                      '1... Rf8. Única jugada legal del rey negro.',
+                  },
+                  {
+                    uci: 'e1e8',
+                    caption:
+                      '2. Te8+! Desviamos a la torre de d8 usando la fuerza del caballo en c7.',
+                  },
+                  {
+                    uci: 'd8e8',
+                    caption:
+                      '2... Txe8. Forzada para evitar el mate inmediato.',
+                  },
+                  {
+                    uci: 'c7e8',
+                    caption:
+                      '3. Cxe8! Y las Blancas emergen con ventaja decisiva tras la secuencia forzada iniciada por el jaque doble.',
+                    highlightSquares: [{ square: 'e8', brush: 'green' }],
+                  },
+                ],
               },
             ],
           },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   ArrowLeft,
@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Dumbbell,
   Lightbulb,
+  Play,
+  RotateCcw,
   Sparkles,
   Trophy,
   Volume2,
@@ -15,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
+import { toSpanishSan } from '../engine/chessNotation';
 import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
 import { soundEngine } from '../engine/soundEngine';
 import { speechNarrator } from '../engine/speechNarrator';
@@ -64,8 +67,9 @@ export function FundamentalLessonModal({
   const [advancingNext, setAdvancingNext] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
-  // Theory stepper state
+  // Theory stepper state (with animated multi-move demoMoves sub-step!)
   const [theoryIdx, setTheoryIdx] = useState(0);
+  const [demoIdx, setDemoIdx] = useState(0);
 
   // Guided practice state
   const [exIdx, setExIdx] = useState(0);
@@ -100,13 +104,131 @@ export function FundamentalLessonModal({
     };
   }, []);
 
-  // Auto-read theory explanation if voiceAutoPlay is enabled
+  // Compute current Theory Board state including animated multi-move demoMoves!
   const currentTheory = theorySteps[theoryIdx];
+  const theoryDemoState = useMemo(() => {
+    if (!currentTheory) return null;
+    const demos = currentTheory.demoMoves ?? [];
+    const clampedIdx = Math.max(0, Math.min(demoIdx, demos.length));
+    if (clampedIdx === 0) {
+      return {
+        fen: currentTheory.fen,
+        lastMove: currentTheory.lastMove,
+        arrows: currentTheory.arrows ?? [],
+        highlightSquares: currentTheory.highlightSquares ?? [],
+        activeDemoMove: null as null | { sanEs: string; caption: string; stepNum: number; total: number },
+        totalDemos: demos.length,
+        demoIdx: 0,
+      };
+    }
+
+    const chess = new Chess(currentTheory.fen);
+    let last: [string, string] | undefined = currentTheory.lastMove;
+    let lastSanEs = '';
+    for (let i = 0; i < clampedIdx; i++) {
+      const dm = demos[i];
+      if (!dm || dm.uci.length < 4) break;
+      try {
+        const mv = chess.move({
+          from: dm.uci.slice(0, 2),
+          to: dm.uci.slice(2, 4),
+          promotion: dm.uci.length === 5 ? (dm.uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+        });
+        if (mv) {
+          last = [mv.from, mv.to];
+          lastSanEs = toSpanishSan(mv.san);
+        }
+      } catch {
+        break;
+      }
+    }
+    const activeDemo = demos[clampedIdx - 1];
+    return {
+      fen: chess.fen(),
+      lastMove: last,
+      arrows: activeDemo?.arrows ?? [],
+      highlightSquares: activeDemo?.highlightSquares ?? [],
+      activeDemoMove: activeDemo
+        ? {
+            sanEs: lastSanEs,
+            caption: activeDemo.caption,
+            stepNum: clampedIdx,
+            total: demos.length,
+          }
+        : null,
+      totalDemos: demos.length,
+      demoIdx: clampedIdx,
+    };
+  }, [currentTheory, demoIdx]);
+
+  // Auto-read theory explanation or animated move caption if voiceAutoPlay is enabled
   useEffect(() => {
     if (isTheory && currentTheory && settings.voiceNarrationEnabled && settings.voiceAutoPlay && !finished) {
-      speechNarrator.speakText(`${currentTheory.headline}. ${currentTheory.explanation}`);
+      if (theoryDemoState?.activeDemoMove) {
+        speechNarrator.speakText(theoryDemoState.activeDemoMove.caption);
+      } else {
+        speechNarrator.speakText(`${currentTheory.headline}. ${currentTheory.explanation}`);
+      }
     }
-  }, [isTheory, currentTheory, settings.voiceNarrationEnabled, settings.voiceAutoPlay, finished]);
+  }, [
+    isTheory,
+    currentTheory,
+    theoryDemoState?.activeDemoMove?.stepNum,
+    settings.voiceNarrationEnabled,
+    settings.voiceAutoPlay,
+    finished,
+  ]);
+
+  const handleTheoryStepForward = () => {
+    speechNarrator.stop();
+    if (!currentTheory) return;
+    const demos = currentTheory.demoMoves ?? [];
+    if (demoIdx < demos.length) {
+      // Play crisp move sound for the newly animated piece!
+      const chess = new Chess(theoryDemoState?.fen ?? currentTheory.fen);
+      const nextDm = demos[demoIdx];
+      if (nextDm && nextDm.uci.length >= 4) {
+        try {
+          const mv = chess.move({
+            from: nextDm.uci.slice(0, 2),
+            to: nextDm.uci.slice(2, 4),
+            promotion:
+              nextDm.uci.length === 5 ? (nextDm.uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+          });
+          if (mv) {
+            soundEngine.playMoveEvent({
+              san: mv.san,
+              captured: Boolean(mv.captured),
+              isCheck: chess.inCheck(),
+            });
+          }
+        } catch {
+          // ignore
+        }
+      }
+      setDemoIdx((d) => d + 1);
+      return;
+    }
+
+    if (theoryIdx + 1 < theorySteps.length) {
+      setTheoryIdx((i) => i + 1);
+      setDemoIdx(0);
+    } else {
+      void handleFinishLesson();
+    }
+  };
+
+  const handleTheoryStepBack = () => {
+    speechNarrator.stop();
+    if (demoIdx > 0) {
+      setDemoIdx((d) => Math.max(0, d - 1));
+      return;
+    }
+    if (theoryIdx > 0) {
+      setTheoryIdx((i) => Math.max(0, i - 1));
+      setDemoIdx(0);
+    }
+  };
 
   const currentExercise = exercises[exIdx];
   const currentPracticeStep = currentExercise?.steps[stepIdx];
@@ -428,10 +550,13 @@ export function FundamentalLessonModal({
                   type="button"
                   onClick={() => {
                     if (isSpeaking) speechNarrator.stop();
-                    else
+                    else if (theoryDemoState?.activeDemoMove) {
+                      speechNarrator.speakText(theoryDemoState.activeDemoMove.caption);
+                    } else {
                       speechNarrator.speakText(
                         `${currentTheory.headline}. ${currentTheory.explanation}`,
                       );
+                    }
                   }}
                   className="w-8 h-8 rounded-full lotus-btn-peach flex items-center justify-center"
                   title="Narrar explicación"
@@ -474,17 +599,17 @@ export function FundamentalLessonModal({
 
       {/* Main Zero-Scroll Body */}
       <div className="flex-1 min-h-0 flex flex-col max-w-[540px] w-full mx-auto px-2 py-2 gap-2 overflow-hidden">
-        {isTheory && currentTheory ? (
+        {isTheory && currentTheory && theoryDemoState ? (
           <>
-            {/* Interactive Visual Theory Board */}
+            {/* Interactive Animated Theory Board (supports multi-move demoMoves on the same board!) */}
             <div className="shrink-0">
               <ChessBoard
-                fen={currentTheory.fen}
+                fen={theoryDemoState.fen}
                 orientation={currentTheory.orientation}
                 interactive={false}
-                lastMove={currentTheory.lastMove}
-                arrows={currentTheory.arrows ?? []}
-                highlightSquares={currentTheory.highlightSquares ?? []}
+                lastMove={theoryDemoState.lastMove}
+                arrows={theoryDemoState.arrows}
+                highlightSquares={theoryDemoState.highlightSquares}
                 onMove={() => {}}
                 maxWidthClass="max-w-[min(100%,43dvh)]"
               />
@@ -492,16 +617,53 @@ export function FundamentalLessonModal({
 
             {/* Inner-Scrollable Didactic Explanation Box */}
             <div className="flex-1 min-h-0 rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 overflow-y-auto overscroll-contain touch-pan-y space-y-2 select-text">
-              <h3 className="text-sm font-black leading-snug" style={{ color: accentColor }}>
-                {currentTheory.headline}
-              </h3>
-              <p className="text-xs sm:text-sm text-[var(--ink-70)] leading-relaxed">
-                {currentTheory.explanation}
-              </p>
-              {currentTheory.tip && (
-                <div className="rounded-xl bg-[var(--orange-soft)] border border-[#FF6600]/25 px-3 py-2 text-xs text-[var(--ink)]">
-                  <strong className="text-[#FF6600]">Clave:</strong> {currentTheory.tip}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className="text-sm font-black leading-snug" style={{ color: accentColor }}>
+                  {currentTheory.headline}
+                </h3>
+                {theoryDemoState.totalDemos > 0 && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] text-[10px] font-black text-[var(--ink-70)] num-t inline-flex items-center gap-1">
+                      <Play className="w-2.5 h-2.5 fill-current" />
+                      {theoryDemoState.demoIdx === 0
+                        ? `Secuencia · ${theoryDemoState.totalDemos} jugadas`
+                        : `Jugada ${theoryDemoState.demoIdx}/${theoryDemoState.totalDemos}`}
+                    </span>
+                    {theoryDemoState.demoIdx > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDemoIdx(0)}
+                        className="p-1 rounded-full bg-[var(--inset)] text-[var(--ink-50)] hover:text-[var(--ink)]"
+                        title="Ver secuencia desde el inicio"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {theoryDemoState.activeDemoMove ? (
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[var(--orange-soft)] text-[#FF6600] text-xs font-black num-t">
+                    Movimiento {theoryDemoState.activeDemoMove.stepNum}:{' '}
+                    {theoryDemoState.activeDemoMove.sanEs}
+                  </div>
+                  <p className="text-xs sm:text-sm text-[var(--ink)] font-medium leading-relaxed">
+                    {theoryDemoState.activeDemoMove.caption}
+                  </p>
                 </div>
+              ) : (
+                <>
+                  <p className="text-xs sm:text-sm text-[var(--ink-70)] leading-relaxed">
+                    {currentTheory.explanation}
+                  </p>
+                  {currentTheory.tip && (
+                    <div className="rounded-xl bg-[var(--orange-soft)] border border-[#FF6600]/25 px-3 py-2 text-xs text-[var(--ink)]">
+                      <strong className="text-[#FF6600]">Clave:</strong> {currentTheory.tip}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </>
@@ -554,8 +716,15 @@ export function FundamentalLessonModal({
                 </>
               ) : (
                 <>
-                  <div className="text-[10px] font-black uppercase tracking-wider text-[var(--ink-50)]">
-                    Tu turno ({currentExercise.orientation === 'w' ? '♔ Blancas' : '♚ Negras'})
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-[var(--ink-50)]">
+                      Tu turno ({currentExercise.orientation === 'w' ? '♔ Blancas' : '♚ Negras'})
+                    </div>
+                    {currentExercise.steps.length > 1 && (
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] text-[10px] font-black text-[var(--ink-70)] num-t">
+                        Jugada {stepIdx + 1} de {currentExercise.steps.length}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs sm:text-sm font-bold text-[var(--ink)] leading-snug">
                     {currentExercise.prompt}
@@ -574,11 +743,8 @@ export function FundamentalLessonModal({
             <>
               <button
                 type="button"
-                disabled={theoryIdx === 0}
-                onClick={() => {
-                  speechNarrator.stop();
-                  setTheoryIdx((i) => Math.max(0, i - 1));
-                }}
+                disabled={theoryIdx === 0 && demoIdx === 0}
+                onClick={handleTheoryStepBack}
                 className="w-11 h-11 rounded-2xl bg-[var(--inset)] text-[var(--ink-70)] flex items-center justify-center disabled:opacity-35 shrink-0"
                 aria-label="Paso anterior"
               >
@@ -587,18 +753,18 @@ export function FundamentalLessonModal({
 
               <button
                 type="button"
-                onClick={() => {
-                  speechNarrator.stop();
-                  if (theoryIdx + 1 < theorySteps.length) {
-                    setTheoryIdx((i) => i + 1);
-                  } else {
-                    void handleFinishLesson();
-                  }
-                }}
+                onClick={handleTheoryStepForward}
                 className="flex-1 h-11 rounded-2xl text-white text-sm font-black inline-flex items-center justify-center gap-1.5 shadow-sm"
                 style={{ backgroundColor: accentColor }}
               >
-                {theoryIdx + 1 < theorySteps.length ? (
+                {theoryDemoState && demoIdx < theoryDemoState.totalDemos ? (
+                  <>
+                    <Play className="w-4 h-4 fill-current" />
+                    {demoIdx === 0
+                      ? `Ver secuencia (1/${theoryDemoState.totalDemos})`
+                      : `Siguiente jugada (${demoIdx + 1}/${theoryDemoState.totalDemos})`}
+                  </>
+                ) : theoryIdx + 1 < theorySteps.length ? (
                   <>
                     Continuar
                     <ArrowRight className="w-4 h-4" />

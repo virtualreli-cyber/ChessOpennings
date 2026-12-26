@@ -237,11 +237,11 @@ export function LichessPuzzlesView({
       setStatusText(hadMistake ? '¡Completado! (con error previo)' : '¡Éxito! Solución perfecta');
       if (!hadMistake) {
         await applyRatingOutcome(puzzle, true);
-        if (settings.autoAdvancePuzzles) {
-          timerRef.current = window.setTimeout(() => {
-            void loadNextPuzzle();
-          }, 1050);
-        }
+      }
+      if (settings.autoAdvancePuzzles) {
+        timerRef.current = window.setTimeout(() => {
+          void loadNextPuzzle();
+        }, 1050);
       }
       return;
     }
@@ -346,15 +346,37 @@ export function LichessPuzzlesView({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setThemePickerOpen(true)}
-          className="px-3 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-black inline-flex items-center gap-1.5 hover:border-[#FF6600] transition"
-        >
-          <Filter className="w-3.5 h-3.5 text-[#FF6600]" />
-          <span className="max-w-[130px] truncate">{activeFilterLabel}</span>
-          {loadingLive && <RefreshCw className="w-3 h-3 animate-spin text-[var(--ink-50)]" />}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() =>
+              void onUpdateSettings({ autoAdvancePuzzles: !settings.autoAdvancePuzzles })
+            }
+            className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-black inline-flex items-center gap-1 transition shrink-0 ${
+              settings.autoAdvancePuzzles
+                ? 'bg-[#38BA3C]/15 border-[#38BA3C]/45 text-[#2F8D1B]'
+                : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-50)]'
+            }`}
+            title="Pasar automáticamente al siguiente puzzle al resolverlo"
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                settings.autoAdvancePuzzles ? 'bg-[#38BA3C]' : 'bg-[var(--ink-50)]/40'
+              }`}
+            />
+            <span>Auto: {settings.autoAdvancePuzzles ? 'Activo' : 'No'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setThemePickerOpen(true)}
+            className="px-2.5 py-1.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs font-black inline-flex items-center gap-1.5 hover:border-[#FF6600] transition"
+          >
+            <Filter className="w-3.5 h-3.5 text-[#FF6600]" />
+            <span className="max-w-[105px] truncate">{activeFilterLabel}</span>
+            {loadingLive && <RefreshCw className="w-3 h-3 animate-spin text-[var(--ink-50)]" />}
+          </button>
+        </div>
       </div>
 
       {/* Zero-scroll Chessboard with guaranteed wrong-move revert via boardResetKey */}
@@ -418,7 +440,10 @@ export function LichessPuzzlesView({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setInspectorOpen(true)}
+                onClick={() => {
+                  clearTimers();
+                  setInspectorOpen(true);
+                }}
                 className="px-3.5 h-11 rounded-2xl bg-[#1E62D0]/12 text-[#1E62D0] text-xs font-black inline-flex items-center gap-1.5 shrink-0"
               >
                 <Cpu className="w-4 h-4" />

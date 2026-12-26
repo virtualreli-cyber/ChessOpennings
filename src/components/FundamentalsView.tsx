@@ -9,17 +9,21 @@ import {
   Trophy,
 } from 'lucide-react';
 import {
-  ALL_FUNDAMENTAL_LESSONS,
   FUNDAMENTALS_CHAPTERS,
-  getFundamentalProgressChunkId,
 } from '../data/fundamentals';
 import { FundamentalLessonModal } from './FundamentalLessonModal';
 import type { AppSettings, ChunkProgress } from '../types/chess';
-import type { FundamentalLesson, FundamentalSection } from '../types/fundamentals';
+import type {
+  FundamentalChapter,
+  FundamentalLesson,
+  FundamentalSection,
+} from '../types/fundamentals';
 
 interface FundamentalsViewProps {
   settings: AppSettings;
   progressMap: Map<string, ChunkProgress>;
+  chapters?: FundamentalChapter[];
+  progressPrefix?: string;
   onCompleteLesson: (lesson: FundamentalLesson, section: FundamentalSection) => Promise<void>;
 }
 
@@ -37,22 +41,29 @@ const NODE_OFFSETS = ['translate-x-4', 'translate-x-10', 'translate-x-2', '-tran
 export function FundamentalsView({
   settings,
   progressMap,
+  chapters = FUNDAMENTALS_CHAPTERS,
+  progressPrefix = 'fund',
   onCompleteLesson,
 }: FundamentalsViewProps) {
-  const isLessonDone = (lessonId: string) =>
-    Boolean(progressMap.get(getFundamentalProgressChunkId(lessonId)));
+  const getChunkKey = (lessonId: string) => `${progressPrefix}:${lessonId}`;
+  const isLessonDone = (lessonId: string) => Boolean(progressMap.get(getChunkKey(lessonId)));
+
+  const allLessons = useMemo(
+    () => chapters.flatMap((ch) => ch.sections.flatMap((sec) => sec.lessons)),
+    [chapters],
+  );
 
   // Pick initial chapter containing the first uncompleted lesson
   const defaultChapterIdx = useMemo(() => {
-    const idx = FUNDAMENTALS_CHAPTERS.findIndex((ch) =>
-      ch.sections.some((sec) => sec.lessons.some((l) => !progressMap.get(getFundamentalProgressChunkId(l.id)))),
+    const idx = chapters.findIndex((ch) =>
+      ch.sections.some((sec) => sec.lessons.some((l) => !progressMap.get(`${progressPrefix}:${l.id}`))),
     );
     return idx === -1 ? 0 : idx;
-  }, [progressMap]);
+  }, [chapters, progressMap, progressPrefix]);
 
   const orderedCourseQueue = useMemo(
     () =>
-      FUNDAMENTALS_CHAPTERS.flatMap((ch, chIndex) =>
+      chapters.flatMap((ch, chIndex) =>
         ch.sections.flatMap((sec) =>
           sec.lessons.map((lesson) => ({
             chapterIdx: chIndex,
@@ -62,7 +73,7 @@ export function FundamentalsView({
           })),
         ),
       ),
-    [],
+    [chapters],
   );
 
   const [chapterIdx, setChapterIdx] = useState<number>(defaultChapterIdx);
@@ -79,8 +90,8 @@ export function FundamentalsView({
     return orderedCourseQueue[idx + 1];
   }, [activeLesson, orderedCourseQueue]);
 
-  const chapter = FUNDAMENTALS_CHAPTERS[chapterIdx] ?? FUNDAMENTALS_CHAPTERS[0];
-  const nextChapter = FUNDAMENTALS_CHAPTERS[chapterIdx + 1] ?? null;
+  const chapter = chapters[chapterIdx] ?? chapters[0];
+  const nextChapter = chapters[chapterIdx + 1] ?? null;
 
   // Compute progress for current chapter & global course
   const chapterLessons = useMemo(
@@ -90,7 +101,7 @@ export function FundamentalsView({
   const chapterDoneCount = chapterLessons.filter((l) => isLessonDone(l.id)).length;
   const chapterPct = Math.round((chapterDoneCount / Math.max(1, chapterLessons.length)) * 100);
 
-  const totalDoneGlobal = ALL_FUNDAMENTAL_LESSONS.filter((l) => isLessonDone(l.id)).length;
+  const totalDoneGlobal = allLessons.filter((l) => isLessonDone(l.id)).length;
 
   // First uncompleted lesson inside the currently viewed chapter gets the pulsing "INICIAR" callout
   const nextLessonIdInChapter = useMemo(() => {
@@ -120,7 +131,7 @@ export function FundamentalsView({
               {nextChapter ? `Capítulo ${nextChapter.number}` : 'Fin del curso'}
             </div>
             <div className="text-[10px] font-bold text-[var(--ink-50)] num-t">
-              {totalDoneGlobal}/{ALL_FUNDAMENTAL_LESSONS.length} lecciones
+              {totalDoneGlobal}/{allLessons.length} lecciones
             </div>
           </div>
         </div>
@@ -171,9 +182,9 @@ export function FundamentalsView({
 
           <button
             type="button"
-            disabled={chapterIdx >= FUNDAMENTALS_CHAPTERS.length - 1}
+            disabled={chapterIdx >= chapters.length - 1}
             onClick={() =>
-              setChapterIdx((i) => Math.min(FUNDAMENTALS_CHAPTERS.length - 1, i + 1))
+              setChapterIdx((i) => Math.min(chapters.length - 1, i + 1))
             }
             className="w-7 h-7 rounded-full hover:bg-[var(--inset)] flex items-center justify-center text-[var(--ink-70)] disabled:opacity-25 shrink-0"
             aria-label="Capítulo siguiente"
@@ -182,9 +193,9 @@ export function FundamentalsView({
           </button>
         </div>
 
-        {/* Compact quick chapter pills (1..10) so advanced users can jump directly */}
+        {/* Compact quick chapter pills so advanced users can jump directly */}
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-          {FUNDAMENTALS_CHAPTERS.map((ch, idx) => {
+          {chapters.map((ch, idx) => {
             const chLessons = ch.sections.flatMap((s) => s.lessons);
             const allDone = chLessons.every((l) => isLessonDone(l.id));
             const active = idx === chapterIdx;
@@ -377,7 +388,7 @@ export function FundamentalsView({
             type="button"
             onClick={() => {
               window.scrollTo({ top: 0, behavior: 'smooth' });
-              setChapterIdx((i) => Math.min(FUNDAMENTALS_CHAPTERS.length - 1, i + 1));
+              setChapterIdx((i) => Math.min(chapters.length - 1, i + 1));
             }}
             className="px-5 py-2.5 rounded-full lotus-btn-peach text-xs font-black inline-flex items-center gap-1.5 shadow-sm"
           >

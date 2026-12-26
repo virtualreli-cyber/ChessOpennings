@@ -37,12 +37,24 @@ export function classifyAnalyzedMove(params: {
   isTopMove: boolean;
   allowsForcedMate: boolean;
   missedForcedMate: boolean;
+  isSacrificeOrTactical?: boolean;
+  winAfter?: number;
 }): MoveClassification {
-  const { ply, winPercentLoss, isTopMove, allowsForcedMate, missedForcedMate } = params;
+  const {
+    ply,
+    winPercentLoss,
+    isTopMove,
+    allowsForcedMate,
+    missedForcedMate,
+    isSacrificeOrTactical = false,
+    winAfter = 50,
+  } = params;
   if (allowsForcedMate) return 'blunder';
   if (missedForcedMate && winPercentLoss > 18) return 'blunder';
   if (ply <= 8 && winPercentLoss <= 3.5) return 'book';
+  if (isTopMove && isSacrificeOrTactical && winAfter >= 58) return 'brilliant';
   if (isTopMove || winPercentLoss <= 2.2) return 'best';
+  if (isSacrificeOrTactical && winPercentLoss <= 6.5) return 'interesting';
   if (winPercentLoss <= 7.5) return 'good';
   if (winPercentLoss <= 14.0) return 'inaccuracy';
   if (winPercentLoss <= 23.0) return 'mistake';
@@ -52,8 +64,10 @@ export function classifyAnalyzedMove(params: {
 function emptyCounts(): Record<MoveClassification, number> {
   return {
     book: 0,
+    brilliant: 0,
     only_move: 0,
     best: 0,
+    interesting: 0,
     good: 0,
     inaccuracy: 0,
     mistake: 0,
@@ -90,17 +104,21 @@ function buildMoveCoachNote(
   switch (classification) {
     case 'book':
       return `${spSan} es teoría sólida de apertura (${ev}).`;
+    case 'brilliant':
+      return `¡Brillante (!!)! ${spSan} es un recurso táctico de élite (${ev}).`;
     case 'best':
     case 'only_move':
-      return `¡Excelente! ${spSan} es la mejor jugada de Stockfish 19 (${ev}).`;
+      return `¡Excelente (!)! ${spSan} es la mejor jugada de Stockfish 19 (${ev}).`;
+    case 'interesting':
+      return `Jugada interesante (!?): ${spSan} plantea problemas prácticos (${ev}).${spBest && spBest !== spSan ? ` Stockfish prefería ${spBest}.` : ''}`;
     case 'good':
       return `${spSan} es una buena jugada práctica (${ev}).${spBest && spBest !== spSan ? ` Stockfish prefería ligeramente ${spBest}.` : ''}`;
     case 'inaccuracy':
-      return `Imprecisión con ${spSan} (${ev}). Era más precisa ${spBest || 'la línea del motor'}.`;
+      return `Imprecisión (?!): ${spSan} pierde algo de precisión (${ev}). Era mejor ${spBest || 'la línea del motor'}.`;
     case 'mistake':
-      return `Error: ${spSan} cede ventaja importante (${ev}). La mejor continuación era ${spBest}.`;
+      return `Error (?): ${spSan} cede ventaja importante (${ev}). La mejor continuación era ${spBest}.`;
     case 'blunder':
-      return `Error grave (Blunder): ${spSan} cambia drásticamente la partida (${ev}). Había que jugar ${spBest}.`;
+      return `Error grave (??): ${spSan} cambia drásticamente la partida (${ev}). Había que jugar ${spBest}.`;
   }
 }
 
@@ -194,12 +212,17 @@ export async function analyzeLichessGameWithStockfish(
       ((pos.color === 'w' && before.mate > 0) || (pos.color === 'b' && before.mate < 0)) &&
       after.mate === null;
 
+    const isSacrificeOrTactical =
+      pos.san.includes('+') || pos.san.includes('#') || pos.san.includes('x');
+
     const classification = classifyAnalyzedMove({
       ply: pos.ply,
       winPercentLoss: winLoss,
       isTopMove,
       allowsForcedMate,
       missedForcedMate,
+      isSacrificeOrTactical,
+      winAfter,
     });
 
     if (pos.color === 'w') whiteCounts[classification] += 1;

@@ -13,6 +13,11 @@ import {
 import { CARO_KANN_LINES } from './openings/caroKann';
 import { ENDGAME_LESSONS } from './endgames/caroKannEndgames';
 import {
+  ALL_ENDGAME_LESSONS,
+  ALL_ENDGAME_SECTIONS,
+  ENDGAME_CHAPTERS,
+} from './endgames/endgameCourse';
+import {
   BUNDLED_LICHESS_PUZZLES,
   countThemeIn12kPack,
   pickNextLichessPuzzle,
@@ -56,6 +61,7 @@ import {
   FUNDAMENTALS_CHAPTERS,
 } from './fundamentals';
 import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
+import { findMatchingCatalogLine } from '../engine/openingAlternatives';
 import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
@@ -306,6 +312,53 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
         missedForcedMate: false,
       }),
     ).toBe('blunder');
+    expect(
+      classifyAnalyzedMove({
+        ply: 18,
+        winPercentLoss: 0,
+        isTopMove: true,
+        allowsForcedMate: false,
+        missedForcedMate: false,
+        isSacrificeOrTactical: true,
+        winAfter: 72,
+      }),
+    ).toBe('brilliant');
+    expect(
+      classifyAnalyzedMove({
+        ply: 18,
+        winPercentLoss: 4,
+        isTopMove: false,
+        allowsForcedMate: false,
+        missedForcedMate: false,
+        isSacrificeOrTactical: true,
+        winAfter: 55,
+      }),
+    ).toBe('interesting');
+    expect(
+      classifyAnalyzedMove({
+        ply: 18,
+        winPercentLoss: 11,
+        isTopMove: false,
+        allowsForcedMate: false,
+        missedForcedMate: false,
+      }),
+    ).toBe('inaccuracy');
+
+    // Cross-line alternative move detector across the 180-line catalog
+    const ckPos = getPositionAtPly(CARO_KANN_LINES[0].plies, 5); // After 1.e4 c6 2.d4 d5 3.e5 or similar
+    const ckAdv = findOpeningLineById('ck-advance-short')!;
+    const ckBefore3Black = getPositionAtPly(ckAdv.plies, 5); // after 1.e4 c6 2.d4 d5 3.e5
+    const matchedAlt = findMatchingCatalogLine({
+      fen: ckBefore3Black.fen,
+      playedUci: 'c6c5', // Botvinnik-Carls 3...c5 instead of 3...Bf5!
+      currentLineId: ckAdv.id,
+      currentRepertoireId: 'caro-kann',
+      preferredColor: 'b',
+    });
+    expect(ckPos.fen).toBeTruthy();
+    expect(matchedAlt).not.toBeNull();
+    expect(matchedAlt?.repertoireId).toBe('caro-kann');
+    expect(matchedAlt?.line.id).not.toBe(ckAdv.id);
 
     const parsed = parseInfoLine('info depth 16 multipv 1 score cp 42 pv e2e4 c7c6', 1);
     expect(parsed?.scoreCp).toBe(42);
@@ -731,7 +784,10 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
 
     const sqRegex = /^[a-h][1-8]$/;
     let totalTheorySteps = 0;
+    let totalDemoSequences = 0;
+    let totalDemoPlies = 0;
     let totalExercises = 0;
+    let totalMultiMoveExercises = 0;
 
     for (let cIdx = 0; cIdx < FUNDAMENTALS_CHAPTERS.length; cIdx++) {
       expect(FUNDAMENTALS_CHAPTERS[cIdx].number).toBe(cIdx + 1);
@@ -758,6 +814,28 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
             }
             for (const h of step.highlightSquares ?? []) {
               expect(h.square).toMatch(sqRegex);
+            }
+            if (step.demoMoves && step.demoMoves.length > 0) {
+              const demoChess = new Chess(step.fen);
+              for (const dm of step.demoMoves) {
+                expect(dm.caption.trim().length).toBeGreaterThan(10);
+                const mv = demoChess.move({
+                  from: dm.uci.slice(0, 2),
+                  to: dm.uci.slice(2, 4),
+                  promotion:
+                    dm.uci.length === 5 ? (dm.uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal demoMove "${dm.uci}" in ${lesson.id}: ${step.headline}`).not.toBeNull();
+                for (const a of dm.arrows ?? []) {
+                  expect(a.from).toMatch(sqRegex);
+                  expect(a.to).toMatch(sqRegex);
+                }
+                for (const hs of dm.highlightSquares ?? []) {
+                  expect(hs.square).toMatch(sqRegex);
+                }
+                totalDemoPlies += 1;
+              }
+              totalDemoSequences += 1;
             }
             totalTheorySteps += 1;
           }
@@ -816,13 +894,17 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
               }
             }
             totalExercises += 1;
+            if (ex.steps.length >= 2) totalMultiMoveExercises += 1;
           }
         }
       }
     }
 
     expect(totalTheorySteps).toBeGreaterThanOrEqual(120);
+    expect(totalDemoSequences).toBeGreaterThanOrEqual(45);
+    expect(totalDemoPlies).toBeGreaterThanOrEqual(150);
     expect(totalExercises).toBeGreaterThanOrEqual(120);
+    expect(totalMultiMoveExercises).toBeGreaterThanOrEqual(50);
 
     // Verify deterministic mistake explainer detects stalemate & hanging pieces!
     const stalemateDiag = explainGuidedPracticeMistake({
@@ -848,5 +930,114 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
       },
     });
     expect(hangingDiag.reason.toLowerCase()).toContain('atacada');
+  });
+
+  it('verifies 100% deterministic chess.js legality across ALL 6 Chapters / 12 Sections / 48 Lessons of Endgames Course', () => {
+    expect(ENDGAME_CHAPTERS).toHaveLength(6);
+    expect(ALL_ENDGAME_SECTIONS).toHaveLength(12);
+    expect(ALL_ENDGAME_LESSONS).toHaveLength(48);
+
+    const sqRegex = /^[a-h][1-8]$/;
+    let totalTheorySlides = 0;
+    let totalDemoSequences = 0;
+    let totalDemoPlies = 0;
+    let totalExercises = 0;
+    let totalMultiMove = 0;
+
+    for (let cIdx = 0; cIdx < ENDGAME_CHAPTERS.length; cIdx++) {
+      expect(ENDGAME_CHAPTERS[cIdx].number).toBe(cIdx + 1);
+    }
+
+    for (let sIdx = 0; sIdx < ALL_ENDGAME_SECTIONS.length; sIdx++) {
+      const sec = ALL_ENDGAME_SECTIONS[sIdx];
+      expect(sec.number).toBe(sIdx + 1);
+      expect(sec.lessons).toHaveLength(4);
+
+      for (const lesson of sec.lessons) {
+        if (lesson.kind === 'theory') {
+          expect(lesson.theorySteps && lesson.theorySteps.length).toBeGreaterThanOrEqual(3);
+          for (const step of lesson.theorySteps ?? []) {
+            const c = new Chess(step.fen);
+            expect(c.fen()).toBeTruthy();
+            for (const a of step.arrows ?? []) {
+              expect(a.from).toMatch(sqRegex);
+              expect(a.to).toMatch(sqRegex);
+            }
+            for (const h of step.highlightSquares ?? []) {
+              expect(h.square).toMatch(sqRegex);
+            }
+            if (step.demoMoves && step.demoMoves.length > 0) {
+              const demoChess = new Chess(step.fen);
+              for (const dm of step.demoMoves) {
+                expect(dm.caption.trim().length).toBeGreaterThan(10);
+                const mv = demoChess.move({
+                  from: dm.uci.slice(0, 2),
+                  to: dm.uci.slice(2, 4),
+                  promotion:
+                    dm.uci.length === 5 ? (dm.uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal endgame demoMove "${dm.uci}" in ${lesson.id}`).not.toBeNull();
+                totalDemoPlies += 1;
+              }
+              totalDemoSequences += 1;
+            }
+            totalTheorySlides += 1;
+          }
+        } else {
+          expect(lesson.exercises && lesson.exercises.length).toBeGreaterThanOrEqual(3);
+          for (const ex of lesson.exercises ?? []) {
+            const chess = new Chess(ex.fen);
+            expect(chess.turn(), `Turn mismatch in ${ex.id}`).toBe(ex.orientation);
+            for (const st of ex.steps) {
+              for (const uci of st.acceptedUcis) {
+                const probe = new Chess(chess.fen());
+                const mv = probe.move({
+                  from: uci.slice(0, 2),
+                  to: uci.slice(2, 4),
+                  promotion: uci.length === 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal endgame accepted UCI "${uci}" in ${ex.id}`).not.toBeNull();
+              }
+              for (const wrongUci of Object.keys(st.commonMistakes ?? {})) {
+                const probe = new Chess(chess.fen());
+                const mv = probe.move({
+                  from: wrongUci.slice(0, 2),
+                  to: wrongUci.slice(2, 4),
+                  promotion:
+                    wrongUci.length === 5 ? (wrongUci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal endgame commonMistake UCI "${wrongUci}" in ${ex.id}`).not.toBeNull();
+              }
+              const primary = st.acceptedUcis[0];
+              chess.move({
+                from: primary.slice(0, 2),
+                to: primary.slice(2, 4),
+                promotion:
+                  primary.length === 5 ? (primary[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+              });
+              if (st.opponentReplyUci) {
+                const opp = chess.move({
+                  from: st.opponentReplyUci.slice(0, 2),
+                  to: st.opponentReplyUci.slice(2, 4),
+                  promotion:
+                    st.opponentReplyUci.length === 5
+                      ? (st.opponentReplyUci[4] as 'q' | 'r' | 'b' | 'n')
+                      : undefined,
+                });
+                expect(opp, `Illegal endgame opponentReplyUci in ${ex.id}`).not.toBeNull();
+              }
+            }
+            totalExercises += 1;
+            if (ex.steps.length >= 2) totalMultiMove += 1;
+          }
+        }
+      }
+    }
+
+    expect(totalTheorySlides).toBeGreaterThanOrEqual(72);
+    expect(totalDemoSequences).toBeGreaterThanOrEqual(50);
+    expect(totalDemoPlies).toBeGreaterThanOrEqual(200);
+    expect(totalExercises).toBeGreaterThanOrEqual(72);
+    expect(totalMultiMove).toBeGreaterThanOrEqual(60);
   });
 });
