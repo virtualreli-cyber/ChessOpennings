@@ -13,7 +13,6 @@ import {
   ShieldAlert,
   Sparkles,
   TrendingDown,
-  TrendingUp,
   Trophy,
 } from 'lucide-react';
 import { listAnalyzedGames, listImportedGames } from '../db/database';
@@ -46,7 +45,7 @@ interface MyGameViewProps {
 }
 
 type InsightTab = 'propuesta' | 'aperturas' | 'rivales' | 'lineas';
-type OpeningSortMode = 'worst' | 'best' | 'most' | 'least';
+type OpeningSortMode = 'priority' | 'worst' | 'best' | 'most';
 
 function ScoreBar({
   wins,
@@ -93,7 +92,7 @@ export function MyGameView({
   const [scope, setScope] = useState<DiagnosticScope>('combined');
   const [colorFilter, setColorFilter] = useState<'all' | PieceColor>('all');
   const [insightTab, setInsightTab] = useState<InsightTab>('propuesta');
-  const [openingSort, setOpeningSort] = useState<OpeningSortMode>('worst');
+  const [openingSort, setOpeningSort] = useState<OpeningSortMode>('priority');
   const [expandedFamilyKey, setExpandedFamilyKey] = useState<string | null>(null);
 
   const [sentIds, setSentIds] = useState<Set<string>>(() => getSentRequestIds());
@@ -127,11 +126,12 @@ export function MyGameView({
     let lichess = 0;
     let chesscom = 0;
     for (const g of games) {
+      if (colorFilter !== 'all' && g.userColor !== colorFilter) continue;
       if (g.source === 'lichess') lichess += 1;
       else if (g.source === 'chesscom') chesscom += 1;
     }
-    return { combined: games.length, lichess, chesscom };
-  }, [games]);
+    return { combined: lichess + chesscom, lichess, chesscom };
+  }, [games, colorFilter]);
 
   const report = useMemo(
     () =>
@@ -290,6 +290,19 @@ export function MyGameView({
                 </span>
                 {fam.ecoSample && (
                   <span className="text-[10px] font-bold text-[var(--ink-50)]">{fam.ecoSample}</span>
+                )}
+                {fam.priorityTier === 'urgent' ? (
+                  <span className="px-1.5 py-0.5 rounded bg-[#E53935]/14 text-[#E53935] text-[9px] font-black">
+                    Prioritaria
+                  </span>
+                ) : fam.priorityTier === 'improve' ? (
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--orange-soft)] text-[#FF6600] text-[9px] font-black">
+                    Por reforzar
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.5 rounded bg-[#42C946]/15 text-[#2F8D1B] text-[9px] font-black">
+                    Sólida
+                  </span>
                 )}
                 {fam.isOpponentDriven && (
                   <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] font-black">
@@ -546,13 +559,28 @@ export function MyGameView({
   }
 
   const openingList =
-    openingSort === 'worst'
-      ? report.worstOpenings
-      : openingSort === 'best'
-        ? report.bestOpenings
-        : openingSort === 'most'
-          ? report.mostPlayed
-          : report.leastPlayed;
+    openingSort === 'priority'
+      ? report.prioritizedOpenings
+      : openingSort === 'worst'
+        ? report.worstOpenings
+        : openingSort === 'best'
+          ? report.bestOpenings
+          : report.mostPlayed;
+
+  const scopeTitle =
+    scope === 'combined'
+      ? 'Rendimiento global (Ambas)'
+      : scope === 'lichess'
+        ? 'Rendimiento en Lichess'
+        : 'Rendimiento en Chess.com';
+  const colorSuffix =
+    colorFilter === 'w' ? ' · Blancas' : colorFilter === 'b' ? ' · Negras' : '';
+  const activeScopeElo =
+    scope === 'lichess'
+      ? settings.lichessProfile?.primaryElo
+      : scope === 'chesscom'
+        ? settings.chessComProfile?.primaryElo
+        : undefined;
 
   return (
     <div className="w-full max-w-[680px] mx-auto px-3 pt-2.5 pb-24 space-y-3.5">
@@ -568,11 +596,14 @@ export function MyGameView({
           <button
             key={item.id}
             type="button"
-            onClick={() => setScope(item.id)}
+            onClick={() => {
+              setScope(item.id);
+              setExpandedFamilyKey(null);
+            }}
             className={`py-1.5 rounded-xl text-[11px] font-black transition ${
               scope === item.id
-                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs'
-                : 'text-[var(--ink-50)]'
+                ? 'bg-[var(--surface)] text-[#FF6600] shadow-2xs'
+                : 'text-[var(--ink-50)] hover:text-[var(--ink)]'
             }`}
           >
             {item.label}
@@ -580,22 +611,31 @@ export function MyGameView({
         ))}
       </div>
 
-      {/* Color Filter + Summary KPI Banner */}
+      {/* Color Filter + Platform-Specific Summary KPI Banner */}
       <div className="lotus-card rounded-2xl p-3.5 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] font-bold text-[var(--ink-50)]">
-              Rendimiento global · {report.totalGames} partidas
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-[var(--ink-50)] flex items-center gap-1.5 flex-wrap">
+              <span>
+                {scopeTitle}
+                {colorSuffix}
+              </span>
+              {activeScopeElo && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[var(--orange-soft)] text-[#FF6600] text-[10px] font-black num-t">
+                  {activeScopeElo} Elo
+                </span>
+              )}
             </div>
-            <div className="text-xl font-black num-t flex items-baseline gap-2">
+            <div className="text-xl font-black num-t flex items-baseline gap-2 flex-wrap mt-0.5">
               <span>{report.scorePct}%</span>
               <span className="text-xs font-bold text-[var(--ink-50)]">
-                ({report.distinctOpeningsCount} aperturas)
+                de puntos · {report.totalGames} {report.totalGames === 1 ? 'partida' : 'partidas'} ·{' '}
+                {report.distinctOpeningsCount} aperturas
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 bg-[var(--inset)] p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-[var(--inset)] p-1 rounded-xl shrink-0">
             {(
               [
                 { id: 'all', label: 'Todo' },
@@ -606,7 +646,10 @@ export function MyGameView({
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setColorFilter(c.id)}
+                onClick={() => {
+                  setColorFilter(c.id);
+                  setExpandedFamilyKey(null);
+                }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-black transition ${
                   colorFilter === c.id
                     ? 'bg-[var(--surface)] text-[var(--ink)] shadow-2xs'
@@ -621,12 +664,16 @@ export function MyGameView({
 
         <ScoreBar wins={report.wins} draws={report.draws} losses={report.losses} />
 
-        <div className="flex items-center justify-between text-[11px] font-bold num-t">
+        <div className="flex items-center justify-between text-[11px] font-bold num-t gap-2">
           <span className="text-[#2F8D1B]">
-            {report.wins} victorias ({report.winPct}%)
+            {report.wins}V ({report.winPct}%)
           </span>
-          <span className="text-[var(--ink-50)]">{report.draws} tablas</span>
-          <span className="text-[#E53935]">{report.losses} derrotas</span>
+          <span className="text-[var(--ink-50)]">
+            {report.draws}T ({report.drawPct}%)
+          </span>
+          <span className="text-[#E53935]">
+            {report.losses}D ({report.lossPct}%)
+          </span>
         </div>
 
         {report.avgAccuracy !== null && (
@@ -676,8 +723,28 @@ export function MyGameView({
       </div>
 
       {report.totalGames === 0 ? (
-        <div className="lotus-card rounded-2xl p-5 text-center text-xs text-[var(--ink-50)]">
-          No tienes partidas guardadas en esta plataforma/color todavía.
+        <div className="lotus-card rounded-2xl p-5 text-center space-y-3">
+          <div className="text-xs text-[var(--ink-50)]">
+            No tienes partidas guardadas en{' '}
+            <strong>
+              {scope === 'lichess'
+                ? 'Lichess'
+                : scope === 'chesscom'
+                  ? 'Chess.com'
+                  : 'este filtro'}
+            </strong>{' '}
+            todavía.
+          </div>
+          {scope !== 'combined' && (
+            <button
+              type="button"
+              onClick={onGoToLinkAccounts}
+              className="px-4 py-2 rounded-xl lotus-btn-orange text-xs font-black inline-flex items-center gap-1.5"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              Vincular o sincronizar {scope === 'lichess' ? 'Lichess' : 'Chess.com'}
+            </button>
+          )}
         </div>
       ) : insightTab === 'propuesta' ? (
         <div className="space-y-2.5">
@@ -688,10 +755,10 @@ export function MyGameView({
           <div className="grid grid-cols-4 gap-1.5">
             {(
               [
+                { id: 'priority', label: 'Prioritarias', icon: AlertTriangle },
                 { id: 'worst', label: 'Peores', icon: TrendingDown },
                 { id: 'best', label: 'Mejores', icon: Trophy },
-                { id: 'most', label: 'Más jugadas', icon: Flame },
-                { id: 'least', label: 'Menos', icon: TrendingUp },
+                { id: 'most', label: 'Frecuentes', icon: Flame },
               ] as const
             ).map((opt) => {
               const Icon = opt.icon;
@@ -713,6 +780,12 @@ export function MyGameView({
             })}
           </div>
 
+          {openingSort === 'priority' && (
+            <div className="px-1 text-[11px] text-[var(--ink-50)]">
+              Ordenadas de menos conocidas o más perdidas → más conocidas y más ganadas.
+            </div>
+          )}
+
           <div className="space-y-2">{openingList.map(renderFamilyCard)}</div>
         </div>
       ) : insightTab === 'rivales' ? (
@@ -731,9 +804,14 @@ export function MyGameView({
       ) : (
         <div className="space-y-4">
           <section className="space-y-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-[#E53935] px-1">
-              Líneas donde más puntos pierdes
-            </h3>
+            <div className="px-1 space-y-0.5">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[#E53935]">
+                Líneas con peor balance (más derrotas)
+              </h3>
+              <p className="text-[11px] text-[var(--ink-50)]">
+                Puntos de torneo por resultado: victoria = 1 · tablas = 0,5 · derrota = 0.
+              </p>
+            </div>
             {report.worstLines.map(renderLineRow)}
           </section>
 

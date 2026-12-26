@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Crown,
   Dumbbell,
   Play,
@@ -38,6 +40,8 @@ interface OpeningsPathViewProps {
   onLaunchMasterySession: (kind: 'mastery' | 'rank_test', repertoireId: string) => void;
 }
 
+const NODE_OFFSETS = ['translate-x-4', 'translate-x-9', 'translate-x-2', '-translate-x-3'];
+
 function MasteryNodeRing({
   steps,
   needsReview,
@@ -49,42 +53,42 @@ function MasteryNodeRing({
   isActive: boolean;
   children: React.ReactNode;
 }) {
-  const circumference = 2 * Math.PI * 29;
+  const circumference = 2 * Math.PI * 36;
   const filled = (Math.max(0, Math.min(10, steps)) / 10) * circumference;
 
   return (
-    <div className="relative w-16 h-16 flex items-center justify-center">
-      <svg viewBox="0 0 66 66" className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none">
+    <div className="relative w-20 h-20 flex items-center justify-center">
+      <svg viewBox="0 0 80 80" className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none">
         <circle
-          cx="33"
-          cy="33"
-          r="29"
+          cx="40"
+          cy="40"
+          r="36"
           fill="none"
-          stroke={isActive ? 'rgba(255,133,0,0.24)' : 'var(--inset)'}
-          strokeWidth="4"
+          stroke={isActive ? 'rgba(255,133,0,0.22)' : 'var(--inset)'}
+          strokeWidth="4.5"
         />
         {steps > 0 && (
           <circle
-            cx="33"
-            cy="33"
-            r="29"
+            cx="40"
+            cy="40"
+            r="36"
             fill="none"
             stroke="#42C946"
-            strokeWidth="4"
+            strokeWidth="4.5"
             strokeLinecap="round"
             strokeDasharray={`${filled} ${circumference}`}
           />
         )}
         {needsReview && (
           <circle
-            cx="33"
-            cy="33"
-            r="29"
+            cx="40"
+            cy="40"
+            r="36"
             fill="none"
             stroke="#FF6600"
-            strokeWidth="4"
+            strokeWidth="4.5"
             strokeLinecap="round"
-            strokeDasharray={`22 ${circumference}`}
+            strokeDasharray={`26 ${circumference}`}
             strokeDashoffset={-filled}
           />
         )}
@@ -98,10 +102,10 @@ function MasteryNodeRing({
  * Clean Lotus-style Opening Course View:
  * 1) Orange opening explanation card at the VERY TOP (above progression).
  * 2) Compact Rank + Unique Positions progression bar.
- * 3) Simultaneous Horizontal Line Selector + Live Line Progression Grid directly below
- *    (so tapping any line immediately updates the progression icons in the same viewport!).
- * 4) No fixed line numbers, no redundant explanatory blocks, no "13 jugadas" on miniatures.
- * 5) Mastery explanation opens on demand whenever tapping any X/10 mastery badge/icon.
+ * 3) Horizontal Lines Carousel with concise title & clear lateral scroll hint.
+ * 4) Classic Lotus vertical winding node path directly below (nodes descending
+ *    with INICIAR callout, Lotus flower SVG, clickable X/10 mastery badges, and
+ *    circular Test de Rango shield).
  */
 export function OpeningsPathView({
   repertoire,
@@ -113,10 +117,17 @@ export function OpeningsPathView({
   const [subTab, setSubTab] = useState<'curso' | 'variantes' | 'planes'>('curso');
   const [selectedLineId, setSelectedLineId] = useState<string>(repertoire.lines[0].id);
   const [masteryTarget, setMasteryTarget] = useState<MasteryInfoTarget | null>(null);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setSelectedLineId(repertoire.lines[0].id);
   }, [repertoire.id, repertoire.lines]);
+
+  const scrollCarousel = (dir: -1 | 1) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 240, behavior: 'smooth' });
+  };
 
   const selectedLine = useMemo(
     () => repertoire.lines.find((l) => l.id === selectedLineId) ?? repertoire.lines[0],
@@ -249,71 +260,108 @@ export function OpeningsPathView({
             </div>
           </div>
 
-          {/* 3. SIMULTANEOUS LINE SELECTOR (Horizontal strip directly above progression!) */}
-          <div className="flex gap-2 overflow-x-auto no-scrollbar py-0.5 -mx-0.5 px-0.5 snap-x">
-            {repertoire.lines.map((line) => {
-              const lm = computeLineMastery(line, progressMap, nowMs);
-              const isSelected = line.id === selectedLine.id;
-              return (
-                <div
-                  key={line.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelectedLineId(line.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedLineId(line.id);
-                    }
-                  }}
-                  className={`snap-start w-[144px] sm:w-[158px] shrink-0 rounded-2xl px-3 py-2 border transition cursor-pointer select-none flex flex-col justify-between gap-1.5 ${
-                    isSelected
-                      ? 'bg-[var(--orange-soft)] border-[#FF6600] shadow-xs'
-                      : 'lotus-card hover:border-[var(--border-strong)]'
-                  }`}
+          {/* 3. HORIZONTAL LINES CAROUSEL (with concise title + lateral scroll cue) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <h3 className="text-[11px] font-black uppercase tracking-wider text-[var(--ink-50)]">
+                Líneas de la apertura
+              </h3>
+              <div className="flex items-center gap-1 text-[10px] font-bold text-[var(--ink-50)]">
+                <span>Desliza</span>
+                <button
+                  type="button"
+                  onClick={() => scrollCarousel(-1)}
+                  className="w-5 h-5 rounded-full bg-[var(--inset)] hover:bg-[var(--orange-soft)] hover:text-[#FF6600] flex items-center justify-center transition"
+                  aria-label="Desplazar líneas a la izquierda"
                 >
-                  <div
-                    className={`text-xs font-black leading-tight line-clamp-2 min-h-[2rem] ${
-                      isSelected ? 'text-[#C2410C] dark:text-[#FF9436]' : 'text-[var(--ink)]'
-                    }`}
-                  >
-                    {line.shortName}
-                  </div>
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollCarousel(1)}
+                  className="w-5 h-5 rounded-full bg-[var(--inset)] hover:bg-[var(--orange-soft)] hover:text-[#FF6600] flex items-center justify-center transition"
+                  aria-label="Desplazar líneas a la derecha"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
 
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-bold text-[var(--ink-50)]">
-                      {line.difficulty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setMasteryTarget({
-                          label: line.shortName,
-                          steps: lm.stepsOutOf10,
-                          needsReview: lm.needsReview,
-                          decayedSteps: lm.decayedAny ? 1 : 0,
-                        });
+            <div className="relative">
+              <div
+                ref={carouselRef}
+                className="flex gap-2 overflow-x-auto no-scrollbar py-0.5 pr-6 -mx-0.5 px-0.5 snap-x"
+              >
+                {repertoire.lines.map((line) => {
+                  const lm = computeLineMastery(line, progressMap, nowMs);
+                  const isSelected = line.id === selectedLine.id;
+                  return (
+                    <div
+                      key={line.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedLineId(line.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedLineId(line.id);
+                        }
                       }}
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black num-t border transition ${
-                        lm.needsReview
-                          ? 'border-[#FF6600] text-[#FF6600] bg-[var(--surface)]'
-                          : lm.stepsOutOf10 >= 2
-                            ? 'border-[#42C946] text-[#2F8D1B] bg-[#42C946]/12'
-                            : 'border-[var(--border-strong)] text-[var(--ink-50)] bg-[var(--surface)]'
+                      className={`snap-start w-[144px] sm:w-[158px] shrink-0 rounded-2xl px-3 py-2 border transition cursor-pointer select-none flex flex-col justify-between gap-1.5 ${
+                        isSelected
+                          ? 'bg-[var(--orange-soft)] border-[#FF6600] shadow-xs'
+                          : 'lotus-card hover:border-[var(--border-strong)]'
                       }`}
-                      title="Ver dominio de esta línea"
                     >
-                      {lm.stepsOutOf10}/10
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                      <div
+                        className={`text-xs font-black leading-tight line-clamp-2 min-h-[2rem] ${
+                          isSelected ? 'text-[#C2410C] dark:text-[#FF9436]' : 'text-[var(--ink)]'
+                        }`}
+                      >
+                        {line.shortName}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold text-[var(--ink-50)]">
+                          {line.difficulty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMasteryTarget({
+                              label: line.shortName,
+                              steps: lm.stepsOutOf10,
+                              needsReview: lm.needsReview,
+                              decayedSteps: lm.decayedAny ? 1 : 0,
+                            });
+                          }}
+                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-black num-t border transition ${
+                            lm.needsReview
+                              ? 'border-[#FF6600] text-[#FF6600] bg-[var(--surface)]'
+                              : lm.stepsOutOf10 >= 2
+                                ? 'border-[#42C946] text-[#2F8D1B] bg-[#42C946]/12'
+                                : 'border-[var(--border-strong)] text-[var(--ink-50)] bg-[var(--surface)]'
+                          }`}
+                          title="Ver dominio de esta línea"
+                        >
+                          {lm.stepsOutOf10}/10
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {/* Subtle right-edge fade cue signaling lateral scroll */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[var(--page)] to-transparent"
+              />
+            </div>
           </div>
 
-          {/* 4. LIVE SELECTED LINE PROGRESSION (Always visible simultaneously below line strip!) */}
-          <div className="lotus-card rounded-3xl p-3.5 space-y-3">
+          {/* 4. SELECTED LINE LOTUS VERTICAL WINDING NODE PATH */}
+          <div className="lotus-card rounded-3xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-black leading-tight truncate">
@@ -347,114 +395,127 @@ export function OpeningsPathView({
               </div>
             </div>
 
-            {/* Compact 2x2 Interactive Lotus Progression Nodes (All 4 visible at once!) */}
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
+            {/* Classic Lotus Winding Vertical Node Path */}
+            <div className="relative py-3 flex flex-col items-center gap-5">
+              <svg
+                viewBox="0 0 100 80"
+                className="pointer-events-none absolute left-4 sm:left-10 top-14 w-20 h-16 opacity-85"
+                aria-hidden="true"
+              >
+                <path d="M50 8 C58 24 58 42 50 54 C42 42 42 24 50 8 Z" fill="#FF9436" />
+                <path d="M50 54 C36 46 24 34 22 18 C36 24 44 36 50 54 Z" fill="#F26F21" />
+                <path d="M50 54 C64 46 76 34 78 18 C64 24 56 36 50 54 Z" fill="#F26F21" />
+                <path d="M50 56 C34 54 18 46 10 34 C24 36 38 44 50 56 Z" fill="#FF8500" />
+                <path d="M50 56 C66 54 82 46 90 34 C76 36 62 44 50 56 Z" fill="#FF8500" />
+                <path d="M50 58 C42 66 30 68 24 62 C32 56 42 56 50 58 Z" fill="#7AC96E" />
+                <path d="M50 58 C58 66 70 68 76 62 C68 56 58 56 50 58 Z" fill="#7AC96E" />
+              </svg>
+
               {selectedLine.chunks.map((chunk, idx) => {
                 const prog = progressMap.get(chunk.id);
                 const eff = computeEffectiveMastery(prog, nowMs);
                 const isCompleted = eff.steps >= 2;
                 const isActive = idx === activeChunkIdx;
+                const offsetClass = NODE_OFFSETS[idx % NODE_OFFSETS.length];
 
                 return (
-                  <div
-                    key={chunk.id}
-                    className={`relative rounded-2xl p-2.5 flex flex-col items-center text-center transition border ${
-                      isActive
-                        ? 'bg-[var(--orange-soft)]/50 border-[#FF6600]/45'
-                        : 'bg-[var(--inset)]/45 border-transparent'
-                    }`}
-                  >
+                  <div key={chunk.id} className={`relative flex items-center gap-3 ${offsetClass}`}>
                     {isActive && (
-                      <span className="absolute -top-2 left-2.5 px-2 py-0.5 rounded-full bg-[#FF6600] text-white text-[9px] font-black uppercase tracking-wider shadow-xs">
-                        Siguiente
-                      </span>
+                      <div className="relative bg-[var(--surface)] border border-[var(--border-strong)] shadow-md rounded-xl px-3 py-1.5 text-[11px] font-black tracking-wide text-[#FF6600] uppercase">
+                        INICIAR
+                        <span className="absolute right-[-5px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rotate-45 bg-[var(--surface)] border-r border-t border-[var(--border-strong)]" />
+                      </div>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={() => onOpenTrainer(selectedLine, chunk, false)}
-                      className="group focus:outline-none"
-                    >
-                      <MasteryNodeRing
-                        steps={eff.steps}
-                        needsReview={eff.needsReview}
-                        isActive={isActive}
+                    <div className="flex flex-col items-center">
+                      <button
+                        type="button"
+                        onClick={() => onOpenTrainer(selectedLine, chunk, false)}
+                        className="group flex flex-col items-center focus:outline-none"
                       >
-                        <div
-                          className={`w-11 h-11 rounded-full flex items-center justify-center shadow-sm transition transform group-hover:scale-105 group-active:scale-95 ${
-                            isActive
-                              ? 'bg-gradient-to-br from-[#FF4E00] to-[#FF8E1F] text-white'
-                              : isCompleted
-                                ? 'bg-[#42C946] text-white'
-                                : chunk.isFullLine
-                                  ? 'bg-[#C6283B]/14 text-[#C6283B] border-2 border-[#C6283B]/35'
-                                  : 'bg-[var(--surface)] text-[var(--ink-50)] border-2 border-[var(--border-strong)]'
-                          }`}
+                        <MasteryNodeRing
+                          steps={eff.steps}
+                          needsReview={eff.needsReview}
+                          isActive={isActive}
                         >
-                          {isCompleted && eff.steps >= 10 ? (
-                            <Check className="w-5 h-5" strokeWidth={3} />
-                          ) : chunk.isFullLine ? (
-                            <Crown className="w-5 h-5" />
-                          ) : idx === 0 ? (
-                            <Star className="w-5 h-5 fill-current" />
-                          ) : (
-                            <Dumbbell className="w-5 h-5 -rotate-45" />
-                          )}
-                        </div>
-                      </MasteryNodeRing>
-                    </button>
+                          <div
+                            className={`w-14 h-14 rounded-full flex items-center justify-center shadow-md transition transform group-hover:scale-105 group-active:scale-95 ${
+                              isActive
+                                ? 'bg-gradient-to-br from-[#FF4E00] to-[#FF8E1F] text-white'
+                                : isCompleted
+                                  ? 'bg-[#42C946] text-white'
+                                  : chunk.isFullLine
+                                    ? 'bg-[#C6283B]/12 text-[#C6283B] border-2 border-[#C6283B]/35'
+                                    : 'bg-[var(--inset)] text-[var(--ink-50)] border-2 border-[var(--border-strong)]'
+                            }`}
+                          >
+                            {isCompleted && eff.steps >= 10 ? (
+                              <Check className="w-7 h-7" strokeWidth={3} />
+                            ) : chunk.isFullLine ? (
+                              <Crown className="w-6 h-6" />
+                            ) : idx === 0 ? (
+                              <Star className="w-6 h-6 fill-current" />
+                            ) : (
+                              <Dumbbell className="w-6 h-6 -rotate-45" />
+                            )}
+                          </div>
+                        </MasteryNodeRing>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMasteryTarget({
-                          label: `${selectedLine.shortName} · ${chunk.title}`,
-                          steps: eff.steps,
-                          needsReview: eff.needsReview,
-                          decayedSteps: eff.decayedSteps,
-                          cappedToday: eff.cappedToday,
-                          consecutiveDays: prog?.consecutiveDays,
-                        })
-                      }
-                      className={`mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-black num-t transition hover:opacity-80 ${
-                        eff.needsReview
-                          ? 'bg-[var(--orange-soft)] text-[#FF6600]'
-                          : eff.steps >= 2
-                            ? 'bg-[#42C946]/15 text-[#2F8D1B]'
-                            : 'bg-[var(--surface)] text-[var(--ink-50)]'
-                      }`}
-                      title="Pulsar para ver cómo funciona el dominio"
-                    >
-                      {eff.steps}/10
-                      {eff.decayedSteps > 0 && ` (-${eff.decayedSteps})`}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMasteryTarget({
+                            label: `${selectedLine.shortName} · ${chunk.title}`,
+                            steps: eff.steps,
+                            needsReview: eff.needsReview,
+                            decayedSteps: eff.decayedSteps,
+                            cappedToday: eff.cappedToday,
+                            consecutiveDays: prog?.consecutiveDays,
+                          })
+                        }
+                        className={`-mt-1 px-2 py-0.5 rounded-full text-[11px] font-black num-t transition hover:opacity-80 ${
+                          eff.needsReview
+                            ? 'bg-[var(--orange-soft)] text-[#FF6600]'
+                            : eff.steps >= 2
+                              ? 'bg-[#42C946]/15 text-[#2F8D1B]'
+                              : 'bg-[var(--inset)] text-[var(--ink-70)]'
+                        }`}
+                        title="Pulsar para ver cómo funciona el dominio"
+                      >
+                        {eff.steps}/10
+                        {eff.decayedSteps > 0 && ` (-${eff.decayedSteps})`}
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => onOpenTrainer(selectedLine, chunk, false)}
-                      className="mt-1 text-xs font-black leading-tight hover:text-[#FF6600] transition"
-                    >
-                      {chunk.title}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenTrainer(selectedLine, chunk, false)}
+                        className="mt-0.5 text-xs font-black text-center max-w-[190px] leading-tight hover:text-[#FF6600] transition"
+                      >
+                        {chunk.title}
+                      </button>
+                      <span className="text-[10px] text-[var(--ink-50)] text-center max-w-[200px]">
+                        {chunk.subtitle}
+                      </span>
+                    </div>
                   </div>
                 );
               })}
-            </div>
 
-            {/* Compact Rank Test Bar */}
-            <button
-              type="button"
-              onClick={() => onLaunchMasterySession('rank_test', repertoire.id)}
-              className="w-full rounded-2xl bg-[#42C946]/12 hover:bg-[#42C946]/18 border border-[#42C946]/30 px-3.5 py-2.5 flex items-center justify-between gap-2 transition"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2FA934] to-[#46CE4B] text-white flex items-center justify-center shadow-xs shrink-0">
-                  <Shield className="w-4 h-4" />
+              {/* Classic Lotus Circular Rank Test Shield */}
+              <button
+                type="button"
+                onClick={() => onLaunchMasterySession('rank_test', repertoire.id)}
+                className="group flex flex-col items-center pt-2 focus:outline-none"
+              >
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#2FA934] to-[#46CE4B] text-white flex items-center justify-center shadow-lg ring-4 ring-[#42C946]/25 transition group-hover:scale-105">
+                  <Shield className="w-8 h-8" />
+                </div>
+                <span className="mt-1.5 text-xs font-black text-[#2F8D1B]">
+                  Test de Rango
                 </span>
-                <span className="text-xs font-black text-[#2F8D1B]">Test de Rango</span>
-              </div>
-              <span className="text-[11px] font-black text-[#2F8D1B]">Iniciar →</span>
-            </button>
+              </button>
+            </div>
           </div>
 
           {/* Floating Bottom Action Pills */}

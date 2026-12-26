@@ -509,6 +509,16 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(combined.totalGames).toBe(3);
     expect(combined.wins).toBe(1);
     expect(combined.losses).toBe(2);
+    expect(combined.scorePct).toBe(33);
+    expect(combined.winPct).toBe(33);
+    expect(combined.drawPct).toBe(0);
+    expect(combined.lossPct).toBe(67);
+    expect(combined.prioritizedOpenings.length).toBe(2);
+    // Scandinavian (0% won, 2 losses, unknown) MUST rank strictly ahead of Italian (100% won)
+    expect(combined.prioritizedOpenings[0].label).toBe('Defensa Escandinava');
+    expect(combined.prioritizedOpenings[0].priorityScore).toBeGreaterThan(
+      combined.prioritizedOpenings[1].priorityScore,
+    );
     expect(combined.opponentChallenges.some((o) => o.label === 'Defensa Escandinava')).toBe(true);
     expect(combined.recommendations.some((r) => r.kind === 'fix_hole')).toBe(true);
     expect(combined.recommendations.some((r) => r.matchedRepertoireId !== null)).toBe(true);
@@ -522,6 +532,9 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     });
     expect(lichessOnly.totalGames).toBe(1);
     expect(lichessOnly.wins).toBe(1);
+    expect(lichessOnly.scorePct).toBe(100);
+    expect(lichessOnly.winPct).toBe(100);
+    expect(lichessOnly.lossPct).toBe(0);
 
     const chessComOnly = buildMyGameReport({
       games: sampleGames,
@@ -532,6 +545,8 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     });
     expect(chessComOnly.totalGames).toBe(2);
     expect(chessComOnly.losses).toBe(2);
+    expect(chessComOnly.scorePct).toBe(0);
+    expect(chessComOnly.lossPct).toBe(100);
 
     // Verify standardized request payload & ZERO email exposure in codebase
     const req = buildStandardRequestPayload({

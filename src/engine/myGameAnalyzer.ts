@@ -47,6 +47,9 @@ export interface OpeningFamilyStat {
   matchedRepertoireId: string | null;
   isOpponentDriven: boolean;
   appMasteryOutOf10: number | null;
+  /** Higher = more urgent (least known / most lost -> best known / most won) */
+  priorityScore: number;
+  priorityTier: 'urgent' | 'improve' | 'solid';
   subLines: OpeningLineStat[];
 }
 
@@ -78,11 +81,15 @@ export interface MyGameReport {
   losses: number;
   scorePct: number;
   winPct: number;
+  drawPct: number;
+  lossPct: number;
   avgAccuracy: number | null;
   analyzedGamesCount: number;
   distinctOpeningsCount: number;
   families: OpeningFamilyStat[];
   allLines: OpeningLineStat[];
+  /** All opening families ordered from least known / most lost -> most known / most won */
+  prioritizedOpenings: OpeningFamilyStat[];
   bestOpenings: OpeningFamilyStat[];
   worstOpenings: OpeningFamilyStat[];
   mostPlayed: OpeningFamilyStat[];
@@ -662,6 +669,18 @@ export function buildMyGameReport(params: {
     const scorePct = Math.round(((fam.wins + fam.draws * 0.5) / Math.max(1, fam.games)) * 100);
     const winPct = Math.round((fam.wins / Math.max(1, fam.games)) * 100);
 
+    // Deterministic priority score: least known / most lost -> best known / most won
+    // Uses Laplace-smoothed score (prior = 50% over 2 games) + unknown/mastery penalty + volume pressure
+    const smoothedScore = ((fam.wins + fam.draws * 0.5 + 1) / (fam.games + 2)) * 100;
+    const unknownPenalty = famMastery === null ? 18 : (10 - famMastery) * 2.2;
+    const volumeAdjust =
+      smoothedScore < 50
+        ? Math.min(24, Math.log2(fam.games + 1) * 6)
+        : -Math.min(12, Math.log2(fam.games + 1) * 3);
+    const priorityScore = Math.round((100 - smoothedScore) + unknownPenalty + volumeAdjust);
+    const priorityTier: 'urgent' | 'improve' | 'solid' =
+      priorityScore >= 72 ? 'urgent' : priorityScore >= 48 ? 'improve' : 'solid';
+
     families.push({
       key: `${fam.familyKey}|${fam.userColor}`,
       label: fam.familyLabel,
@@ -677,6 +696,8 @@ export function buildMyGameReport(params: {
       matchedRepertoireId: fam.matchedRepertoireId,
       isOpponentDriven: fam.isOpponentDriven,
       appMasteryOutOf10: famMastery,
+      priorityScore,
+      priorityTier,
       subLines,
     });
   }
@@ -686,9 +707,16 @@ export function buildMyGameReport(params: {
   const reliableFamilies = families.filter((f) => f.games >= minSample);
   const reliableLines = allLines.filter((l) => l.games >= minSample);
 
+  const prioritizedOpenings = [...families].sort(
+    (a, b) =>
+      b.priorityScore - a.priorityScore ||
+      a.scorePct - b.scorePct ||
+      (a.appMasteryOutOf10 ?? -1) - (b.appMasteryOutOf10 ?? -1) ||
+      b.games - a.games,
+  );
+
   const bestOpenings = [...(reliableFamilies.length > 0 ? reliableFamilies : families)]
-    .sort((a, b) => b.scorePct - a.scorePct || b.games - a.games)
-    .slice(0, 6);
+    .sort((a, b) => b.scorePct - a.scorePct || b.games - a.games);
 
   const worstOpenings = [...(reliableFamilies.length > 0 ? reliableFamilies : families)]
     .sort((a, b) => {
@@ -696,29 +724,21 @@ export function buildMyGameReport(params: {
       const painA = (55 - a.scorePct) * Math.log2(a.games + 1);
       const painB = (55 - b.scorePct) * Math.log2(b.games + 1);
       return painB - painA;
-    })
-    .slice(0, 6);
+    });
 
   const mostPlayed = [...families]
-    .sort((a, b) => b.games - a.games || b.scorePct - a.scorePct)
-    .slice(0, 8);
+    .sort((a, b) => b.games - a.games || b.scorePct - a.scorePct);
 
   const leastPlayed = [...families]
-    .sort((a, b) => a.games - b.games || a.scorePct - b.scorePct)
-    .slice(0, 6);
+    .sort((a, b) => a.games - b.games || a.scorePct - b.scorePct);
 
   const opponentChallenges = families
     .filter((f) => f.isOpponentDriven)
-    .sort((a, b) => {
-      const threatA = Math.max(5, 58 - a.scorePct) * Math.log2(a.games + 1);
-      const threatB = Math.max(5, 58 - b.scorePct) * Math.log2(b.games + 1);
-      return threatB - threatA;
-    })
-    .slice(0, 6);
+    .sort((a, b) => b.priorityScore - a.priorityScore || a.scorePct - b.scorePct);
 
   const bestLines = [...(reliableLines.length > 0 ? reliableLines : allLines)]
     .sort((a, b) => b.scorePct - a.scorePct || b.games - a.games)
-    .slice(0, 6);
+    .slice(0, 10);
 
   const worstLines = [...(reliableLines.length > 0 ? reliableLines : allLines)]
     .sort((a, b) => {
@@ -726,7 +746,7 @@ export function buildMyGameReport(params: {
       const painB = (55 - b.scorePct) * Math.log2(b.games + 1);
       return painB - painA;
     })
-    .slice(0, 6);
+    .slice(0, 10);
 
   // =========================================================================
   // PERSONALIZED INITIAL STUDY PROPOSAL (Actionable buttons!)
@@ -863,11 +883,14 @@ export function buildMyGameReport(params: {
     losses,
     scorePct: totalGames > 0 ? Math.round(((wins + draws * 0.5) / totalGames) * 100) : 0,
     winPct: totalGames > 0 ? Math.round((wins / totalGames) * 100) : 0,
+    drawPct: totalGames > 0 ? Math.round((draws / totalGames) * 100) : 0,
+    lossPct: totalGames > 0 ? Math.round((losses / totalGames) * 100) : 0,
     avgAccuracy: accCount > 0 ? Math.round((accSum / accCount) * 10) / 10 : null,
     analyzedGamesCount: accCount,
     distinctOpeningsCount: families.length,
     families,
     allLines,
+    prioritizedOpenings,
     bestOpenings,
     worstOpenings,
     mostPlayed,
