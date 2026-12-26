@@ -13,6 +13,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { DailyWorkoutView } from './components/DailyWorkoutView';
+import { FundamentalsView } from './components/FundamentalsView';
 import { OpeningsHomeView } from './components/OpeningsHomeView';
 import { OpeningsPathView } from './components/OpeningsPathView';
 import { OpeningTrainerView } from './components/OpeningTrainerView';
@@ -36,6 +37,7 @@ import {
   findOpeningLineById,
   findRepertoireById,
 } from './data/openings/repertoires';
+import { getFundamentalProgressChunkId } from './data/fundamentals';
 import {
   deleteQuizSession,
   listSavedQuizSessions,
@@ -75,7 +77,7 @@ import {
 } from './types/chess';
 
 type MainTab = 'learn' | 'mygame' | 'analyze' | 'puzzles';
-type LearnSubTab = 'workout' | 'openings' | 'endgames';
+type LearnSubTab = 'fundamentals' | 'openings' | 'endgames' | 'workout';
 
 export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('learn');
@@ -342,7 +344,11 @@ export function App() {
       const involvedChunkIds: string[] = [];
 
       const practiced = Array.from(progressMap.values())
-        .filter((p) => !filterRepertoireId || p.repertoireId === filterRepertoireId)
+        .filter(
+          (p) =>
+            p.repertoireId !== 'fundamentals' &&
+            (!filterRepertoireId || p.repertoireId === filterRepertoireId),
+        )
         .sort((a, b) => {
           const ea = computeEffectiveMastery(a, now);
           const eb = computeEffectiveMastery(b, now);
@@ -589,12 +595,13 @@ export function App() {
         </div>
 
         {!settingsOpen && mainTab === 'learn' && !showingCourse && (
-          <div className="max-w-[680px] mx-auto grid grid-cols-3 px-2">
+          <div className="max-w-[680px] mx-auto grid grid-cols-4 px-1">
             {(
               [
-                { id: 'workout', label: 'Entreno' },
+                { id: 'fundamentals', label: 'Fundamentos' },
                 { id: 'openings', label: 'Aperturas' },
                 { id: 'endgames', label: 'Finales' },
+                { id: 'workout', label: 'Diario' },
               ] as const
             ).map((t) => {
               const active = learnSubTab === t.id;
@@ -638,7 +645,36 @@ export function App() {
             }}
           />
         ) : mainTab === 'learn' ? (
-          learnSubTab === 'workout' ? (
+          learnSubTab === 'fundamentals' ? (
+            <FundamentalsView
+              settings={settings}
+              progressMap={progressMap}
+              onCompleteLesson={async (lesson, section) => {
+                const now = Date.now();
+                const chunkId = getFundamentalProgressChunkId(lesson.id);
+                const prev = progressMap.get(chunkId);
+                await upsertChunkProgress({
+                  chunkId,
+                  lineId: section.id,
+                  repertoireId: 'fundamentals',
+                  repetitions: (prev?.repetitions ?? 0) + 1,
+                  easeFactor: 2.5,
+                  intervalDays: 30,
+                  baseMasterySteps: 10,
+                  consecutiveDays: (prev?.consecutiveDays ?? 0) + 1,
+                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  mastery: 100,
+                  mistakesTotal: prev?.mistakesTotal ?? 0,
+                  lastPracticedAt: now,
+                  nextReviewAt: now + 30 * 86_400_000,
+                });
+                await refreshData();
+                const updated = await touchDailyStreak(true);
+                setSettings(updated);
+                scheduleBackgroundSync(authUser?.uid);
+              }}
+            />
+          ) : learnSubTab === 'workout' ? (
             <DailyWorkoutView
               settings={settings}
               progressMap={progressMap}

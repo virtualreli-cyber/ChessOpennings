@@ -50,6 +50,12 @@ import {
 import { mergeCloudAndLocalData } from '../services/cloudSyncService';
 import { computeRecommendedSparringElo } from '../engine/eloCalculator';
 import { selectTopNaturalVoices } from '../engine/speechNarrator';
+import {
+  ALL_FUNDAMENTAL_LESSONS,
+  ALL_FUNDAMENTAL_SECTIONS,
+  FUNDAMENTALS_CHAPTERS,
+} from './fundamentals';
+import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
 import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
@@ -689,5 +695,130 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     // Enhanced Mónica beats standard Mónica and deduplicates it
     expect(curated.filter((v) => v.name === 'Mónica')).toHaveLength(1);
     expect(curated.find((v) => v.name === 'Mónica')?.voiceURI).toBe('monica-enh');
+  });
+
+  it('verifies 100% deterministic chess.js legality across ALL 10 Chapters / 20 Sections of Fundamentos', () => {
+    expect(FUNDAMENTALS_CHAPTERS).toHaveLength(10);
+    expect(ALL_FUNDAMENTAL_SECTIONS).toHaveLength(20);
+    expect(ALL_FUNDAMENTAL_LESSONS.length).toBeGreaterThanOrEqual(40);
+
+    const sqRegex = /^[a-h][1-8]$/;
+    let totalTheorySteps = 0;
+    let totalExercises = 0;
+
+    for (let cIdx = 0; cIdx < FUNDAMENTALS_CHAPTERS.length; cIdx++) {
+      expect(FUNDAMENTALS_CHAPTERS[cIdx].number).toBe(cIdx + 1);
+    }
+
+    for (let sIdx = 0; sIdx < ALL_FUNDAMENTAL_SECTIONS.length; sIdx++) {
+      const sec = ALL_FUNDAMENTAL_SECTIONS[sIdx];
+      expect(sec.number).toBe(sIdx + 1);
+      expect(sec.lessons.some((l) => l.kind === 'theory')).toBe(true);
+      expect(sec.lessons.some((l) => l.kind === 'practice' || l.kind === 'challenge')).toBe(true);
+
+      for (const lesson of sec.lessons) {
+        if (lesson.kind === 'theory') {
+          expect(lesson.theorySteps && lesson.theorySteps.length).toBeGreaterThanOrEqual(2);
+          for (const step of lesson.theorySteps ?? []) {
+            const c = new Chess(step.fen);
+            expect(c.fen()).toBeTruthy();
+            expect(step.headline.length).toBeGreaterThan(5);
+            expect(step.explanation.length).toBeGreaterThan(20);
+            for (const a of step.arrows ?? []) {
+              expect(a.from).toMatch(sqRegex);
+              expect(a.to).toMatch(sqRegex);
+            }
+            for (const h of step.highlightSquares ?? []) {
+              expect(h.square).toMatch(sqRegex);
+            }
+            totalTheorySteps += 1;
+          }
+        } else {
+          expect(lesson.exercises && lesson.exercises.length).toBeGreaterThanOrEqual(1);
+          for (const ex of lesson.exercises ?? []) {
+            const chess = new Chess(ex.fen);
+            expect(chess.turn(), `Turn mismatch in ${ex.id}`).toBe(ex.orientation);
+            expect(ex.steps.length).toBeGreaterThanOrEqual(1);
+
+            for (const st of ex.steps) {
+              expect(st.acceptedUcis.length).toBeGreaterThanOrEqual(1);
+              expect(st.praise.length).toBeGreaterThan(10);
+              expect(st.whyNotHint.length).toBeGreaterThan(10);
+
+              // Check EVERY accepted UCI is legal from current FEN
+              for (const uci of st.acceptedUcis) {
+                const probe = new Chess(chess.fen());
+                const mv = probe.move({
+                  from: uci.slice(0, 2),
+                  to: uci.slice(2, 4),
+                  promotion: uci.length === 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal accepted UCI "${uci}" in ${ex.id}`).not.toBeNull();
+              }
+
+              // Check EVERY handcrafted commonMistake UCI is legal
+              for (const wrongUci of Object.keys(st.commonMistakes ?? {})) {
+                const probe = new Chess(chess.fen());
+                const mv = probe.move({
+                  from: wrongUci.slice(0, 2),
+                  to: wrongUci.slice(2, 4),
+                  promotion:
+                    wrongUci.length === 5 ? (wrongUci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal commonMistake UCI "${wrongUci}" in ${ex.id}`).not.toBeNull();
+              }
+
+              // Advance chess with acceptedUcis[0] + optional opponentReplyUci
+              const primary = st.acceptedUcis[0];
+              chess.move({
+                from: primary.slice(0, 2),
+                to: primary.slice(2, 4),
+                promotion: primary.length === 5 ? (primary[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+              });
+              if (st.opponentReplyUci) {
+                const opp = chess.move({
+                  from: st.opponentReplyUci.slice(0, 2),
+                  to: st.opponentReplyUci.slice(2, 4),
+                  promotion:
+                    st.opponentReplyUci.length === 5
+                      ? (st.opponentReplyUci[4] as 'q' | 'r' | 'b' | 'n')
+                      : undefined,
+                });
+                expect(opp, `Illegal opponentReplyUci "${st.opponentReplyUci}" in ${ex.id}`).not.toBeNull();
+              }
+            }
+            totalExercises += 1;
+          }
+        }
+      }
+    }
+
+    expect(totalTheorySteps).toBeGreaterThanOrEqual(45);
+    expect(totalExercises).toBeGreaterThanOrEqual(40);
+
+    // Verify deterministic mistake explainer detects stalemate & hanging pieces!
+    const stalemateDiag = explainGuidedPracticeMistake({
+      fenBefore: 'k7/8/1K6/8/8/8/8/2Q5 w - - 0 1',
+      from: 'c1',
+      to: 'c7',
+      step: {
+        acceptedUcis: ['c1c8'],
+        praise: 'Mate',
+        whyNotHint: 'Da jaque en la octava fila.',
+      },
+    });
+    expect(stalemateDiag.reason.toLowerCase()).toContain('ahogado');
+
+    const hangingDiag = explainGuidedPracticeMistake({
+      fenBefore: '4k3/8/8/3p4/8/8/8/2Q1K3 w - - 0 1',
+      from: 'c1',
+      to: 'c4',
+      step: {
+        acceptedUcis: ['c1c7'],
+        praise: 'Dominas la séptima fila',
+        whyNotHint: 'Evita colocar la dama en una casilla controlada por el peón.',
+      },
+    });
+    expect(hangingDiag.reason.toLowerCase()).toContain('atacada');
   });
 });
