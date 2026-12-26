@@ -704,11 +704,23 @@ export function App() {
               />
             ) : (
               <OpeningsHomeView
+                activeRepertoireIds={settings.activeRepertoireIds ?? []}
                 progressMap={progressMap}
                 savedQuizRemainingGlobal={
                   savedQuizMap.get('mastery:global')?.remainingRefs.length ?? 0
                 }
+                onToggleActiveRepertoire={(repId) => {
+                  const current = settings.activeRepertoireIds ?? [];
+                  const next = current.includes(repId)
+                    ? current.filter((id) => id !== repId)
+                    : [...current, repId];
+                  void handleUpdateSettings({ activeRepertoireIds: next });
+                }}
                 onOpenRepertoire={(repId) => {
+                  const current = settings.activeRepertoireIds ?? [];
+                  if (!current.includes(repId)) {
+                    void handleUpdateSettings({ activeRepertoireIds: [...current, repId] });
+                  }
                   window.scrollTo({ top: 0, behavior: 'instant' });
                   setActiveRepertoireId(repId);
                 }}
@@ -723,6 +735,10 @@ export function App() {
             settings={settings}
             progressMap={progressMap}
             onOpenRepertoire={(repId) => {
+              const current = settings.activeRepertoireIds ?? [];
+              if (!current.includes(repId)) {
+                void handleUpdateSettings({ activeRepertoireIds: [...current, repId] });
+              }
               window.scrollTo({ top: 0, behavior: 'instant' });
               setMainTab('learn');
               setLearnSubTab('openings');
@@ -731,6 +747,12 @@ export function App() {
             onOpenLine={(lineId) => {
               const found = findOpeningLineById(lineId);
               if (found) {
+                const current = settings.activeRepertoireIds ?? [];
+                if (!current.includes(found.repertoireId)) {
+                  void handleUpdateSettings({
+                    activeRepertoireIds: [...current, found.repertoireId],
+                  });
+                }
                 handleOpenTrainer(found, found.chunks[0], false);
               }
             }}

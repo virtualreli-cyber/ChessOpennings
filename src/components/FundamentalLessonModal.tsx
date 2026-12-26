@@ -26,7 +26,14 @@ interface FundamentalLessonModalProps {
   lesson: FundamentalLesson;
   accentColor: string;
   settings: AppSettings;
+  nextItemPreview?: {
+    title: string;
+    sectionNumber: number;
+    sectionTitle: string;
+    kind: FundamentalLesson['kind'];
+  } | null;
   onComplete: () => Promise<void>;
+  onAdvanceNext?: () => void;
   onClose: () => void;
 }
 
@@ -43,7 +50,9 @@ export function FundamentalLessonModal({
   lesson,
   accentColor,
   settings,
+  nextItemPreview = null,
   onComplete,
+  onAdvanceNext,
   onClose,
 }: FundamentalLessonModalProps) {
   const isTheory = lesson.kind === 'theory';
@@ -52,6 +61,7 @@ export function FundamentalLessonModal({
 
   // Shared UI state
   const [finished, setFinished] = useState(false);
+  const [advancingNext, setAdvancingNext] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   // Theory stepper state
@@ -122,8 +132,16 @@ export function FundamentalLessonModal({
   const handleFinishLesson = async () => {
     speechNarrator.stop();
     soundEngine.playSuccess();
-    setFinished(true);
     await onComplete();
+    if (onAdvanceNext && nextItemPreview) {
+      setAdvancingNext(true);
+      clearTimer();
+      timerRef.current = window.setTimeout(() => {
+        onAdvanceNext();
+      }, 1350);
+    } else {
+      setFinished(true);
+    }
   };
 
   const handlePracticeMove = (
@@ -234,7 +252,74 @@ export function FundamentalLessonModal({
   };
 
   // =========================================================================
-  // COMPLETION SCREEN
+  // AUTO-ADVANCE TRANSITION BETWEEN LESSON PARTS (Progress already saved!)
+  // =========================================================================
+  if (advancingNext && nextItemPreview && onAdvanceNext) {
+    const nextKindLabel =
+      nextItemPreview.kind === 'theory'
+        ? 'Teoría interactiva'
+        : nextItemPreview.kind === 'challenge'
+          ? 'Desafío guiado'
+          : 'Práctica guiada';
+
+    return (
+      <div className="fixed inset-0 z-50 h-dvh w-screen bg-[var(--page)] flex flex-col items-center justify-center p-5 overflow-hidden overscroll-none">
+        <div className="lotus-card max-w-[420px] w-full rounded-3xl p-6 text-center space-y-4 shadow-xl">
+          <div className="w-16 h-16 mx-auto rounded-full bg-[#38BA3C] text-white flex items-center justify-center shadow-lg">
+            <CheckCircle2 className="w-9 h-9" />
+          </div>
+
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-[#42C946]/15 text-[#2F8D1B] text-[11px] font-black">
+              <Sparkles className="w-3.5 h-3.5" />
+              Parte completada y guardada
+            </div>
+            <h2 className="text-base font-black text-[var(--ink-70)]">{lesson.title}</h2>
+          </div>
+
+          <div className="rounded-2xl bg-[var(--inset)] p-3.5 text-left space-y-1">
+            <div className="text-[10px] font-black uppercase tracking-wider text-[var(--ink-50)]">
+              Pasando automáticamente a · {nextKindLabel}
+            </div>
+            <div className="text-sm font-black leading-snug" style={{ color: accentColor }}>
+              {nextItemPreview.title}
+            </div>
+            <div className="text-[11px] text-[var(--ink-50)]">
+              Sección {nextItemPreview.sectionNumber} · {nextItemPreview.sectionTitle}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                clearTimer();
+                onClose();
+              }}
+              className="py-3 rounded-2xl bg-[var(--inset)] text-[var(--ink-70)] text-xs font-black"
+            >
+              Salir (guardado)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clearTimer();
+                onAdvanceNext();
+              }}
+              className="py-3 rounded-2xl text-white text-xs font-black shadow-md inline-flex items-center justify-center gap-1"
+              style={{ backgroundColor: accentColor }}
+            >
+              Continuar ya
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // FINAL COURSE COMPLETION SCREEN
   // =========================================================================
   if (finished) {
     return (

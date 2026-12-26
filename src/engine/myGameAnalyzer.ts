@@ -161,6 +161,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'queens-gambit',
     label: 'Gambito de Dama',
+    repertoireId: 'queens-gambit',
     chosenBy: 'w',
     matchPatterns: [/queen'?s gambit/i, /gambito de dama/i],
     ecoPrefixes: ['D06', 'D2', 'D3', 'D4', 'D5', 'D6'],
@@ -168,6 +169,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'slav',
     label: 'Defensa Eslava',
+    repertoireId: 'slav',
     chosenBy: 'b',
     matchPatterns: [/slav/i, /eslava/i],
     ecoPrefixes: ['D1'],
@@ -175,6 +177,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'scandinavian',
     label: 'Defensa Escandinava',
+    repertoireId: 'scandinavian',
     chosenBy: 'b',
     matchPatterns: [/scandinavian/i, /escandinava/i, /center counter/i],
     ecoPrefixes: ['B01'],
@@ -182,6 +185,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'scotch',
     label: 'Apertura Escocesa',
+    repertoireId: 'scotch',
     chosenBy: 'w',
     matchPatterns: [/scotch/i, /escocesa/i],
     ecoPrefixes: ['C44', 'C45'],
@@ -189,6 +193,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'kings-indian',
     label: 'Defensa India de Rey',
+    repertoireId: 'kings-indian',
     chosenBy: 'b',
     matchPatterns: [/king'?s indian defense/i, /india de rey/i],
     ecoPrefixes: ['E6', 'E7', 'E8', 'E9'],
@@ -196,6 +201,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'nimzo-indian',
     label: 'Defensa Nimzoindia',
+    repertoireId: 'nimzo-indian',
     chosenBy: 'b',
     matchPatterns: [/nimzo[\s-]?indian/i, /nimzoindia/i],
     ecoPrefixes: ['E2', 'E3', 'E4', 'E5'],
@@ -203,6 +209,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'english',
     label: 'Apertura Inglesa',
+    repertoireId: 'english',
     chosenBy: 'w',
     matchPatterns: [/english opening/i, /inglesa/i],
     ecoPrefixes: ['A1', 'A2', 'A3'],
@@ -210,6 +217,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'petrov',
     label: 'Defensa Petrov (Rusa)',
+    repertoireId: 'petrov',
     chosenBy: 'b',
     matchPatterns: [/petrov/i, /petroff/i, /russian game/i],
     ecoPrefixes: ['C42', 'C43'],
@@ -217,6 +225,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'vienna',
     label: 'Apertura Vienesa',
+    repertoireId: 'vienna',
     chosenBy: 'w',
     matchPatterns: [/vienna/i, /vienesa/i],
     ecoPrefixes: ['C25', 'C26', 'C27', 'C28', 'C29'],
@@ -224,6 +233,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'pirc',
     label: 'Defensa Pirc',
+    repertoireId: 'pirc',
     chosenBy: 'b',
     matchPatterns: [/pirc/i],
     ecoPrefixes: ['B07', 'B08', 'B09'],
@@ -245,6 +255,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'four-knights',
     label: 'Apertura de los Cuatro Caballos',
+    repertoireId: 'four-knights',
     chosenBy: 'w',
     matchPatterns: [/four knights/i, /cuatro caballos/i],
     ecoPrefixes: ['C46', 'C47', 'C48', 'C49'],
@@ -252,6 +263,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'kings-gambit',
     label: 'Gambito de Rey',
+    repertoireId: 'kings-gambit',
     chosenBy: 'w',
     matchPatterns: [/king'?s gambit/i, /gambito de rey/i],
     ecoPrefixes: ['C3'],
@@ -259,6 +271,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'catalan',
     label: 'Apertura Catalana',
+    repertoireId: 'catalan',
     chosenBy: 'w',
     matchPatterns: [/catalan/i, /catalana/i],
     ecoPrefixes: ['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07', 'E08', 'E09'],
@@ -266,6 +279,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'alekhine',
     label: 'Defensa Alekhine',
+    repertoireId: 'alekhine',
     chosenBy: 'b',
     matchPatterns: [/alekhine/i],
     ecoPrefixes: ['B02', 'B03', 'B04', 'B05'],
@@ -273,6 +287,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'dutch',
     label: 'Defensa Holandesa',
+    repertoireId: 'dutch',
     chosenBy: 'b',
     matchPatterns: [/dutch/i, /holandesa/i],
     ecoPrefixes: ['A8', 'A9'],
@@ -280,6 +295,7 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'grunfeld',
     label: 'Defensa Grünfeld',
+    repertoireId: 'grunfeld',
     chosenBy: 'b',
     matchPatterns: [/gr[uü]nfeld/i],
     ecoPrefixes: ['D7', 'D8', 'D9'],
@@ -287,13 +303,23 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
   {
     key: 'reti',
     label: 'Apertura Reti',
+    repertoireId: 'reti',
     chosenBy: 'w',
     matchPatterns: [/r[eé]ti/i, /zukertort/i],
     ecoPrefixes: ['A04', 'A05', 'A06', 'A07', 'A08', 'A09'],
   },
   {
+    key: 'trompowsky',
+    label: 'Ataque Trompowsky',
+    repertoireId: 'trompowsky',
+    chosenBy: 'w',
+    matchPatterns: [/trompowsky/i],
+    ecoPrefixes: ['A45'],
+  },
+  {
     key: 'bishop-opening',
     label: 'Apertura del Alfil',
+    repertoireId: 'bishop-opening',
     chosenBy: 'w',
     matchPatterns: [/bishop'?s opening/i, /apertura del alfil/i],
     ecoPrefixes: ['C23', 'C24'],
@@ -302,12 +328,13 @@ const CANONICAL_OPENINGS: CanonicalOpeningRule[] = [
     key: 'queens-pawn',
     label: 'Peón de Dama (1.d4)',
     chosenBy: 'w',
-    matchPatterns: [/queen'?s pawn/i, /peón de dama/i, /colle/i, /trompowsky/i, /torre attack/i],
-    ecoPrefixes: ['D00', 'D02', 'D03', 'D04', 'D05', 'A45', 'A46'],
+    matchPatterns: [/queen'?s pawn/i, /peón de dama/i, /colle/i, /torre attack/i],
+    ecoPrefixes: ['D00', 'D02', 'D03', 'D04', 'D05', 'A46'],
   },
   {
     key: 'benoni',
-    label: 'Defensa Benoni',
+    label: 'Defensa Benoni Moderna',
+    repertoireId: 'benoni',
     chosenBy: 'b',
     matchPatterns: [/benoni/i, /benko/i],
     ecoPrefixes: ['A43', 'A44', 'A56', 'A57', 'A58', 'A59', 'A6', 'A7'],

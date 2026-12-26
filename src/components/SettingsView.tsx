@@ -380,10 +380,28 @@ export function SettingsView({
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-black truncate">{v.name}</div>
+                            <div className="text-xs font-black truncate flex items-center gap-1.5">
+                              <span className="truncate">{v.name}</span>
+                              {v.genderHint !== 'Neutro' && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded-full text-[9px] font-black shrink-0 ${
+                                    v.genderHint === 'Hombre'
+                                      ? 'bg-[#2563EB]/15 text-[#2563EB]'
+                                      : 'bg-[#EC4899]/15 text-[#DB2777]'
+                                  }`}
+                                >
+                                  {v.genderHint}
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[10px] font-semibold text-[var(--ink-50)]">
-                              {v.genderHint !== 'Neutro' ? `${v.genderHint} · ` : ''}
-                              {v.lang.toLowerCase().includes('es-es') ? 'España' : 'Español'}
+                              {v.lang.toLowerCase().includes('es-es')
+                                ? 'Español (España)'
+                                : v.lang.toLowerCase().includes('es-mx')
+                                  ? 'Español (México)'
+                                  : v.lang.toLowerCase().includes('es-ar')
+                                    ? 'Español (Argentina)'
+                                    : 'Español'}
                             </div>
                           </div>
 

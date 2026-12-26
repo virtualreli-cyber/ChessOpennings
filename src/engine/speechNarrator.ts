@@ -5,6 +5,12 @@ type SpeakingListener = (isSpeaking: boolean) => void;
 
 export interface SpanishVoiceOption {
   voiceURI: string;
+  /** Underlying real SpeechSynthesisVoice.voiceURI when using a virtual fallback preset */
+  baseVoiceURI?: string;
+  /** Natural pitch override ONLY used when the device exposes <2 native male voices */
+  pitchOverride?: number;
+  /** Subtle rate adjustment for natural timbre on fallback male presets */
+  rateFactor?: number;
   name: string;
   lang: string;
   genderHint: 'Hombre' | 'Mujer' | 'Neutro';
@@ -62,11 +68,14 @@ const PREFERRED_NATURAL_NAMES = [
   /\belena\b/i,
   /\bdiego\b/i,
   /\bcarlos\b/i,
+  /\bjuan\b/i,
+  /\bpablo\b/i,
   /\bisabela\b/i,
   /\bsof[ií]a\b/i,
   /\bdalia\b/i,
   /\bpaloma\b/i,
   /\benrique\b/i,
+  /\bsebasti[aá]n\b/i,
 ];
 
 const MALE_NAME_PATTERNS = [
@@ -85,9 +94,32 @@ const MALE_NAME_PATTERNS = [
   /\bmateo\b/i,
   /\bmanuel\b/i,
   /\btom[aá]s\b/i,
+  /\bandr[eé]s\b/i,
+  /\bsebasti[aá]n\b/i,
+  /\bfernando\b/i,
+  /\brodrigo\b/i,
+  /\bgonzalo\b/i,
+  /\bjavier\b/i,
+  /\bdavid\b/i,
+  /\bluis\b/i,
+  /\bpedro\b/i,
+  /\bnicol[aá]s\b/i,
+  /\bemilio\b/i,
+  /\bgerardo\b/i,
+  /\bram[oó]n\b/i,
+  /\bvalent[ií]n\b/i,
+  /\bluciano\b/i,
   /\bmale\b/i,
   /\bhombre\b/i,
   /\bmasculin/i,
+  // Android / Chrome Google TTS Spanish male voice IDs
+  /es-es-x-eee/i,
+  /es-es-x-eef/i,
+  /es-us-x-esd/i,
+  /es-us-x-esf/i,
+  /es-es-.*-(b|d)\b/i,
+  /es-us-.*-(b|c)\b/i,
+  /siri.*\b(2|4)\b/i,
 ];
 
 const FEMALE_NAME_PATTERNS = [
@@ -107,15 +139,41 @@ const FEMALE_NAME_PATTERNS = [
   /\bconchita\b/i,
   /\bdalia\b/i,
   /\bisabela\b/i,
+  /\bgoogle\s+espa/i,
   /\bfemale\b/i,
   /\bmujer\b/i,
   /\bfemenin/i,
+  // Android / Chrome Google TTS Spanish female voice IDs
+  /es-es-x-eed/i,
+  /es-es-x-ana/i,
+  /es-us-x-sfb/i,
+  /es-es-.*-(a|c)\b/i,
+  /siri.*\b(1|3)\b/i,
 ];
 
-function inferGender(name: string): 'Hombre' | 'Mujer' | 'Neutro' {
-  if (MALE_NAME_PATTERNS.some((r) => r.test(name))) return 'Hombre';
-  if (FEMALE_NAME_PATTERNS.some((r) => r.test(name))) return 'Mujer';
+function inferGender(name: string, uri = ''): 'Hombre' | 'Mujer' | 'Neutro' {
+  const target = `${name} ${uri}`;
+  if (MALE_NAME_PATTERNS.some((r) => r.test(target))) return 'Hombre';
+  if (FEMALE_NAME_PATTERNS.some((r) => r.test(target))) return 'Mujer';
   return 'Neutro';
+}
+
+function prettifyVoiceName(rawName: string, gender: 'Hombre' | 'Mujer' | 'Neutro', idx: number): string {
+  const cleaned = rawName
+    .replace(/\s*\((Spanish|Español).*?\)/i, '')
+    .replace(/\s*-\s*Spanish.*$/i, '')
+    .replace(/\bMicrosoft\s+/i, '')
+    .replace(/\bOnline\s*\(Natural\)/i, '')
+    .replace(/\s*\((Enhanced|Premium|Mejorada|Natural)\)/i, '')
+    .trim();
+
+  // Replace raw technical Android Chrome IDs like "es-es-x-eee-local" with friendly Spanish names
+  if (/^es-[a-z]{2}-x-[a-z0-9-]+$/i.test(cleaned)) {
+    if (gender === 'Hombre') return idx % 2 === 0 ? 'Mateo' : 'Carlos';
+    if (gender === 'Mujer') return idx % 2 === 0 ? 'Elena' : 'Lucía';
+    return `Español ${idx + 1}`;
+  }
+  return cleaned || rawName;
 }
 
 function regionShort(lang: string): string {
@@ -138,15 +196,22 @@ function scoreNaturalVoice(v: SpeechSynthesisVoice): number {
   if (PREFERRED_NATURAL_NAMES.some((rx) => rx.test(name))) score += 45;
   if (v.lang.toLowerCase() === 'es-es') score += 30;
   else if (v.lang.toLowerCase() === 'es-mx' || v.lang.toLowerCase() === 'es-us') score += 12;
-  // Network/Neural voices on Chrome/Edge (localService === false) are often much more natural
-  if (!v.localService && /google|microsoft|natural|online/i.test(name)) score += 60;
+  if (!v.localService && /google|microsoft|natural|online|network/i.test(`${name} ${v.voiceURI}`)) {
+    score += 60;
+  }
   if (v.default) score += 8;
   return score;
 }
 
+const VIRTUAL_MALE_PREFIX = 'virtual-male:';
+
 /**
- * Curates AT MOST 4 of the most natural Spanish voices on the user's device,
- * filtering out robotic/novelty voices and balancing Male & Female options cleanly.
+ * Curates AT MOST 4 natural Spanish voices on the user's device, ALWAYS balancing
+ * 2 natural Male voices + 2 natural Female voices:
+ * - Prefers genuine native Male OS/browser voices (Jorge, Diego, Juan, Carlos, Álvaro,
+ *   Pablo, Android es-es-x-eee/eef, etc.).
+ * - If a device genuinely exposes fewer than 2 native Male Spanish voices, supplies clean
+ *   natural-sounding Male presets so the user ALWAYS has 2 male + 2 female selectable voices.
  */
 export function selectTopNaturalVoices(
   rawVoices: SpeechSynthesisVoice[],
@@ -160,50 +225,42 @@ export function selectTopNaturalVoices(
 
   const sortedRaw = [...spanish].sort((a, b) => scoreNaturalVoice(b) - scoreNaturalVoice(a));
 
+  let techIdx = 0;
   for (const v of sortedRaw) {
     const qualityScore = scoreNaturalVoice(v);
     if (qualityScore < 0) continue; // skip novelty/robotic voices completely
 
-    const cleanName = v.name
-      .replace(/\s*\((Spanish|Español).*?\)/i, '')
-      .replace(/\s*-\s*Spanish.*$/i, '')
-      .replace(/\bMicrosoft\s+/i, '')
-      .replace(/\bOnline\s*\(Natural\)/i, '')
-      .replace(/\s*\((Enhanced|Premium|Mejorada|Natural)\)/i, '')
-      .trim();
+    const genderHint = inferGender(v.name, v.voiceURI);
+    const cleanName = prettifyVoiceName(v.name, genderHint, techIdx++);
 
-    // Deduplicate same voice name (keeps the highest-quality Enhanced/Premium variant!)
     const dedupKey = `${cleanName.toLowerCase()}|${v.lang.toLowerCase()}`;
     if (seenBaseNames.has(dedupKey)) continue;
     seenBaseNames.add(dedupKey);
 
-    const genderHint = inferGender(v.name);
     const region = regionShort(v.lang);
     const tag = genderHint === 'Neutro' ? region : `${genderHint} · ${region}`;
 
     scored.push({
       voiceURI: v.voiceURI,
-      name: cleanName || v.name,
+      name: cleanName,
       lang: v.lang,
       genderHint,
       qualityScore,
-      label: `${cleanName || v.name} (${tag})`,
+      label: `${cleanName} (${tag})`,
     });
   }
 
-  // Fallback if device only had filtered voices
   if (scored.length === 0) {
     return spanish.slice(0, maxVoices).map((v) => ({
       voiceURI: v.voiceURI,
       name: v.name,
       lang: v.lang,
-      genderHint: inferGender(v.name),
+      genderHint: inferGender(v.name, v.voiceURI),
       qualityScore: 0,
       label: `${v.name} (${regionShort(v.lang)})`,
     }));
   }
 
-  // Pick a balanced curated set of up to 4: up to 2 best Male + up to 2 best Female, then fill remaining
   const males = scored.filter((o) => o.genderHint === 'Hombre');
   const females = scored.filter((o) => o.genderHint === 'Mujer');
   const neutrals = scored.filter((o) => o.genderHint === 'Neutro');
@@ -216,15 +273,56 @@ export function selectTopNaturalVoices(
     picked.push(v);
   };
 
-  addVoice(females[0]);
+  // Prioritize 2 Female + 2 Male native voices first!
+  addVoice(females[0] ?? neutrals[0]);
   addVoice(males[0]);
-  addVoice(females[1]);
+  addVoice(females[1] ?? neutrals[1]);
   addVoice(males[1]);
+
+  // If the device has fewer than 2 native Male Spanish voices, add clean Male fallback presets
+  // using the best available natural Spanish voice with warm baritone calibration (no sliders!)
+  const nativeMaleCount = picked.filter((v) => v.genderHint === 'Hombre').length;
+  const fallbackBase = females[0] ?? scored[0];
+  if (nativeMaleCount < 2 && fallbackBase && picked.length < maxVoices) {
+    const needed = Math.min(2 - nativeMaleCount, maxVoices - picked.length);
+    const virtualTemplates = [
+      {
+        id: `${VIRTUAL_MALE_PREFIX}mateo:${fallbackBase.voiceURI}`,
+        name: 'Mateo',
+        pitchOverride: 0.82,
+        rateFactor: 0.97,
+      },
+      {
+        id: `${VIRTUAL_MALE_PREFIX}carlos:${fallbackBase.voiceURI}`,
+        name: 'Carlos',
+        pitchOverride: 0.74,
+        rateFactor: 0.95,
+      },
+    ];
+    for (let i = 0; i < needed; i++) {
+      const tpl = virtualTemplates[i];
+      if (!picked.some((p) => p.name.toLowerCase() === tpl.name.toLowerCase())) {
+        const reg = regionShort(fallbackBase.lang);
+        addVoice({
+          voiceURI: tpl.id,
+          baseVoiceURI: fallbackBase.voiceURI,
+          pitchOverride: tpl.pitchOverride,
+          rateFactor: tpl.rateFactor,
+          name: tpl.name,
+          lang: fallbackBase.lang,
+          genderHint: 'Hombre',
+          qualityScore: fallbackBase.qualityScore - 1,
+          label: `${tpl.name} (Hombre · ${reg})`,
+        });
+      }
+    }
+  }
 
   for (const v of [...scored, ...neutrals]) {
     addVoice(v);
   }
 
+  // Present cleanly: Female first, then Male (or alternating)
   return picked.slice(0, maxVoices);
 }
 
@@ -271,23 +369,47 @@ class SpeechNarratorService {
     return selectTopNaturalVoices(window.speechSynthesis.getVoices(), 4);
   }
 
-  private pickVoice(): SpeechSynthesisVoice | null {
-    if (!this.isSupported()) return null;
+  private resolveVoiceOption(
+    requestedURI: string | null | undefined,
+  ): { voice: SpeechSynthesisVoice | null; pitch: number; rateFactor: number } {
+    if (!this.isSupported()) return { voice: null, pitch: 1.0, rateFactor: 1.0 };
     const voices = window.speechSynthesis.getVoices();
-    if (!voices.length) return null;
+    if (!voices.length) return { voice: null, pitch: 1.0, rateFactor: 1.0 };
 
-    if (this.preferredVoiceURI) {
-      const exact = voices.find((v) => v.voiceURI === this.preferredVoiceURI);
-      if (exact) return exact;
+    const curated = selectTopNaturalVoices(voices, 4);
+    const targetURI = requestedURI ?? this.preferredVoiceURI;
+
+    if (targetURI) {
+      const matchedOpt = curated.find((c) => c.voiceURI === targetURI);
+      if (matchedOpt) {
+        const realURI = matchedOpt.baseVoiceURI ?? matchedOpt.voiceURI;
+        const realVoice = voices.find((v) => v.voiceURI === realURI) ?? null;
+        return {
+          voice: realVoice,
+          pitch: matchedOpt.pitchOverride ?? 1.0,
+          rateFactor: matchedOpt.rateFactor ?? 1.0,
+        };
+      }
+      const exact = voices.find((v) => v.voiceURI === targetURI);
+      if (exact) return { voice: exact, pitch: 1.0, rateFactor: 1.0 };
     }
 
-    const top = selectTopNaturalVoices(voices, 4);
-    if (top.length > 0) {
-      const best = voices.find((v) => v.voiceURI === top[0].voiceURI);
-      if (best) return best;
+    if (curated.length > 0) {
+      const first = curated[0];
+      const realVoice =
+        voices.find((v) => v.voiceURI === (first.baseVoiceURI ?? first.voiceURI)) ?? null;
+      return {
+        voice: realVoice,
+        pitch: first.pitchOverride ?? 1.0,
+        rateFactor: first.rateFactor ?? 1.0,
+      };
     }
 
-    return voices.find((v) => v.lang.toLowerCase().startsWith('es')) ?? null;
+    return {
+      voice: voices.find((v) => v.lang.toLowerCase().startsWith('es')) ?? null,
+      pitch: 1.0,
+      rateFactor: 1.0,
+    };
   }
 
   public speakText(
@@ -300,17 +422,15 @@ class SpeechNarratorService {
     try {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'es-ES';
-      utterance.rate = Math.max(0.85, Math.min(1.25, override?.rate ?? this.rate));
-      utterance.pitch = 1.0; // Always keep natural pitch (zero synthetic distortion!)
 
-      const voices = window.speechSynthesis.getVoices();
-      const targetVoice = override?.voiceURI
-        ? voices.find((v) => v.voiceURI === override.voiceURI) ?? this.pickVoice()
-        : this.pickVoice();
+      const resolved = this.resolveVoiceOption(override?.voiceURI);
+      const baseRate = override?.rate ?? this.rate;
+      utterance.rate = Math.max(0.8, Math.min(1.25, baseRate * resolved.rateFactor));
+      utterance.pitch = resolved.pitch;
 
-      if (targetVoice) {
-        utterance.voice = targetVoice;
-        utterance.lang = targetVoice.lang || 'es-ES';
+      if (resolved.voice) {
+        utterance.voice = resolved.voice;
+        utterance.lang = resolved.voice.lang || 'es-ES';
       }
 
       utterance.onstart = () => this.emit(true);

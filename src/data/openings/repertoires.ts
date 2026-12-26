@@ -5,17 +5,21 @@ import { LONDON_REPERTOIRE } from './london';
 import { CARO_KANN_REPERTOIRE } from './caroKann';
 import { SICILIAN_REPERTOIRE } from './sicilian';
 import { FRENCH_REPERTOIRE } from './french';
+import { EXTRA_WHITE_REPERTOIRES } from './extraWhiteOpenings';
+import { EXTRA_BLACK_REPERTOIRES } from './extraBlackOpenings';
 
 export const WHITE_REPERTOIRES: OpeningRepertoire[] = [
   ITALIAN_REPERTOIRE,
   SPANISH_REPERTOIRE,
   LONDON_REPERTOIRE,
+  ...EXTRA_WHITE_REPERTOIRES,
 ];
 
 export const BLACK_REPERTOIRES: OpeningRepertoire[] = [
   CARO_KANN_REPERTOIRE,
   SICILIAN_REPERTOIRE,
   FRENCH_REPERTOIRE,
+  ...EXTRA_BLACK_REPERTOIRES,
 ];
 
 export const ALL_REPERTOIRES: OpeningRepertoire[] = [

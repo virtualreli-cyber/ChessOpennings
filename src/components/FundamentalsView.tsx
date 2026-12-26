@@ -50,12 +50,34 @@ export function FundamentalsView({
     return idx === -1 ? 0 : idx;
   }, [progressMap]);
 
+  const orderedCourseQueue = useMemo(
+    () =>
+      FUNDAMENTALS_CHAPTERS.flatMap((ch, chIndex) =>
+        ch.sections.flatMap((sec) =>
+          sec.lessons.map((lesson) => ({
+            chapterIdx: chIndex,
+            section: sec,
+            lesson,
+            accentColor: ch.accentColor,
+          })),
+        ),
+      ),
+    [],
+  );
+
   const [chapterIdx, setChapterIdx] = useState<number>(defaultChapterIdx);
   const [activeLesson, setActiveLesson] = useState<{
     section: FundamentalSection;
     lesson: FundamentalLesson;
     accentColor: string;
   } | null>(null);
+
+  const nextQueuedLesson = useMemo(() => {
+    if (!activeLesson) return null;
+    const idx = orderedCourseQueue.findIndex((item) => item.lesson.id === activeLesson.lesson.id);
+    if (idx === -1 || idx + 1 >= orderedCourseQueue.length) return null;
+    return orderedCourseQueue[idx + 1];
+  }, [activeLesson, orderedCourseQueue]);
 
   const chapter = FUNDAMENTALS_CHAPTERS[chapterIdx] ?? FUNDAMENTALS_CHAPTERS[0];
   const nextChapter = FUNDAMENTALS_CHAPTERS[chapterIdx + 1] ?? null;
@@ -365,16 +387,39 @@ export function FundamentalsView({
         </div>
       )}
 
-      {/* Interactive Zero-Scroll Theory / Guided Practice Modal */}
+      {/* Interactive Zero-Scroll Theory / Guided Practice Modal (Continuous Auto-Advance!) */}
       {activeLesson && (
         <FundamentalLessonModal
+          key={activeLesson.lesson.id}
           section={activeLesson.section}
           lesson={activeLesson.lesson}
           accentColor={activeLesson.accentColor}
           settings={settings}
+          nextItemPreview={
+            nextQueuedLesson
+              ? {
+                  title: nextQueuedLesson.lesson.title,
+                  sectionNumber: nextQueuedLesson.section.number,
+                  sectionTitle: nextQueuedLesson.section.title,
+                  kind: nextQueuedLesson.lesson.kind,
+                }
+              : null
+          }
           onComplete={async () => {
             await onCompleteLesson(activeLesson.lesson, activeLesson.section);
           }}
+          onAdvanceNext={
+            nextQueuedLesson
+              ? () => {
+                  setChapterIdx(nextQueuedLesson.chapterIdx);
+                  setActiveLesson({
+                    section: nextQueuedLesson.section,
+                    lesson: nextQueuedLesson.lesson,
+                    accentColor: nextQueuedLesson.accentColor,
+                  });
+                }
+              : undefined
+          }
           onClose={() => setActiveLesson(null)}
         />
       )}

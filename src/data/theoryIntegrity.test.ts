@@ -60,18 +60,20 @@ import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
 
-describe('6 Complete Openings × 10 Variations = 60 Stockfish-19-Verified Lines', () => {
-  it('exposes 6 general openings (3 White, 3 Black), each with 10 unique named variations ordered 1..10', () => {
-    expect(ALL_REPERTOIRES).toHaveLength(6);
-    expect(WHITE_REPERTOIRES.map((r) => r.id)).toEqual(['italian', 'spanish', 'london']);
-    expect(BLACK_REPERTOIRES.map((r) => r.id)).toEqual(['caro-kann', 'sicilian', 'french']);
-    expect(ALL_OPENING_LINES).toHaveLength(60);
+describe('26 Complete Openings (13 White, 13 Black) = 180 Verified Lines', () => {
+  it('exposes 26 general openings (13 White, 13 Black) with 180 unique named variations', () => {
+    expect(ALL_REPERTOIRES).toHaveLength(26);
+    expect(WHITE_REPERTOIRES).toHaveLength(13);
+    expect(BLACK_REPERTOIRES).toHaveLength(13);
+    expect(WHITE_REPERTOIRES.slice(0, 3).map((r) => r.id)).toEqual(['italian', 'spanish', 'london']);
+    expect(BLACK_REPERTOIRES.slice(0, 3).map((r) => r.id)).toEqual(['caro-kann', 'sicilian', 'french']);
+    expect(ALL_OPENING_LINES).toHaveLength(180);
 
     const seenLineIds = new Set<string>();
     const seenChunkIds = new Set<string>();
 
     for (const rep of ALL_REPERTOIRES) {
-      expect(rep.lines).toHaveLength(10);
+      expect(rep.lines.length).toBeGreaterThanOrEqual(6);
       expect(findRepertoireById(rep.id)?.id).toBe(rep.id);
       expect(rep.ecoRange.length).toBeGreaterThanOrEqual(3);
       expect(rep.overview.length).toBeGreaterThan(20);
@@ -85,7 +87,7 @@ describe('6 Complete Openings × 10 Variations = 60 Stockfish-19-Verified Lines'
         expect(line.color).toBe(rep.color);
         expect(line.eco).toMatch(/^[A-E]\d\d$/);
         expect(line.shortName, `Move notation left in shortName "${line.shortName}"`).not.toMatch(/[()]/);
-        expect(line.plies.length).toBeGreaterThanOrEqual(26);
+        expect(line.plies.length).toBeGreaterThanOrEqual(12);
         expect(findOpeningLineById(line.id)?.id).toBe(line.id);
 
         for (const chunk of line.chunks) {
@@ -96,7 +98,7 @@ describe('6 Complete Openings × 10 Variations = 60 Stockfish-19-Verified Lines'
     }
   });
 
-  it('verifies 100% deterministic chess.js legality across ALL 60 lines (1,590 plies)', () => {
+  it('verifies 100% deterministic chess.js legality across ALL 180 lines (3,600+ plies)', () => {
     let totalPlies = 0;
     for (const line of ALL_OPENING_LINES) {
       const chess = new Chess();
@@ -109,7 +111,7 @@ describe('6 Complete Openings × 10 Variations = 60 Stockfish-19-Verified Lines'
       const computed = getPositionAtPly(line.plies, line.plies.length);
       expect(computed.fen).toBe(chess.fen());
     }
-    expect(totalPlies).toBeGreaterThanOrEqual(1560);
+    expect(totalPlies).toBeGreaterThanOrEqual(3500);
   });
 
   it('guarantees full narrated explanations (narracion, sentido, amenaza, intencion) & strategic plans on EVERY move', () => {
@@ -705,17 +707,27 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(curated.length).toBeLessThanOrEqual(4);
     expect(curated.length).toBe(4);
     expect(curated.some((v) => /eddy|zarvox/i.test(v.name))).toBe(false);
-    expect(curated.some((v) => v.genderHint === 'Hombre')).toBe(true);
-    expect(curated.some((v) => v.genderHint === 'Mujer')).toBe(true);
+    expect(curated.filter((v) => v.genderHint === 'Hombre')).toHaveLength(2);
+    expect(curated.filter((v) => v.genderHint === 'Mujer')).toHaveLength(2);
     // Enhanced Mónica beats standard Mónica and deduplicates it
     expect(curated.filter((v) => v.name === 'Mónica')).toHaveLength(1);
     expect(curated.find((v) => v.name === 'Mónica')?.voiceURI).toBe('monica-enh');
+
+    // Even on a device exposing ONLY female voices, still guarantees 2 Female + 2 Male options
+    const femaleOnlyVoices = [
+      { voiceURI: 'g-es', name: 'Google español', lang: 'es-ES', localService: false, default: true },
+      { voiceURI: 'paulina', name: 'Paulina', lang: 'es-MX', localService: true, default: false },
+    ] as unknown as SpeechSynthesisVoice[];
+    const balancedFallback = selectTopNaturalVoices(femaleOnlyVoices, 4);
+    expect(balancedFallback).toHaveLength(4);
+    expect(balancedFallback.filter((v) => v.genderHint === 'Hombre')).toHaveLength(2);
+    expect(balancedFallback.filter((v) => v.genderHint === 'Mujer')).toHaveLength(2);
   });
 
   it('verifies 100% deterministic chess.js legality across ALL 10 Chapters / 20 Sections of Fundamentos', () => {
     expect(FUNDAMENTALS_CHAPTERS).toHaveLength(10);
     expect(ALL_FUNDAMENTAL_SECTIONS).toHaveLength(20);
-    expect(ALL_FUNDAMENTAL_LESSONS.length).toBeGreaterThanOrEqual(40);
+    expect(ALL_FUNDAMENTAL_LESSONS).toHaveLength(80);
 
     const sqRegex = /^[a-h][1-8]$/;
     let totalTheorySteps = 0;
@@ -728,8 +740,9 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     for (let sIdx = 0; sIdx < ALL_FUNDAMENTAL_SECTIONS.length; sIdx++) {
       const sec = ALL_FUNDAMENTAL_SECTIONS[sIdx];
       expect(sec.number).toBe(sIdx + 1);
-      expect(sec.lessons.some((l) => l.kind === 'theory')).toBe(true);
-      expect(sec.lessons.some((l) => l.kind === 'practice' || l.kind === 'challenge')).toBe(true);
+      expect(sec.lessons).toHaveLength(4);
+      expect(sec.lessons.filter((l) => l.kind === 'theory').length).toBe(2);
+      expect(sec.lessons.filter((l) => l.kind === 'practice' || l.kind === 'challenge').length).toBe(2);
 
       for (const lesson of sec.lessons) {
         if (lesson.kind === 'theory') {
@@ -808,8 +821,8 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
       }
     }
 
-    expect(totalTheorySteps).toBeGreaterThanOrEqual(45);
-    expect(totalExercises).toBeGreaterThanOrEqual(40);
+    expect(totalTheorySteps).toBeGreaterThanOrEqual(120);
+    expect(totalExercises).toBeGreaterThanOrEqual(120);
 
     // Verify deterministic mistake explainer detects stalemate & hanging pieces!
     const stalemateDiag = explainGuidedPracticeMistake({

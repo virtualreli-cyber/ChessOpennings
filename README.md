@@ -4,12 +4,13 @@ PWA móvil-first de entrenamiento determinista de aperturas, táctica y finales 
 
 ## Características principales
 
-- **Curso completo de Fundamentos estilo Lotus Chess (10 Capítulos · 20 Secciones · 41 Lecciones)**:
-  - Recorrido progresivo desde el movimiento básico de piezas hasta maestría estratégica (reglas especiales, mates básicos, motivos tácticos, principios de apertura, cambios, estructuras de peones, debilidades, seguridad del rey, coronación/subpromoción, planificación y técnica de finales).
-  - **Teoría interactiva paso a paso** sobre el tablero con flechas, casillas resaltadas y narración en español + **prácticas guiadas deterministas** con explicación instantánea de por qué falla cada error y progreso sincronizado en IndexedDB y Cloud Firestore.
-- **6 Aperturas principales × 10 variantes profundas = 60 líneas (1.590 semijugadas verificadas con Stockfish 19)**:
-  - **Con Blancas**: Apertura Italiana (`C50–C59`), Apertura Española / Ruy López (`C60–C99`), Sistema Londres (`D00–D02`).
-  - **Con Negras**: Defensa Caro-Kann (`B10–B19`), Defensa Siciliana (`B20–B99`), Defensa Francesa (`C00–C19`).
+- **Curso completo y extendido de Fundamentos estilo Lotus Chess (10 Capítulos · 20 Secciones · 80 Lecciones)**:
+  - 4 partes progresivas por sección (**Teoría 1 → Práctica 1 → Teoría 2 → Desafío**) con avance automático continuo y guardado inmediato tras cada parte.
+  - **Teoría interactiva paso a paso** sobre el tablero con flechas, casillas resaltadas y narración en español (2 voces femeninas + 2 masculinas) + **prácticas guiadas deterministas** con explicación instantánea de por qué falla cada error.
+- **26 Aperturas principales (13 Blancas + 13 Negras) · 180 líneas verificadas (3.600+ semijugadas)**:
+  - **Con Blancas (13)**: Italiana, Española (Ruy López), Sistema Londres, Gambito de Dama, Escocesa, Inglesa, Catalana, Vienesa, Gambito de Rey, Cuatro Caballos, Reti, Ataque Trompowsky y Apertura del Alfil.
+  - **Con Negras (13)**: Caro-Kann, Siciliana, Francesa, Eslava, India de Rey, Nimzoindia, Escandinava, Petrov (Rusa), Grünfeld, Pirc, Holandesa, Alekhine y Benoni Moderna.
+  - **Carrusel activo estilo Lotus**: muestra únicamente las aperturas añadidas o iniciadas por el usuario con tarjeta `+ Añadir aperturas` por color hacia un catálogo multi-selección.
 - **Método Lotus Chess completo**:
   - Sistema de **posiciones únicas dominadas** y **6 rangos proporcionales** (*Inicial → Leyenda*).
   - Dominio basado en días distintos (`0/10 → 10/10`) con curva de olvido e información interactiva bajo demanda.

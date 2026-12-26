@@ -320,6 +320,8 @@ export interface AppSettings {
   totalDrillsCompleted: number;
   puzzleRating: number;
   puzzlesSolvedCount: number;
+  /** Repertoire IDs pinned in the user's active Blancas/Negras carousels (Lotus style) */
+  activeRepertoireIds?: string[];
   lichessProfile: LichessProfile | null;
   chessComProfile: ChessComProfile | null;
 }
@@ -346,6 +348,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   totalDrillsCompleted: 0,
   puzzleRating: 1500,
   puzzlesSolvedCount: 0,
+  activeRepertoireIds: [],
   lichessProfile: null,
   chessComProfile: null,
 };

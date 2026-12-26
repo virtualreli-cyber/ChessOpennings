@@ -132,18 +132,24 @@ export function AccountSyncCard({
                   {user.displayName || 'Cuenta sincronizada'}
                 </div>
                 <div className="text-[11px] text-[var(--ink-50)] truncate">{user.email}</div>
-                <div className="text-[10px] font-bold text-[#2F8D1B] inline-flex items-center gap-1 mt-0.5">
+                <div
+                  className={`text-[10px] font-bold inline-flex items-center gap-1 mt-0.5 ${
+                    syncError ? 'text-[#E53935]' : 'text-[#2F8D1B]'
+                  }`}
+                >
                   <CheckCircle2 className="w-3 h-3" />
                   {!isOnline
                     ? 'Offline · se subirá al reconectar'
                     : syncing
                       ? 'Sincronizando...'
-                      : lastSyncedAt
-                        ? `Sincronizado ${new Date(lastSyncedAt).toLocaleTimeString('es-ES', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}`
-                        : 'Conectado a la nube'}
+                      : syncError
+                        ? 'Sesión iniciada · error de sincronización'
+                        : lastSyncedAt
+                          ? `Sincronizado ${new Date(lastSyncedAt).toLocaleTimeString('es-ES', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}`
+                          : 'Sesión iniciada · pendiente de sincronizar'}
                 </div>
               </div>
             </div>

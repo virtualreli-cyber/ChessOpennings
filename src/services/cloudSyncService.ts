@@ -39,6 +39,7 @@ export interface CloudUserProfileDoc {
   totalDrillsCompleted: number;
   puzzleRating: number;
   puzzlesSolvedCount: number;
+  activeRepertoireIds: string[];
   lichessProfile: AppSettings['lichessProfile'];
   chessComProfile: AppSettings['chessComProfile'];
   updatedAt: number;
@@ -160,6 +161,11 @@ export function mergeCloudAndLocalData(params: {
       return (remoteP?.linkedAt ?? 0) > (localP?.linkedAt ?? 0) ? remoteP : localP;
     };
 
+    const activeRepSet = new Set<string>([
+      ...(Array.isArray(localSettings.activeRepertoireIds) ? localSettings.activeRepertoireIds : []),
+      ...(Array.isArray(remoteProfile.activeRepertoireIds) ? remoteProfile.activeRepertoireIds : []),
+    ]);
+
     mergedSettings = {
       ...mergedSettings,
       dailyStreak,
@@ -177,6 +183,7 @@ export function mergeCloudAndLocalData(params: {
       puzzleRating: useRemotePuzzleRating
         ? (remoteProfile.puzzleRating ?? localSettings.puzzleRating)
         : localSettings.puzzleRating,
+      activeRepertoireIds: Array.from(activeRepSet).slice(0, 50),
       lichessProfile: pickProfile(
         localSettings.lichessProfile,
         (remoteProfile.lichessProfile as AppSettings['lichessProfile']) ?? null,
@@ -249,6 +256,24 @@ export function mergeCloudAndLocalData(params: {
   };
 }
 
+function sanitizePlatformProfile<T extends Record<string, unknown>>(
+  raw: T | null | undefined,
+): T | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (v === undefined) continue;
+    if (typeof v === 'number') {
+      if (Number.isFinite(v)) out[k] = v;
+    } else if (typeof v === 'string') {
+      out[k] = v.slice(0, 480);
+    } else if (v === null) {
+      out[k] = null;
+    }
+  }
+  return out as T;
+}
+
 function buildProfileDoc(uid: string, s: AppSettings, now: number): CloudUserProfileDoc {
   return {
     uid,
@@ -278,8 +303,17 @@ function buildProfileDoc(uid: string, s: AppSettings, now: number): CloudUserPro
     totalDrillsCompleted: safeNonNegInt(s.totalDrillsCompleted, 0),
     puzzleRating: Math.round(clamp(Number(s.puzzleRating ?? 1500), 300, 3600)),
     puzzlesSolvedCount: safeNonNegInt(s.puzzlesSolvedCount, 0),
-    lichessProfile: s.lichessProfile ? stripUndefinedDeep(s.lichessProfile) : null,
-    chessComProfile: s.chessComProfile ? stripUndefinedDeep(s.chessComProfile) : null,
+    activeRepertoireIds: Array.isArray(s.activeRepertoireIds)
+      ? s.activeRepertoireIds
+          .filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64)
+          .slice(0, 50)
+      : [],
+    lichessProfile: sanitizePlatformProfile(
+      s.lichessProfile as unknown as Record<string, unknown> | null,
+    ) as AppSettings['lichessProfile'],
+    chessComProfile: sanitizePlatformProfile(
+      s.chessComProfile as unknown as Record<string, unknown> | null,
+    ) as AppSettings['chessComProfile'],
     updatedAt: now,
   };
 }
@@ -378,7 +412,7 @@ export async function syncAllWithCloud(uid: string): Promise<{
   // 2. Push clean whitelisted snapshots to Cloud Firestore
   const now = Date.now();
   const chunksRecord: Record<string, ChunkProgress> = {};
-  for (const c of merged.mergedChunks.slice(0, 1500)) {
+  for (const c of merged.mergedChunks.slice(0, 2500)) {
     chunksRecord[c.chunkId] = c;
   }
 
@@ -397,9 +431,15 @@ export async function syncAllWithCloud(uid: string): Promise<{
   };
 
   await Promise.all([
-    setDoc(profileRef, profileDoc),
-    setDoc(progressRef, progressDoc),
-    setDoc(puzzlesRef, puzzlesDoc),
+    setDoc(profileRef, profileDoc).catch((err) => {
+      throw new Error(`Perfil: ${err instanceof Error ? err.message : String(err)}`);
+    }),
+    setDoc(progressRef, progressDoc).catch((err) => {
+      throw new Error(`Progreso: ${err instanceof Error ? err.message : String(err)}`);
+    }),
+    setDoc(puzzlesRef, puzzlesDoc).catch((err) => {
+      throw new Error(`Puzzles: ${err instanceof Error ? err.message : String(err)}`);
+    }),
   ]);
 
   return { syncedAt: now, mergedSettings: merged.mergedSettings };

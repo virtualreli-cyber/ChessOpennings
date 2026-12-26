@@ -15,6 +15,9 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: [
           'icon.svg',
+          'icon-192.png',
+          'icon-512.png',
+          'icon-maskable-512.png',
           'engine/stockfish-19-lite-single.js',
           'engine/stockfish-19-lite-single.wasm',
           'data/puzzles-12k.json',
@@ -23,7 +26,7 @@ export default defineConfig(({ mode }) => {
           name: 'ChessOpennings — Maestro de Aperturas',
           short_name: 'ChessOpennings',
           description:
-            'Entrenamiento determinista de aperturas y finales al estilo Lotus Chess con teoría profunda, narración jugada a jugada, 12.000 puzzles de Lichess y Stockfish 19 NNUE.',
+            'Entrenamiento determinista de aperturas, fundamentos y finales al estilo Lotus Chess con teoría profunda, narración jugada a jugada, 12.000 puzzles de Lichess y Stockfish 19 NNUE.',
           theme_color: '#F6F4F1',
           background_color: '#F6F4F1',
           display: 'standalone',
@@ -33,10 +36,28 @@ export default defineConfig(({ mode }) => {
           lang: 'es',
           icons: [
             {
+              src: 'icon-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: 'icon-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: 'icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+            {
               src: 'icon.svg',
               sizes: 'any',
               type: 'image/svg+xml',
-              purpose: 'any maskable',
+              purpose: 'any',
             },
           ],
         },
