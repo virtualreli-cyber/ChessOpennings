@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { User } from 'firebase/auth';
 import {
   Cpu,
   Moon,
@@ -8,6 +9,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { AccountSyncCard } from './AccountSyncCard';
+import { OfflineStatusCard } from './OfflineStatusCard';
 import { resetAllProgress } from '../db/database';
 import { speechNarrator, type SpanishVoiceOption } from '../engine/speechNarrator';
 import {
@@ -18,12 +21,24 @@ import type { AppSettings } from '../types/chess';
 
 interface SettingsViewProps {
   settings: AppSettings;
+  authUser: User | null;
+  isOnline: boolean;
+  cloudSyncing: boolean;
+  lastCloudSyncAt: number | null;
+  cloudSyncError: string | null;
+  onCloudSyncNow: () => Promise<void>;
   onUpdateSettings: (partial: Partial<AppSettings>) => Promise<void>;
   onProgressReset: () => Promise<void>;
 }
 
 export function SettingsView({
   settings,
+  authUser,
+  isOnline,
+  cloudSyncing,
+  lastCloudSyncAt,
+  cloudSyncError,
+  onCloudSyncNow,
   onUpdateSettings,
   onProgressReset,
 }: SettingsViewProps) {
@@ -42,7 +57,20 @@ export function SettingsView({
   }, []);
 
   return (
-    <div className="w-full max-w-[600px] mx-auto px-3 pt-3 pb-10 space-y-4">
+    <div className="w-full max-w-[600px] mx-auto px-3 pt-3 pb-24 space-y-4">
+      {/* Phase 4: Firebase Account & Cloud Sync */}
+      <AccountSyncCard
+        user={authUser}
+        isOnline={isOnline}
+        syncing={cloudSyncing}
+        lastSyncedAt={lastCloudSyncAt}
+        syncError={cloudSyncError}
+        onSyncNow={onCloudSyncNow}
+      />
+
+      {/* Phase 5: Certified Offline PWA Status */}
+      <OfflineStatusCard isOnline={isOnline} />
+
       <div className="lotus-card rounded-2xl p-4 space-y-4">
         <h2 className="text-base font-black">Preferencias de ChessOpennings</h2>
 

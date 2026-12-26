@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { User as FirebaseUser } from 'firebase/auth';
 import {
   ArrowLeft,
   BarChart3,
@@ -9,6 +10,7 @@ import {
   Puzzle,
   Sun,
   User,
+  WifiOff,
 } from 'lucide-react';
 import { DailyWorkoutView } from './components/DailyWorkoutView';
 import { OpeningsHomeView } from './components/OpeningsHomeView';
@@ -56,6 +58,11 @@ import {
 import { soundEngine } from './engine/soundEngine';
 import { speechNarrator } from './engine/speechNarrator';
 import {
+  completePendingGoogleRedirect,
+  subscribeAuthState,
+} from './services/firebaseClient';
+import { syncAllWithCloud } from './services/cloudSyncService';
+import {
   DEFAULT_SETTINGS,
   type AppSettings,
   type ChunkProgress,
@@ -75,6 +82,16 @@ export function App() {
   const [activeRepertoireId, setActiveRepertoireId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+
+  // Phase 4 (Firebase Auth + Cloud Sync) & Phase 5 (Offline state)
+  const [authUser, setAuthUser] = useState<FirebaseUser | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+  const [lastCloudSyncAt, setLastCloudSyncAt] = useState<number | null>(null);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const syncTimerRef = useRef<number | null>(null);
 
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [progressMap, setProgressMap] = useState<Map<string, ChunkProgress>>(new Map());
@@ -154,11 +171,81 @@ export function App() {
     void refreshData();
   }, [refreshData]);
 
-  const handleUpdateSettings = useCallback(async (partial: Partial<AppSettings>) => {
-    const next = await saveSettings(partial);
-    setSettings(next);
-    syncRuntimePreferences(next);
-  }, []);
+  const runCloudSync = useCallback(
+    async (uid: string) => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+      setCloudSyncing(true);
+      setCloudSyncError(null);
+      try {
+        const res = await syncAllWithCloud(uid);
+        setLastCloudSyncAt(res.syncedAt);
+        setSettings(res.mergedSettings);
+        syncRuntimePreferences(res.mergedSettings);
+        await refreshData();
+      } catch (err) {
+        setCloudSyncError(
+          err instanceof Error ? err.message : 'Error sincronizando con Firebase.',
+        );
+      } finally {
+        setCloudSyncing(false);
+      }
+    },
+    [refreshData],
+  );
+
+  const scheduleBackgroundSync = useCallback(
+    (uid: string | undefined) => {
+      if (!uid) return;
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = window.setTimeout(() => {
+        void runCloudSync(uid);
+      }, 1500);
+    },
+    [runCloudSync],
+  );
+
+  // Track online/offline connectivity + auto-sync on reconnect
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      if (authUser) void runCloudSync(authUser.uid);
+    };
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [authUser, runCloudSync]);
+
+  // Subscribe to Firebase Auth & automatically merge/sync on sign-in
+  useEffect(() => {
+    void completePendingGoogleRedirect();
+    const unsub = subscribeAuthState((user) => {
+      setAuthUser(user);
+      if (user) {
+        void runCloudSync(user.uid);
+      } else {
+        setLastCloudSyncAt(null);
+        setCloudSyncError(null);
+      }
+    });
+    return () => {
+      unsub();
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    };
+  }, [runCloudSync]);
+
+  const handleUpdateSettings = useCallback(
+    async (partial: Partial<AppSettings>) => {
+      const next = await saveSettings(partial);
+      setSettings(next);
+      syncRuntimePreferences(next);
+      scheduleBackgroundSync(authUser?.uid);
+    },
+    [authUser?.uid, scheduleBackgroundSync],
+  );
 
   const handleOpenTrainer = useCallback(
     (line: OpeningLine, chunk: TheoryChunk, openExplanations = false) => {
@@ -344,6 +431,7 @@ export function App() {
     const updated = await touchDailyStreak(true);
     setSettings(updated);
     setGlobalQuiz(null);
+    scheduleBackgroundSync(authUser?.uid);
   };
 
   if (trainerSession) {
@@ -356,7 +444,10 @@ export function App() {
         existingProgress={progressMap.get(trainerSession.chunk.id)}
         settings={settings}
         onExit={() => setTrainerSession(null)}
-        onProgressUpdated={refreshData}
+        onProgressUpdated={async () => {
+          await refreshData();
+          scheduleBackgroundSync(authUser?.uid);
+        }}
         onStreakUpdated={setSettings}
         onLaunchSparring={handleLaunchSparring}
       />
@@ -409,6 +500,16 @@ export function App() {
           )}
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {!isOnline && (
+              <span
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/18 text-amber-700 dark:text-amber-300 text-[10px] font-black"
+                title="Modo sin conexión activo"
+              >
+                <WifiOff className="w-3 h-3" />
+                Offline
+              </span>
+            )}
+
             <button
               type="button"
               onClick={() => setStatsOpen(true)}
@@ -437,14 +538,26 @@ export function App() {
             <button
               type="button"
               onClick={() => setSettingsOpen((v) => !v)}
-              title="Perfil, voces y ajustes"
-              className={`w-8 h-8 rounded-full flex items-center justify-center border transition ${
+              title={authUser ? `Cuenta (${authUser.email ?? 'Online'}) y ajustes` : 'Cuenta, voces y ajustes'}
+              className={`relative w-8 h-8 rounded-full flex items-center justify-center border transition overflow-hidden ${
                 settingsOpen
                   ? 'bg-[#FF6600] text-white border-transparent'
                   : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-70)]'
               }`}
             >
-              <User className="w-4 h-4" />
+              {authUser?.photoURL ? (
+                <img
+                  src={authUser.photoURL}
+                  alt="Perfil"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <User className="w-4 h-4" />
+              )}
+              {authUser && !settingsOpen && (
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#38BA3C] border-2 border-[var(--surface)]" />
+              )}
             </button>
           </div>
         </div>
@@ -482,11 +595,20 @@ export function App() {
         {settingsOpen ? (
           <SettingsView
             settings={settings}
+            authUser={authUser}
+            isOnline={isOnline}
+            cloudSyncing={cloudSyncing}
+            lastCloudSyncAt={lastCloudSyncAt}
+            cloudSyncError={cloudSyncError}
+            onCloudSyncNow={async () => {
+              if (authUser) await runCloudSync(authUser.uid);
+            }}
             onUpdateSettings={handleUpdateSettings}
             onProgressReset={async () => {
               const s = await loadSettings();
               setSettings(s);
               await refreshData();
+              scheduleBackgroundSync(authUser?.uid);
             }}
           />
         ) : mainTab === 'learn' ? (

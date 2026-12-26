@@ -1,0 +1,377 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — ChessOpennings PWA (Cloud Firestore Standard)
+// ===============================================================
+//
+// Authentication: Firebase Auth (Google Sign-In or Email/Password).
+// Access Model: Strictly private per-user storage (request.auth.uid == userId).
+//               No cross-user sharing and no collection listing (anti-enumeration).
+//
+// ---------------------------------------------------------------
+// Collection: /users/{userId}
+// Document ID: {userId} (Firebase Auth UID)
+// Operations: Owner-only get, create, update, delete; list DENIED.
+// Fields (strict 21-key whitelist; all 21 keys required, 3 nullable):
+//   - uid: string (required, immutable on update, == userId, 1..128 chars)
+//   - schemaVersion: int (required, 1..1000)
+//   - theme: string (required, enum: 'light' | 'dark')
+//   - soundEnabled: bool (required)
+//   - voiceNarrationEnabled: bool (required)
+//   - voiceAutoPlay: bool (required)
+//   - voiceRate: number (required, 0.5..2.0)
+//   - voicePitch: number (required, 0.5..2.0)
+//   - pauseOnExplanationInDrill: bool (required)
+//   - analysisDepth: int (required, 8..24)
+//   - sparringElo: int (required, 600..3000)
+//   - dailyStreak: int (required, 0..100000)
+//   - bestStreak: int (required, 0..100000)
+//   - practiceDays: list<string> (required, size <= 400, YYYY-MM-DD entries <= 16 chars)
+//   - lastPracticeDay: string | null (required key, null or string <= 16 chars)
+//   - totalDrillsCompleted: int (required, 0..10000000)
+//   - puzzleRating: number (required, 300..3600)
+//   - puzzlesSolvedCount: int (required, 0..10000000)
+//   - lichessProfile: map | null (required key, null or LichessProfile map, size <= 15)
+//   - chessComProfile: map | null (required key, null or ChessComProfile map, size <= 15)
+//   - updatedAt: number (required, positive epoch ms: 0 < updatedAt <= 9999999999999)
+//
+// ---------------------------------------------------------------
+// Subcollection: /users/{userId}/sync/{docId}
+// Document ID: Strictly 'progress' or 'puzzles' only.
+// Operations: Owner-only get, create, update, delete; list DENIED.
+// Note: Read/written in parallel with /users/{userId} during offline-first
+//       initial sync, so parent existence is intentionally not required.
+//
+// Document: /users/{userId}/sync/progress
+// Fields (strict 5-key whitelist; all required):
+//   - uid: string (required, immutable on update, == userId, 1..128 chars)
+//   - chunks: map (required, size <= 1500) - chunkId -> ChunkProgress snapshot
+//   - mistakes: list<map> (required, size <= 200) - MistakeRecord snapshots
+//   - savedQuizSessions: list<map> (required, size <= 30) - SavedQuizSession snapshots
+//   - updatedAt: number (required, positive epoch ms)
+//
+// Document: /users/{userId}/sync/puzzles
+// Fields (strict 3-key whitelist; all required):
+//   - uid: string (required, immutable on update, == userId, 1..128 chars)
+//   - solvedIds: list<string> (required, size <= 12000) - solved Lichess puzzle IDs
+//   - updatedAt: number (required, positive epoch ms)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated via Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated caller owns the path userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated caller owns the existing document via its uid field
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    // Verify uid matches caller on create
+    function uidUnchanged() {
+      return 'uid' in request.resource.data &&
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Verify uid is unchanged on update
+    function uidNotModified() {
+      return 'uid' in request.resource.data &&
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate that all required fields exist on the document
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate that only whitelisted fields exist on the document
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields are not modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate HTTP(S) URL format and length (blocks javascript:/data: URIs & DoS)
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() > 0 &&
+             url.size() <= 512 &&
+             (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    // Validate positive epoch-millisecond numeric timestamp (rejects <= 0, NaN, Infinity)
+    function isValidEpochMs(val) {
+      return val is number && val > 0 && val <= 9999999999999;
+    }
+
+    // Validate optional bounded Elo rating inside linked chess platform profiles
+    function isValidOptionalRating(mapData, key) {
+      return !(key in mapData) ||
+             mapData[key] == null ||
+             (mapData[key] is number && mapData[key] >= 0 && mapData[key] <= 5000);
+    }
+
+    // Validate optional bounded non-negative numeric counter inside linked profiles
+    function isValidOptionalCount(mapData, key, maxVal) {
+      return !(key in mapData) ||
+             mapData[key] == null ||
+             (mapData[key] is number && mapData[key] >= 0 && mapData[key] <= maxVal);
+    }
+
+    // Validate list of strings with size cap and boundary-element type/length checks
+    function isValidStringList(listVal, maxSize, minItemLen, maxItemLen) {
+      return listVal is list &&
+             listVal.size() <= maxSize &&
+             (listVal.size() == 0 || (
+               listVal[0] is string &&
+               listVal[0].size() >= minItemLen &&
+               listVal[0].size() <= maxItemLen &&
+               listVal[listVal.size() - 1] is string &&
+               listVal[listVal.size() - 1].size() >= minItemLen &&
+               listVal[listVal.size() - 1].size() <= maxItemLen
+             ));
+    }
+
+    // Validate list of maps with size cap and boundary-element type checks
+    function isValidMapList(listVal, maxSize) {
+      return listVal is list &&
+             listVal.size() <= maxSize &&
+             (listVal.size() == 0 || (
+               listVal[0] is map &&
+               listVal[listVal.size() - 1] is map
+             ));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on BOTH create and update)
+    // ===============================================================
+
+    // Validate nullable LichessProfile nested map (strict keys + bounds, size <= 15)
+    function isValidLichessProfile(profile) {
+      return profile == null || (
+        profile is map &&
+        profile.size() <= 15 &&
+        profile.keys().hasOnly([
+          'username', 'primaryElo', 'rapidElo', 'blitzElo', 'bulletElo',
+          'classicalElo', 'puzzleElo', 'totalGames', 'linkedAt'
+        ]) &&
+        profile.keys().hasAll(['username', 'primaryElo', 'linkedAt']) &&
+        profile.username is string &&
+        profile.username.size() > 0 &&
+        profile.username.size() <= 64 &&
+        profile.primaryElo is number &&
+        profile.primaryElo >= 0 &&
+        profile.primaryElo <= 5000 &&
+        isValidOptionalRating(profile, 'rapidElo') &&
+        isValidOptionalRating(profile, 'blitzElo') &&
+        isValidOptionalRating(profile, 'bulletElo') &&
+        isValidOptionalRating(profile, 'classicalElo') &&
+        isValidOptionalRating(profile, 'puzzleElo') &&
+        isValidOptionalCount(profile, 'totalGames', 10000000) &&
+        isValidEpochMs(profile.linkedAt)
+      );
+    }
+
+    // Validate nullable ChessComProfile nested map (strict keys + bounds, size <= 15)
+    function isValidChessComProfile(profile) {
+      return profile == null || (
+        profile is map &&
+        profile.size() <= 15 &&
+        profile.keys().hasOnly([
+          'username', 'avatar', 'primaryElo', 'rapidElo', 'blitzElo',
+          'bulletElo', 'dailyElo', 'puzzleElo', 'totalGames', 'linkedAt'
+        ]) &&
+        profile.keys().hasAll(['username', 'primaryElo', 'linkedAt']) &&
+        profile.username is string &&
+        profile.username.size() > 0 &&
+        profile.username.size() <= 64 &&
+        (!('avatar' in profile) || profile.avatar == null || profile.avatar == '' || isValidUrl(profile.avatar)) &&
+        profile.primaryElo is number &&
+        profile.primaryElo >= 0 &&
+        profile.primaryElo <= 5000 &&
+        isValidOptionalRating(profile, 'rapidElo') &&
+        isValidOptionalRating(profile, 'blitzElo') &&
+        isValidOptionalRating(profile, 'bulletElo') &&
+        isValidOptionalRating(profile, 'dailyElo') &&
+        isValidOptionalRating(profile, 'puzzleElo') &&
+        isValidOptionalCount(profile, 'totalGames', 10000000) &&
+        isValidEpochMs(profile.linkedAt)
+      );
+    }
+
+    // Validate /users/{userId} document schema, types, and bounds
+    function isValidUserDoc(data, userId) {
+      let allowedKeys = [
+        'uid',
+        'schemaVersion',
+        'theme',
+        'soundEnabled',
+        'voiceNarrationEnabled',
+        'voiceAutoPlay',
+        'voiceRate',
+        'voicePitch',
+        'pauseOnExplanationInDrill',
+        'analysisDepth',
+        'sparringElo',
+        'dailyStreak',
+        'bestStreak',
+        'practiceDays',
+        'lastPracticeDay',
+        'totalDrillsCompleted',
+        'puzzleRating',
+        'puzzlesSolvedCount',
+        'lichessProfile',
+        'chessComProfile',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedKeys) &&
+             hasRequiredFields(data, allowedKeys) &&
+             data.uid is string &&
+             data.uid == userId &&
+             data.uid.size() > 0 &&
+             data.uid.size() <= 128 &&
+             data.schemaVersion is int &&
+             data.schemaVersion >= 1 &&
+             data.schemaVersion <= 1000 &&
+             data.theme is string &&
+             data.theme in ['light', 'dark'] &&
+             data.soundEnabled is bool &&
+             data.voiceNarrationEnabled is bool &&
+             data.voiceAutoPlay is bool &&
+             data.voiceRate is number &&
+             data.voiceRate >= 0.5 &&
+             data.voiceRate <= 2.0 &&
+             data.voicePitch is number &&
+             data.voicePitch >= 0.5 &&
+             data.voicePitch <= 2.0 &&
+             data.pauseOnExplanationInDrill is bool &&
+             data.analysisDepth is int &&
+             data.analysisDepth >= 8 &&
+             data.analysisDepth <= 24 &&
+             data.sparringElo is int &&
+             data.sparringElo >= 600 &&
+             data.sparringElo <= 3000 &&
+             data.dailyStreak is int &&
+             data.dailyStreak >= 0 &&
+             data.dailyStreak <= 100000 &&
+             data.bestStreak is int &&
+             data.bestStreak >= 0 &&
+             data.bestStreak <= 100000 &&
+             isValidStringList(data.practiceDays, 400, 1, 16) &&
+             (data.lastPracticeDay == null || (data.lastPracticeDay is string && data.lastPracticeDay.size() <= 16)) &&
+             data.totalDrillsCompleted is int &&
+             data.totalDrillsCompleted >= 0 &&
+             data.totalDrillsCompleted <= 10000000 &&
+             data.puzzleRating is number &&
+             data.puzzleRating >= 300 &&
+             data.puzzleRating <= 3600 &&
+             data.puzzlesSolvedCount is int &&
+             data.puzzlesSolvedCount >= 0 &&
+             data.puzzlesSolvedCount <= 10000000 &&
+             isValidLichessProfile(data.lichessProfile) &&
+             isValidChessComProfile(data.chessComProfile) &&
+             isValidEpochMs(data.updatedAt);
+    }
+
+    // Restrict /users/{userId}/sync/{docId} to the two permitted snapshot IDs
+    function isValidSyncDocId(docId) {
+      return docId == 'progress' || docId == 'puzzles';
+    }
+
+    // Validate /users/{userId}/sync/progress snapshot document
+    function isValidProgressSyncDoc(data, userId) {
+      let allowedKeys = ['uid', 'chunks', 'mistakes', 'savedQuizSessions', 'updatedAt'];
+
+      return hasOnlyAllowedFields(data, allowedKeys) &&
+             hasRequiredFields(data, allowedKeys) &&
+             data.uid is string &&
+             data.uid == userId &&
+             data.uid.size() > 0 &&
+             data.uid.size() <= 128 &&
+             data.chunks is map &&
+             data.chunks.size() <= 1500 &&
+             isValidMapList(data.mistakes, 200) &&
+             isValidMapList(data.savedQuizSessions, 30) &&
+             isValidEpochMs(data.updatedAt);
+    }
+
+    // Validate /users/{userId}/sync/puzzles snapshot document
+    function isValidPuzzlesSyncDoc(data, userId) {
+      let allowedKeys = ['uid', 'solvedIds', 'updatedAt'];
+
+      return hasOnlyAllowedFields(data, allowedKeys) &&
+             hasRequiredFields(data, allowedKeys) &&
+             data.uid is string &&
+             data.uid == userId &&
+             data.uid.size() > 0 &&
+             data.uid.size() <= 128 &&
+             isValidStringList(data.solvedIds, 12000, 1, 64) &&
+             isValidEpochMs(data.updatedAt);
+    }
+
+    // Dispatch validator for /users/{userId}/sync/{docId}
+    function isValidSyncDoc(docId, data, userId) {
+      return (docId == 'progress' && isValidProgressSyncDoc(data, userId)) ||
+             (docId == 'puzzles' && isValidPuzzlesSyncDoc(data, userId));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private per-user profile, settings, streak & puzzle stats
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                       uidUnchanged() &&
+                       isValidUserDoc(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+                       isDocOwner() &&
+                       uidNotModified() &&
+                       areImmutableFieldsUnchanged(['uid']) &&
+                       isValidUserDoc(request.resource.data, userId);
+      allow delete: if isOwner(userId) &&
+                       (resource == null || isDocOwner());
+
+      // Private per-user sync snapshots ('progress' and 'puzzles' only)
+      match /sync/{docId} {
+        allow get: if isOwner(userId) && isValidSyncDocId(docId);
+        allow list: if false;
+        allow create: if isOwner(userId) &&
+                         uidUnchanged() &&
+                         isValidSyncDoc(docId, request.resource.data, userId);
+        allow update: if isOwner(userId) &&
+                         isDocOwner() &&
+                         uidNotModified() &&
+                         areImmutableFieldsUnchanged(['uid']) &&
+                         isValidSyncDoc(docId, request.resource.data, userId);
+        allow delete: if isOwner(userId) &&
+                         isValidSyncDocId(docId) &&
+                         (resource == null || isDocOwner());
+      }
+    }
+
+    // Default deny all other collections, subcollections, and documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

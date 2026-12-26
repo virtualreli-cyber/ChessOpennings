@@ -47,6 +47,7 @@ import {
   buildStandardRequestPayload,
   OPENING_REQUEST_SUBJECT,
 } from '../services/openingRequestService';
+import { mergeCloudAndLocalData } from '../services/cloudSyncService';
 import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
@@ -553,5 +554,95 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
       expect(content).not.toMatch(/[a-z0-9._%+-]+@gmail\.com/i);
       expect(content.toLowerCase()).not.toContain('mailto:');
     }
+  });
+
+  it('merges local IndexedDB and remote Cloud Firestore progress without losing any device data', () => {
+    const merged = mergeCloudAndLocalData({
+      localSettings: {
+        ...DEFAULT_SETTINGS,
+        dailyStreak: 3,
+        bestStreak: 5,
+        practiceDays: ['2026-12-24', '2026-12-25'],
+        lastPracticeDay: '2026-12-25',
+        puzzlesSolvedCount: 40,
+        puzzleRating: 1620,
+        lichessProfile: { username: 'IsraelLi', primaryElo: 1700, linkedAt: 100 },
+      },
+      remoteProfile: {
+        dailyStreak: 4,
+        bestStreak: 6,
+        practiceDays: ['2026-12-23', '2026-12-26'],
+        lastPracticeDay: '2026-12-26',
+        puzzlesSolvedCount: 25,
+        puzzleRating: 1550,
+        chessComProfile: { username: 'IsraelCC', primaryElo: 1600, linkedAt: 200 },
+      },
+      localChunks: [
+        {
+          chunkId: 'it-giuoco-pianissimo-c1',
+          lineId: 'it-giuoco-pianissimo',
+          repertoireId: 'italian',
+          repetitions: 2,
+          easeFactor: 2.5,
+          intervalDays: 2,
+          baseMasterySteps: 4,
+          mastery: 40,
+          mistakesTotal: 0,
+          lastPracticedAt: 2000,
+          nextReviewAt: 5000,
+        },
+      ],
+      remoteChunks: {
+        'it-giuoco-pianissimo-c1': {
+          chunkId: 'it-giuoco-pianissimo-c1',
+          lineId: 'it-giuoco-pianissimo',
+          repertoireId: 'italian',
+          repetitions: 1,
+          easeFactor: 2.5,
+          intervalDays: 1,
+          baseMasterySteps: 2,
+          mastery: 20,
+          mistakesTotal: 0,
+          lastPracticedAt: 1000,
+          nextReviewAt: 3000,
+        },
+        'ck-two-knights-c1': {
+          chunkId: 'ck-two-knights-c1',
+          lineId: 'ck-two-knights',
+          repertoireId: 'caro-kann',
+          repetitions: 3,
+          easeFactor: 2.6,
+          intervalDays: 4,
+          baseMasterySteps: 6,
+          mastery: 60,
+          mistakesTotal: 1,
+          lastPracticedAt: 3000,
+          nextReviewAt: 9000,
+        },
+      },
+      localMistakes: [],
+      remoteMistakes: [],
+      localQuizSessions: [],
+      remoteQuizSessions: [],
+      localSolvedIds: new Set(['p1', 'p2']),
+      remoteSolvedIds: ['p2', 'p3'],
+    });
+
+    expect(merged.mergedSettings.dailyStreak).toBe(4);
+    expect(merged.mergedSettings.bestStreak).toBe(6);
+    expect(merged.mergedSettings.practiceDays).toEqual([
+      '2026-12-23',
+      '2026-12-24',
+      '2026-12-25',
+      '2026-12-26',
+    ]);
+    expect(merged.mergedSettings.lichessProfile?.username).toBe('IsraelLi');
+    expect(merged.mergedSettings.chessComProfile?.username).toBe('IsraelCC');
+    expect(merged.mergedSettings.puzzleRating).toBe(1620); // local has more solved puzzles
+    expect(merged.mergedChunks).toHaveLength(2);
+    expect(
+      merged.mergedChunks.find((c) => c.chunkId === 'it-giuoco-pianissimo-c1')?.baseMasterySteps,
+    ).toBe(4);
+    expect(merged.mergedSolvedIds.sort()).toEqual(['p1', 'p2', 'p3']);
   });
 });
