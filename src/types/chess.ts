@@ -78,6 +78,8 @@ export interface OpeningLine {
   tagline: string;
   theoryEndLabel: string;
   plans: StrategicPlans;
+  /** Lightweight raw SAN + evalCp list used for indexing/previews without eagerly generating narration */
+  rawMoves?: Array<{ san: string; evalCp: number }>;
   plies: AnnotatedPly[];
   chunks: TheoryChunk[];
 }

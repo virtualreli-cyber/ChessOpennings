@@ -494,17 +494,9 @@ export function hydrateOpeningLine(bp: CompactLineBlueprint): OpeningLine {
   const lastCp = bp.verifiedMoves[totalPlies - 1]?.evalCp ?? 0;
   const evalStr = `${lastCp >= 0 ? '+' : ''}${(lastCp / 100).toFixed(2)}`;
 
-  const plies = buildNarratedPlies(
-    bp.verifiedMoves,
-    {
-      openingName: bp.repertoireId,
-      lineShortName: bp.shortName,
-      finalSummary: bp.plans.transicionMedioJuego,
-    },
-    bp.overrides,
-  );
+  let cachedPlies: AnnotatedPly[] | null = null;
 
-  return {
+  const line = {
     id: bp.id,
     repertoireId: bp.repertoireId,
     name: bp.name,
@@ -518,7 +510,30 @@ export function hydrateOpeningLine(bp: CompactLineBlueprint): OpeningLine {
     tagline: bp.tagline,
     theoryEndLabel: `Jugada ${totalMoves} (${totalPlies} semijugadas) · Stockfish 19 (${evalStr})`,
     plans: bp.plans,
-    plies,
+    rawMoves: bp.verifiedMoves,
     chunks: buildStandardChunks(bp.id, bp.shortName, totalPlies),
-  };
+  } as OpeningLine;
+
+  // Lazy-memoize rich move narration on first access of this specific line.
+  // Avoids instantiating ~11,000 Chess objects synchronously at app startup.
+  Object.defineProperty(line, 'plies', {
+    enumerable: true,
+    configurable: true,
+    get(): AnnotatedPly[] {
+      if (!cachedPlies) {
+        cachedPlies = buildNarratedPlies(
+          bp.verifiedMoves,
+          {
+            openingName: bp.repertoireId,
+            lineShortName: bp.shortName,
+            finalSummary: bp.plans.transicionMedioJuego,
+          },
+          bp.overrides,
+        );
+      }
+      return cachedPlies;
+    },
+  });
+
+  return line;
 }

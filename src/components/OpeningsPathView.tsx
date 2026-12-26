@@ -584,7 +584,7 @@ export function OpeningsPathView({
       {subTab === 'variantes' && (
         <div className="grid grid-cols-2 gap-3 pt-1">
           {repertoire.lines.map((line) => {
-            const preview = getPositionAtPly(line.plies, line.previewPly ?? 10);
+            const preview = getPositionAtPly(line.rawMoves ?? line.plies, line.previewPly ?? 10);
             const lm = computeLineMastery(line, progressMap, nowMs);
             return (
               <div

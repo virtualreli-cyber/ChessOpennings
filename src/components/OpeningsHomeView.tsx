@@ -55,6 +55,18 @@ function formatShortTitle(name: string): string {
     .trim();
 }
 
+const coverPreviewCache = new Map<string, { fen: string; lastMove?: [string, string] }>();
+
+function getCoverPreview(rep: OpeningRepertoire): { fen: string; lastMove?: [string, string] } {
+  const cached = coverPreviewCache.get(rep.id);
+  if (cached) return cached;
+  const moves = rep.lines[0].rawMoves ?? rep.lines[0].plies;
+  const coverPly = Math.min(COVER_PLY_BY_OPENING[rep.id] ?? 4, moves.length);
+  const pos = getPositionAtPly(moves, coverPly);
+  coverPreviewCache.set(rep.id, pos);
+  return pos;
+}
+
 /**
  * Lotus Chess Openings Home Screen:
  * - Blancas & Negras carousels show ONLY openings the user has added or started studying.
@@ -72,31 +84,41 @@ export function OpeningsHomeView({
   const [masteryTarget, setMasteryTarget] = useState<MasteryInfoTarget | null>(null);
   const [catalogColor, setCatalogColor] = useState<PieceColor | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const nowMs = Date.now();
+  const [nowMs] = useState(() => Date.now());
 
   const activeSet = useMemo(() => new Set(activeRepertoireIds), [activeRepertoireIds]);
 
+  // Fast O(N_progress) lookup of which repertoires have ANY saved progress
+  const progressedRepIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const p of progressMap.values()) {
+      if ((p.baseMasterySteps ?? 0) > 0 || p.repetitions > 0) ids.add(p.repertoireId);
+    }
+    return ids;
+  }, [progressMap]);
+
+  const visibleWhite = useMemo(
+    () => WHITE_REPERTOIRES.filter((r) => activeSet.has(r.id) || progressedRepIds.has(r.id)),
+    [activeSet, progressedRepIds],
+  );
+  const visibleBlack = useMemo(
+    () => BLACK_REPERTOIRES.filter((r) => activeSet.has(r.id) || progressedRepIds.has(r.id)),
+    [activeSet, progressedRepIds],
+  );
+
+  // Only compute position stats for currently visible cards (and catalog items when modal is open)
   const statsById = useMemo(() => {
     const map = new Map<string, ReturnType<typeof computeRepertoirePositionStats>>();
-    for (const rep of [...WHITE_REPERTOIRES, ...BLACK_REPERTOIRES]) {
+    const needed = new Set<OpeningRepertoire>([...visibleWhite, ...visibleBlack]);
+    if (catalogColor) {
+      const list = catalogColor === 'w' ? WHITE_REPERTOIRES : BLACK_REPERTOIRES;
+      for (const r of list) needed.add(r);
+    }
+    for (const rep of needed) {
       map.set(rep.id, computeRepertoirePositionStats(rep, progressMap, nowMs));
     }
     return map;
-  }, [progressMap, nowMs]);
-
-  const isInCarousel = (rep: OpeningRepertoire): boolean => {
-    const st = statsById.get(rep.id);
-    return activeSet.has(rep.id) || Boolean(st && st.learnedPositions > 0);
-  };
-
-  const visibleWhite = useMemo(
-    () => WHITE_REPERTOIRES.filter(isInCarousel),
-    [activeSet, statsById],
-  );
-  const visibleBlack = useMemo(
-    () => BLACK_REPERTOIRES.filter(isInCarousel),
-    [activeSet, statsById],
-  );
+  }, [visibleWhite, visibleBlack, catalogColor, progressMap, nowMs]);
 
   const catalogRepertoires = useMemo(() => {
     if (!catalogColor) return [];
@@ -112,8 +134,7 @@ export function OpeningsHomeView({
   }, [catalogColor, searchQuery]);
 
   const renderCard = (rep: OpeningRepertoire) => {
-    const coverPly = Math.min(COVER_PLY_BY_OPENING[rep.id] ?? 4, rep.lines[0].plies.length);
-    const preview = getPositionAtPly(rep.lines[0].plies, coverPly);
+    const preview = getCoverPreview(rep);
     const stats = statsById.get(rep.id) ?? computeRepertoirePositionStats(rep, progressMap, nowMs);
     const shortTitle = formatShortTitle(rep.name);
 
@@ -292,11 +313,7 @@ export function OpeningsHomeView({
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             <div className="max-w-[680px] mx-auto px-3 py-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5 pb-10">
               {catalogRepertoires.map((rep) => {
-                const coverPly = Math.min(
-                  COVER_PLY_BY_OPENING[rep.id] ?? 4,
-                  rep.lines[0].plies.length,
-                );
-                const preview = getPositionAtPly(rep.lines[0].plies, coverPly);
+                const preview = getCoverPreview(rep);
                 const stats = statsById.get(rep.id);
                 const started = Boolean(stats && stats.learnedPositions > 0);
                 const inCarousel = activeSet.has(rep.id) || started;

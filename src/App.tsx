@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import {
   ArrowLeft,
@@ -12,25 +12,13 @@ import {
   User,
   WifiOff,
 } from 'lucide-react';
-import { DailyWorkoutView } from './components/DailyWorkoutView';
-import { FundamentalsView } from './components/FundamentalsView';
 import { OpeningsHomeView } from './components/OpeningsHomeView';
-import { OpeningsPathView } from './components/OpeningsPathView';
-import { OpeningTrainerView } from './components/OpeningTrainerView';
-import { PawnStructuresView } from './components/PawnStructuresView';
-import { EndgamesView } from './components/EndgamesView';
-import { LichessPuzzlesView } from './components/LichessPuzzlesView';
-import { LichessAnalysisView } from './components/LichessAnalysisView';
-import { MyGameView } from './components/MyGameView';
-import { SettingsView } from './components/SettingsView';
-import { StreakStatsModal } from './components/StreakStatsModal';
 import {
   buildRandomQuizItems,
   hydrateQuizItemFromRef,
-  RandomQuizModal,
   type QuizPositionItem,
   type QuizProgressSnapshot,
-} from './components/RandomQuizModal';
+} from './engine/quizBuilder';
 import {
   ALL_OPENING_LINES,
   ALL_REPERTOIRES,
@@ -38,7 +26,6 @@ import {
   findOpeningLineById,
   findRepertoireById,
 } from './data/openings/repertoires';
-import { getFundamentalProgressChunkId } from './data/fundamentals';
 import {
   deleteQuizSession,
   listSavedQuizSessions,
@@ -61,12 +48,6 @@ import {
 import { soundEngine } from './engine/soundEngine';
 import { speechNarrator } from './engine/speechNarrator';
 import {
-  completePendingGoogleRedirect,
-  subscribeAuthState,
-} from './services/firebaseClient';
-import { syncAllWithCloud } from './services/cloudSyncService';
-import { runBackgroundGameSync } from './services/backgroundGameSync';
-import {
   DEFAULT_SETTINGS,
   type AppSettings,
   type ChunkProgress,
@@ -76,6 +57,53 @@ import {
   type SavedQuizSession,
   type TheoryChunk,
 } from './types/chess';
+
+// Code-split every secondary view & course so initial load only parses the Openings home screen
+const DailyWorkoutView = lazy(() =>
+  import('./components/DailyWorkoutView').then((m) => ({ default: m.DailyWorkoutView })),
+);
+const FundamentalsView = lazy(() =>
+  import('./components/FundamentalsView').then((m) => ({ default: m.FundamentalsView })),
+);
+const OpeningsPathView = lazy(() =>
+  import('./components/OpeningsPathView').then((m) => ({ default: m.OpeningsPathView })),
+);
+const OpeningTrainerView = lazy(() =>
+  import('./components/OpeningTrainerView').then((m) => ({ default: m.OpeningTrainerView })),
+);
+const PawnStructuresView = lazy(() =>
+  import('./components/PawnStructuresView').then((m) => ({ default: m.PawnStructuresView })),
+);
+const EndgamesView = lazy(() =>
+  import('./components/EndgamesView').then((m) => ({ default: m.EndgamesView })),
+);
+const LichessPuzzlesView = lazy(() =>
+  import('./components/LichessPuzzlesView').then((m) => ({ default: m.LichessPuzzlesView })),
+);
+const LichessAnalysisView = lazy(() =>
+  import('./components/LichessAnalysisView').then((m) => ({ default: m.LichessAnalysisView })),
+);
+const MyGameView = lazy(() =>
+  import('./components/MyGameView').then((m) => ({ default: m.MyGameView })),
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView })),
+);
+const StreakStatsModal = lazy(() =>
+  import('./components/StreakStatsModal').then((m) => ({ default: m.StreakStatsModal })),
+);
+const RandomQuizModal = lazy(() =>
+  import('./components/RandomQuizModal').then((m) => ({ default: m.RandomQuizModal })),
+);
+
+function ViewFallback() {
+  return (
+    <div className="max-w-[680px] mx-auto px-4 py-12 flex flex-col items-center justify-center gap-3 text-[var(--ink-50)]">
+      <div className="w-8 h-8 rounded-full border-[3px] border-[#FF6600]/25 border-t-[#FF6600] animate-spin" />
+      <span className="text-xs font-bold">Cargando…</span>
+    </div>
+  );
+}
 
 type MainTab = 'learn' | 'mygame' | 'analyze' | 'puzzles';
 type LearnSubTab = 'fundamentals' | 'openings' | 'pawns' | 'endgames' | 'workout';
@@ -175,15 +203,22 @@ export function App() {
   const triggerSilentGamesSync = useCallback((currentSettings: AppSettings) => {
     if (!currentSettings.autoSyncGames) return;
     if (!currentSettings.lichessProfile && !currentSettings.chessComProfile) return;
-    void runBackgroundGameSync(currentSettings).then(async (res) => {
-      if (res.updatedLichessProfile || res.updatedChessComProfile) {
-        const next = await saveSettings({
-          ...(res.updatedLichessProfile ? { lichessProfile: res.updatedLichessProfile } : {}),
-          ...(res.updatedChessComProfile ? { chessComProfile: res.updatedChessComProfile } : {}),
-        });
-        setSettings(next);
-      }
-    });
+    // Defer network + IndexedDB sync so initial UI stays 100% responsive
+    window.setTimeout(() => {
+      void import('./services/backgroundGameSync').then(({ runBackgroundGameSync }) =>
+        runBackgroundGameSync(currentSettings).then(async (res) => {
+          if (res.updatedLichessProfile || res.updatedChessComProfile) {
+            const next = await saveSettings({
+              ...(res.updatedLichessProfile ? { lichessProfile: res.updatedLichessProfile } : {}),
+              ...(res.updatedChessComProfile
+                ? { chessComProfile: res.updatedChessComProfile }
+                : {}),
+            });
+            setSettings(next);
+          }
+        }),
+      );
+    }, 1800);
   }, []);
 
   useEffect(() => {
@@ -204,6 +239,7 @@ export function App() {
       setCloudSyncing(true);
       setCloudSyncError(null);
       try {
+        const { syncAllWithCloud } = await import('./services/cloudSyncService');
         const res = await syncAllWithCloud(uid);
         setLastCloudSyncAt(res.syncedAt);
         setSettings(res.mergedSettings);
@@ -219,7 +255,7 @@ export function App() {
         setCloudSyncing(false);
       }
     },
-    [refreshData],
+    [refreshData, triggerSilentGamesSync],
   );
 
   const scheduleBackgroundSync = useCallback(
@@ -248,20 +284,31 @@ export function App() {
     };
   }, [authUser, runCloudSync]);
 
-  // Subscribe to Firebase Auth & automatically merge/sync on sign-in
+  // Lazily load Firebase Auth SDK after first paint so ~450KB doesn't block cold start
   useEffect(() => {
-    void completePendingGoogleRedirect();
-    const unsub = subscribeAuthState((user) => {
-      setAuthUser(user);
-      if (user) {
-        void runCloudSync(user.uid);
-      } else {
-        setLastCloudSyncAt(null);
-        setCloudSyncError(null);
-      }
-    });
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+    const timer = window.setTimeout(() => {
+      void import('./services/firebaseClient').then(
+        ({ completePendingGoogleRedirect, subscribeAuthState }) => {
+          if (cancelled) return;
+          void completePendingGoogleRedirect();
+          unsub = subscribeAuthState((user) => {
+            setAuthUser(user);
+            if (user) {
+              void runCloudSync(user.uid);
+            } else {
+              setLastCloudSyncAt(null);
+              setCloudSyncError(null);
+            }
+          });
+        },
+      );
+    }, 120);
     return () => {
-      unsub();
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (unsub) unsub();
       if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     };
   }, [runCloudSync]);
@@ -471,36 +518,38 @@ export function App() {
 
   if (trainerSession) {
     return (
-      <OpeningTrainerView
-        key={`${trainerSession.line.id}:${trainerSession.chunk.id}`}
-        openingName={trainerSession.openingName}
-        line={trainerSession.line}
-        initialChunk={trainerSession.chunk}
-        initialOpenExplanations={trainerSession.openExplanations}
-        existingProgress={progressMap.get(trainerSession.chunk.id)}
-        settings={settings}
-        onExit={() => setTrainerSession(null)}
-        onSwitchLine={(nextLine, nextOpeningName, nextChunk) => {
-          const current = settings.activeRepertoireIds ?? [];
-          if (!current.includes(nextLine.repertoireId)) {
-            void handleUpdateSettings({
-              activeRepertoireIds: [...current, nextLine.repertoireId],
+      <Suspense fallback={<ViewFallback />}>
+        <OpeningTrainerView
+          key={`${trainerSession.line.id}:${trainerSession.chunk.id}`}
+          openingName={trainerSession.openingName}
+          line={trainerSession.line}
+          initialChunk={trainerSession.chunk}
+          initialOpenExplanations={trainerSession.openExplanations}
+          existingProgress={progressMap.get(trainerSession.chunk.id)}
+          settings={settings}
+          onExit={() => setTrainerSession(null)}
+          onSwitchLine={(nextLine, nextOpeningName, nextChunk) => {
+            const current = settings.activeRepertoireIds ?? [];
+            if (!current.includes(nextLine.repertoireId)) {
+              void handleUpdateSettings({
+                activeRepertoireIds: [...current, nextLine.repertoireId],
+              });
+            }
+            setTrainerSession({
+              openingName: nextOpeningName,
+              line: nextLine,
+              chunk: nextChunk,
+              openExplanations: false,
             });
-          }
-          setTrainerSession({
-            openingName: nextOpeningName,
-            line: nextLine,
-            chunk: nextChunk,
-            openExplanations: false,
-          });
-        }}
-        onProgressUpdated={async () => {
-          await refreshData();
-          scheduleBackgroundSync(authUser?.uid);
-        }}
-        onStreakUpdated={setSettings}
-        onLaunchSparring={handleLaunchSparring}
-      />
+          }}
+          onProgressUpdated={async () => {
+            await refreshData();
+            scheduleBackgroundSync(authUser?.uid);
+          }}
+          onStreakUpdated={setSettings}
+          onLaunchSparring={handleLaunchSparring}
+        />
+      </Suspense>
     );
   }
 
@@ -646,6 +695,7 @@ export function App() {
       </header>
 
       <main className="flex-1">
+        <Suspense fallback={<ViewFallback />}>
         {settingsOpen ? (
           <SettingsView
             settings={settings}
@@ -672,7 +722,7 @@ export function App() {
               progressMap={progressMap}
               onCompleteLesson={async (lesson, section) => {
                 const now = Date.now();
-                const chunkId = getFundamentalProgressChunkId(lesson.id);
+                const chunkId = `fund:${lesson.id}`;
                 const prev = progressMap.get(chunkId);
                 await upsertChunkProgress({
                   chunkId,
@@ -852,48 +902,53 @@ export function App() {
             onUpdateSettings={handleUpdateSettings}
           />
         )}
+        </Suspense>
       </main>
 
       {statsOpen && (
-        <StreakStatsModal
-          settings={settings}
-          progressMap={progressMap}
-          mistakes={mistakes}
-          onOpenRepertoire={(repId) => {
-            setSettingsOpen(false);
-            setMainTab('learn');
-            setLearnSubTab('openings');
-            setActiveRepertoireId(repId);
-          }}
-          onClose={() => setStatsOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <StreakStatsModal
+            settings={settings}
+            progressMap={progressMap}
+            mistakes={mistakes}
+            onOpenRepertoire={(repId) => {
+              setSettingsOpen(false);
+              setMainTab('learn');
+              setLearnSubTab('openings');
+              setActiveRepertoireId(repId);
+            }}
+            onClose={() => setStatsOpen(false)}
+          />
+        </Suspense>
       )}
 
       {globalQuiz && (
-        <RandomQuizModal
-          key={`${globalQuiz.scopeKey}:${globalQuiz.sessionNonce}`}
-          openingName={globalQuiz.openingName}
-          title={globalQuiz.title}
-          subtitle={globalQuiz.subtitle}
-          items={globalQuiz.items}
-          isRankTest={globalQuiz.kind === 'rank_test'}
-          resumedFromSaved={globalQuiz.resumedFromSaved}
-          initialProgress={globalQuiz.initialProgress}
-          settings={settings}
-          onProgressChange={handleGlobalQuizProgressChange}
-          onRestartSession={() =>
-            void handleLaunchMasterySession(
-              globalQuiz.kind,
-              globalQuiz.filterRepertoireId,
-              true,
-            )
-          }
-          onFinish={handleGlobalQuizFinish}
-          onCancel={() => {
-            setGlobalQuiz(null);
-            void refreshData();
-          }}
-        />
+        <Suspense fallback={<ViewFallback />}>
+          <RandomQuizModal
+            key={`${globalQuiz.scopeKey}:${globalQuiz.sessionNonce}`}
+            openingName={globalQuiz.openingName}
+            title={globalQuiz.title}
+            subtitle={globalQuiz.subtitle}
+            items={globalQuiz.items}
+            isRankTest={globalQuiz.kind === 'rank_test'}
+            resumedFromSaved={globalQuiz.resumedFromSaved}
+            initialProgress={globalQuiz.initialProgress}
+            settings={settings}
+            onProgressChange={handleGlobalQuizProgressChange}
+            onRestartSession={() =>
+              void handleLaunchMasterySession(
+                globalQuiz.kind,
+                globalQuiz.filterRepertoireId,
+                true,
+              )
+            }
+            onFinish={handleGlobalQuizFinish}
+            onCancel={() => {
+              setGlobalQuiz(null);
+              void refreshData();
+            }}
+          />
+        </Suspense>
       )}
 
       <nav className="fixed bottom-3 inset-x-0 z-40 pointer-events-none px-3 pb-safe">

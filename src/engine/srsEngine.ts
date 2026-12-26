@@ -125,8 +125,9 @@ function getRepertoirePositionIndex(repertoire: OpeningRepertoire): Map<string, 
   const posMap = new Map<string, Set<string>>();
 
   for (const line of repertoire.lines) {
+    const moves = line.rawMoves ?? line.plies;
     const chess = new Chess();
-    for (let ply = 0; ply < line.plies.length; ply++) {
+    for (let ply = 0; ply < moves.length; ply++) {
       const turnColor = ply % 2 === 0 ? 'w' : 'b';
       if (turnColor === line.color) {
         const key = normalizePositionFen(chess.fen());
@@ -142,7 +143,7 @@ function getRepertoirePositionIndex(repertoire: OpeningRepertoire): Map<string, 
         }
       }
       try {
-        chess.move(line.plies[ply].san);
+        chess.move(moves[ply].san);
       } catch {
         break;
       }

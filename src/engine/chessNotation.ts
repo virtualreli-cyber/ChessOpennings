@@ -131,7 +131,7 @@ export function uciPvToSpanishSan(fen: string, pvUci: string[], maxPlies = 6): s
  * Computes exact deterministic FEN and lastMove after applying `count` plies of a line.
  */
 export function getPositionAtPly(
-  plies: AnnotatedPly[],
+  plies: Array<Pick<AnnotatedPly, 'san'>>,
   count: number,
 ): { fen: string; lastMove?: [string, string] } {
   const chess = new Chess();
