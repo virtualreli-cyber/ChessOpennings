@@ -29,6 +29,7 @@ import type {
 interface OpeningsPathViewProps {
   repertoire: OpeningRepertoire;
   progressMap: Map<string, ChunkProgress>;
+  savedMasteryRemaining?: number;
   onOpenTrainer: (
     line: OpeningLine,
     chunk: TheoryChunk,
@@ -105,6 +106,7 @@ function MasteryNodeRing({
 export function OpeningsPathView({
   repertoire,
   progressMap,
+  savedMasteryRemaining = 0,
   onOpenTrainer,
   onLaunchMasterySession,
 }: OpeningsPathViewProps) {
@@ -464,9 +466,11 @@ export function OpeningsPathView({
                 className="py-2.5 px-3 rounded-2xl lotus-btn-orange text-xs font-black shadow-lg inline-flex items-center justify-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Mejora tu dominio</span>
+                <span className="truncate">
+                  {savedMasteryRemaining > 0 ? 'Continuar repaso' : 'Mejora tu dominio'}
+                </span>
                 <span className="px-1.5 rounded-full bg-white/25 text-[10px] num-t shrink-0">
-                  {dynamicCards.targetCount}
+                  {savedMasteryRemaining > 0 ? savedMasteryRemaining : dynamicCards.targetCount}
                 </span>
               </button>
 

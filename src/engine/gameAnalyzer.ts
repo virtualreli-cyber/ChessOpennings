@@ -4,6 +4,7 @@ import { formatEval, toSpanishSan } from './chessNotation';
 import type {
   AnalyzedGameRecord,
   AnalyzedMove,
+  ImportedGameRecord,
   LichessGameSummary,
   MoveClassification,
   PieceColor,
@@ -105,10 +106,10 @@ function buildMoveCoachNote(
 
 /**
  * Full deterministic move-by-move game analysis powered by local Stockfish 19 NNUE.
- * Produces Lotus-style Accuracy %, move classifications, and interactive Eval Graph data.
+ * Supports both Lichess.org and Chess.com PGNs cleanly.
  */
 export async function analyzeLichessGameWithStockfish(
-  game: LichessGameSummary,
+  game: ImportedGameRecord | LichessGameSummary,
   options: {
     depth?: number;
     onProgress?: (current: number, total: number) => void;
@@ -117,7 +118,13 @@ export async function analyzeLichessGameWithStockfish(
 ): Promise<AnalyzedGameRecord> {
   const depth = options.depth ?? 12;
   const loader = new Chess();
-  loader.loadPgn(game.pgn);
+  try {
+    loader.loadPgn(game.pgn);
+  } catch {
+    // Strip Chess.com clock annotations or exotic headers and retry cleanly
+    const cleanedPgn = game.pgn.replace(/\{[^}]*\}/g, ' ').replace(/\r\n/g, '\n');
+    loader.loadPgn(cleanedPgn);
+  }
   const history = loader.history({ verbose: true });
 
   const replay = new Chess();
@@ -235,7 +242,7 @@ export async function analyzeLichessGameWithStockfish(
 
   return {
     id: game.id,
-    source: 'lichess',
+    source: 'source' in game ? game.source : 'lichess',
     whiteName: game.whiteName,
     whiteRating: game.whiteRating,
     blackName: game.blackName,

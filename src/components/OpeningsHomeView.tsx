@@ -9,6 +9,7 @@ import type { ChunkProgress, OpeningRepertoire } from '../types/chess';
 
 interface OpeningsHomeViewProps {
   progressMap: Map<string, ChunkProgress>;
+  savedQuizRemainingGlobal?: number;
   onOpenRepertoire: (repertoireId: string) => void;
   onLaunchQuickMastery: () => void;
 }
@@ -29,6 +30,7 @@ const COVER_PLY_BY_OPENING: Record<string, number> = {
  */
 export function OpeningsHomeView({
   progressMap,
+  savedQuizRemainingGlobal = 0,
   onOpenRepertoire,
   onLaunchQuickMastery,
 }: OpeningsHomeViewProps) {
@@ -109,7 +111,9 @@ export function OpeningsHomeView({
             className="text-xs font-black text-[#FF6600] inline-flex items-center gap-1"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Mejora tu dominio
+            {savedQuizRemainingGlobal > 0
+              ? `Continuar repaso (${savedQuizRemainingGlobal})`
+              : 'Mejora tu dominio'}
           </button>
         </div>
 

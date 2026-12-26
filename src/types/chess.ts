@@ -126,6 +126,8 @@ export interface LichessPuzzle {
   blackName: string;
 }
 
+export type GamePlatform = 'lichess' | 'chesscom';
+
 export interface LichessProfile {
   username: string;
   primaryElo: number;
@@ -136,6 +138,70 @@ export interface LichessProfile {
   puzzleElo?: number;
   totalGames?: number;
   linkedAt: number;
+}
+
+export interface ChessComProfile {
+  username: string;
+  avatar?: string;
+  primaryElo: number;
+  rapidElo?: number;
+  blitzElo?: number;
+  bulletElo?: number;
+  dailyElo?: number;
+  puzzleElo?: number;
+  totalGames?: number;
+  linkedAt: number;
+}
+
+export interface ImportedGameRecord {
+  /** Namespaced unique ID: 'lichess:<id>' or 'chesscom:<id>' */
+  id: string;
+  source: GamePlatform;
+  username: string;
+  url: string;
+  speed: string;
+  rated: boolean;
+  createdAt: number;
+  whiteName: string;
+  whiteRating?: number;
+  blackName: string;
+  blackRating?: number;
+  userColor: PieceColor;
+  result: 'win' | 'loss' | 'draw';
+  openingName: string;
+  openingEco: string;
+  pgn: string;
+  /** First ~24 half-moves in SAN (space-separated) for fast opening analytics */
+  openingMovesSan?: string;
+  movesCount: number;
+}
+
+export interface GameSyncState {
+  /** Key: 'lichess:<lowerUser>' or 'chesscom:<lowerUser>' */
+  key: string;
+  source: GamePlatform;
+  username: string;
+  lastSyncedAt: number;
+  newestGameAt: number;
+  syncedArchives: string[];
+  totalStored: number;
+}
+
+export interface SavedQuizSession {
+  scopeKey: string;
+  kind: 'mastery' | 'rank_test';
+  openingName: string;
+  title: string;
+  subtitle: string;
+  involvedChunkIds: string[];
+  remainingRefs: Array<{ lineId: string; plyIndex: number }>;
+  errorIds: string[];
+  doubtIds: string[];
+  correctCount: number;
+  totalAttempts: number;
+  totalMistakes: number;
+  initialCount: number;
+  updatedAt: number;
 }
 
 export interface LichessGameSummary {
@@ -176,7 +242,7 @@ export interface AnalyzedMove {
 
 export interface AnalyzedGameRecord {
   id: string;
-  source: 'lichess' | 'pgn';
+  source: 'lichess' | 'chesscom' | 'pgn';
   whiteName: string;
   whiteRating?: number;
   blackName: string;
@@ -252,6 +318,7 @@ export interface AppSettings {
   puzzleRating: number;
   puzzlesSolvedCount: number;
   lichessProfile: LichessProfile | null;
+  chessComProfile: ChessComProfile | null;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -274,4 +341,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   puzzleRating: 1500,
   puzzlesSolvedCount: 0,
   lichessProfile: null,
+  chessComProfile: null,
 };

@@ -20,19 +20,26 @@ import { SettingsView } from './components/SettingsView';
 import { StreakStatsModal } from './components/StreakStatsModal';
 import {
   buildRandomQuizItems,
+  hydrateQuizItemFromRef,
   RandomQuizModal,
   type QuizPositionItem,
+  type QuizProgressSnapshot,
 } from './components/RandomQuizModal';
 import {
   ALL_OPENING_LINES,
   ALL_REPERTOIRES,
   findChunkById,
+  findOpeningLineById,
   findRepertoireById,
 } from './data/openings/repertoires';
 import {
+  deleteQuizSession,
+  listSavedQuizSessions,
   listUnresolvedMistakes,
   loadAllChunkProgress,
+  loadSavedQuizSession,
   loadSettings,
+  saveQuizSession,
   saveSettings,
   touchDailyStreak,
   upsertChunkProgress,
@@ -53,6 +60,7 @@ import {
   type MistakeRecord,
   type OpeningLine,
   type PieceColor,
+  type SavedQuizSession,
   type TheoryChunk,
 } from './types/chess';
 
@@ -69,6 +77,7 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [progressMap, setProgressMap] = useState<Map<string, ChunkProgress>>(new Map());
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
+  const [savedQuizMap, setSavedQuizMap] = useState<Map<string, SavedQuizSession>>(new Map());
 
   const [trainerSession, setTrainerSession] = useState<{
     openingName: string;
@@ -78,12 +87,24 @@ export function App() {
   } | null>(null);
 
   const [globalQuiz, setGlobalQuiz] = useState<{
+    sessionNonce: number;
+    scopeKey: string;
+    filterRepertoireId?: string;
     kind: 'mastery' | 'rank_test';
     openingName: string;
     title: string;
     subtitle: string;
     items: QuizPositionItem[];
     involvedChunkIds: string[];
+    resumedFromSaved: boolean;
+    initialProgress?: {
+      errorIds: string[];
+      doubtIds: string[];
+      correctCount: number;
+      totalAttempts: number;
+      totalMistakes: number;
+      initialCount: number;
+    };
   } | null>(null);
 
   const [externalAnalysisPos, setExternalAnalysisPos] = useState<{
@@ -104,14 +125,20 @@ export function App() {
 
   const refreshData = useCallback(async () => {
     try {
-      const [progressList, mistakeList] = await Promise.all([
+      const [progressList, mistakeList, savedSessions] = await Promise.all([
         loadAllChunkProgress(),
         listUnresolvedMistakes(20),
+        listSavedQuizSessions(),
       ]);
       const map = new Map<string, ChunkProgress>();
       for (const p of progressList) map.set(p.chunkId, p);
       setProgressMap(map);
       setMistakes(mistakeList);
+      const qMap = new Map<string, SavedQuizSession>();
+      for (const s of savedSessions) {
+        if (s.remainingRefs.length > 0) qMap.set(s.scopeKey, s);
+      }
+      setSavedQuizMap(qMap);
     } catch {
       // Ignore storage edge cases
     }
@@ -149,7 +176,51 @@ export function App() {
   }, []);
 
   const handleLaunchMasterySession = useCallback(
-    (kind: 'mastery' | 'rank_test', filterRepertoireId?: string) => {
+    async (
+      kind: 'mastery' | 'rank_test',
+      filterRepertoireId?: string,
+      forceFresh = false,
+    ) => {
+      const scopeKey = `${kind}:${filterRepertoireId ?? 'global'}`;
+
+      if (!forceFresh) {
+        const saved = await loadSavedQuizSession(scopeKey);
+        if (saved && saved.remainingRefs.length > 0) {
+          const restoredItems: QuizPositionItem[] = [];
+          for (const ref of saved.remainingRefs) {
+            const line = findOpeningLineById(ref.lineId);
+            if (!line) continue;
+            const item = hydrateQuizItemFromRef(line, ref.plyIndex);
+            if (item) restoredItems.push(item);
+          }
+          if (restoredItems.length > 0) {
+            setGlobalQuiz({
+              sessionNonce: Date.now(),
+              scopeKey,
+              filterRepertoireId,
+              kind: saved.kind,
+              openingName: saved.openingName,
+              title: saved.title,
+              subtitle: saved.subtitle,
+              items: restoredItems,
+              involvedChunkIds: saved.involvedChunkIds,
+              resumedFromSaved: true,
+              initialProgress: {
+                errorIds: saved.errorIds,
+                doubtIds: saved.doubtIds,
+                correctCount: saved.correctCount,
+                totalAttempts: saved.totalAttempts,
+                totalMistakes: saved.totalMistakes,
+                initialCount: saved.initialCount,
+              },
+            });
+            return;
+          }
+        }
+      } else {
+        await deleteQuizSession(scopeKey);
+      }
+
       const now = Date.now();
       const targetRep = filterRepertoireId ? findRepertoireById(filterRepertoireId) : undefined;
       const sources: Array<{ line: OpeningLine; startPly: number; endPly: number }> = [];
@@ -194,24 +265,64 @@ export function App() {
         kind === 'rank_test' ? Math.max(12, dynamic.targetCount) : dynamic.targetCount;
       const items = buildRandomQuizItems(sources, maxCount);
       const openingLabel = targetRep?.name ?? 'Repertorio General';
+      const subtitle =
+        kind === 'rank_test'
+          ? `${items.length} posiciones aleatorias de tus variantes`
+          : `${items.length} flashcards (${posStats.learnedPositions > 0 ? `~${dynamic.pctOfLearned}% de tus ${posStats.learnedPositions} posiciones` : 'sesión inicial'})`;
 
       setGlobalQuiz({
+        sessionNonce: Date.now(),
+        scopeKey,
+        filterRepertoireId,
         kind,
         openingName: openingLabel,
         title: kind === 'rank_test' ? `Test de Rango · ${openingLabel}` : 'Mejora tu dominio',
-        subtitle:
-          kind === 'rank_test'
-            ? `${items.length} posiciones aleatorias de tus variantes`
-            : `${items.length} flashcards (${posStats.learnedPositions > 0 ? `~${dynamic.pctOfLearned}% de tus ${posStats.learnedPositions} posiciones` : 'sesión inicial'})`,
+        subtitle,
         items,
         involvedChunkIds,
+        resumedFromSaved: false,
       });
     },
     [progressMap],
   );
 
+  const handleGlobalQuizProgressChange = useCallback(
+    (snapshot: QuizProgressSnapshot) => {
+      if (!globalQuiz) return;
+      const record: SavedQuizSession = {
+        scopeKey: globalQuiz.scopeKey,
+        kind: globalQuiz.kind,
+        openingName: globalQuiz.openingName,
+        title: globalQuiz.title,
+        subtitle: globalQuiz.subtitle,
+        involvedChunkIds: globalQuiz.involvedChunkIds,
+        remainingRefs: snapshot.remainingQueue.map((item) => ({
+          lineId: item.line.id,
+          plyIndex: item.plyIndex,
+        })),
+        errorIds: snapshot.errorIds,
+        doubtIds: snapshot.doubtIds,
+        correctCount: snapshot.correctCount,
+        totalAttempts: snapshot.totalAttempts,
+        totalMistakes: snapshot.totalMistakes,
+        initialCount: snapshot.initialCount,
+        updatedAt: Date.now(),
+      };
+      void saveQuizSession(record).then(() => {
+        setSavedQuizMap((prev) => {
+          const next = new Map(prev);
+          if (record.remainingRefs.length > 0) next.set(record.scopeKey, record);
+          else next.delete(record.scopeKey);
+          return next;
+        });
+      });
+    },
+    [globalQuiz],
+  );
+
   const handleGlobalQuizFinish = async (stats: { mistakesCount: number }) => {
     if (!globalQuiz) return;
+    await deleteQuizSession(globalQuiz.scopeKey);
     const perChunkMistakes = Math.round(
       stats.mistakesCount / Math.max(1, globalQuiz.involvedChunkIds.length),
     );
@@ -397,17 +508,25 @@ export function App() {
               <OpeningsPathView
                 repertoire={activeRepertoire}
                 progressMap={progressMap}
+                savedMasteryRemaining={
+                  savedQuizMap.get(`mastery:${activeRepertoire.id}`)?.remainingRefs.length ?? 0
+                }
                 onOpenTrainer={handleOpenTrainer}
-                onLaunchMasterySession={(kind, repId) => handleLaunchMasterySession(kind, repId)}
+                onLaunchMasterySession={(kind, repId) =>
+                  void handleLaunchMasterySession(kind, repId)
+                }
               />
             ) : (
               <OpeningsHomeView
                 progressMap={progressMap}
+                savedQuizRemainingGlobal={
+                  savedQuizMap.get('mastery:global')?.remainingRefs.length ?? 0
+                }
                 onOpenRepertoire={(repId) => {
                   window.scrollTo({ top: 0, behavior: 'instant' });
                   setActiveRepertoireId(repId);
                 }}
-                onLaunchQuickMastery={() => handleLaunchMasterySession('mastery')}
+                onLaunchQuickMastery={() => void handleLaunchMasterySession('mastery')}
               />
             )
           ) : (
@@ -445,14 +564,28 @@ export function App() {
 
       {globalQuiz && (
         <RandomQuizModal
+          key={`${globalQuiz.scopeKey}:${globalQuiz.sessionNonce}`}
           openingName={globalQuiz.openingName}
           title={globalQuiz.title}
           subtitle={globalQuiz.subtitle}
           items={globalQuiz.items}
           isRankTest={globalQuiz.kind === 'rank_test'}
+          resumedFromSaved={globalQuiz.resumedFromSaved}
+          initialProgress={globalQuiz.initialProgress}
           settings={settings}
+          onProgressChange={handleGlobalQuizProgressChange}
+          onRestartSession={() =>
+            void handleLaunchMasterySession(
+              globalQuiz.kind,
+              globalQuiz.filterRepertoireId,
+              true,
+            )
+          }
           onFinish={handleGlobalQuizFinish}
-          onCancel={() => setGlobalQuiz(null)}
+          onCancel={() => {
+            setGlobalQuiz(null);
+            void refreshData();
+          }}
         />
       )}
 

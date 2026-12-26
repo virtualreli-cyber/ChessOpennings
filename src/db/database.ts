@@ -4,7 +4,11 @@ import {
   type AnalyzedGameRecord,
   type AppSettings,
   type ChunkProgress,
+  type GamePlatform,
+  type GameSyncState,
+  type ImportedGameRecord,
   type MistakeRecord,
+  type SavedQuizSession,
   type SolvedPuzzleRecord,
 } from '../types/chess';
 
@@ -14,6 +18,9 @@ class ChessOpenningsDB extends Dexie {
   mistakes!: Table<MistakeRecord, string>;
   analyzedGames!: Table<AnalyzedGameRecord, string>;
   solvedPuzzles!: Table<SolvedPuzzleRecord, string>;
+  importedGames!: Table<ImportedGameRecord, string>;
+  gameSyncState!: Table<GameSyncState, string>;
+  savedQuizSessions!: Table<SavedQuizSession, string>;
 
   constructor() {
     super('ChessOpenningsDB_v1');
@@ -28,6 +35,16 @@ class ChessOpenningsDB extends Dexie {
       mistakes: 'id, lineId, chunkId, resolved, updatedAt',
       analyzedGames: 'id, analyzedAt',
       solvedPuzzles: 'puzzleId, solvedAt',
+    });
+    this.version(3).stores({
+      settings: 'id',
+      chunkProgress: 'chunkId, lineId, repertoireId, nextReviewAt, mastery',
+      mistakes: 'id, lineId, chunkId, resolved, updatedAt',
+      analyzedGames: 'id, source, analyzedAt',
+      solvedPuzzles: 'puzzleId, solvedAt',
+      importedGames: 'id, source, username, createdAt, [source+username], openingEco, result',
+      gameSyncState: 'key, source',
+      savedQuizSessions: 'scopeKey, updatedAt',
     });
   }
 }
@@ -138,7 +155,7 @@ export async function saveAnalyzedGame(record: AnalyzedGameRecord): Promise<void
   await db.analyzedGames.put(record);
 }
 
-export async function listAnalyzedGames(limit = 30): Promise<AnalyzedGameRecord[]> {
+export async function listAnalyzedGames(limit = 200): Promise<AnalyzedGameRecord[]> {
   return db.analyzedGames.orderBy('analyzedAt').reverse().limit(limit).toArray();
 }
 
@@ -151,10 +168,96 @@ export async function listSolvedPuzzleIds(): Promise<Set<string>> {
   return new Set(all.filter((r) => r.solved).map((r) => r.puzzleId));
 }
 
+// ============================================================================
+// PERSISTENT IMPORTED GAMES (Lichess + Chess.com) & INCREMENTAL SYNC STATE
+// ============================================================================
+
+export function buildSyncKey(source: GamePlatform, username: string): string {
+  return `${source}:${username.trim().toLowerCase()}`;
+}
+
+export async function upsertImportedGames(games: ImportedGameRecord[]): Promise<void> {
+  if (games.length === 0) return;
+  await db.importedGames.bulkPut(games);
+}
+
+export async function listImportedGames(filter?: {
+  source?: GamePlatform;
+  username?: string;
+}): Promise<ImportedGameRecord[]> {
+  let rows: ImportedGameRecord[];
+  if (filter?.source && filter?.username) {
+    rows = await db.importedGames
+      .where('[source+username]')
+      .equals([filter.source, filter.username.trim().toLowerCase()])
+      .toArray();
+  } else if (filter?.source) {
+    rows = await db.importedGames.where('source').equals(filter.source).toArray();
+  } else {
+    rows = await db.importedGames.toArray();
+  }
+  return rows.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function countImportedGamesBySource(): Promise<{
+  total: number;
+  lichess: number;
+  chesscom: number;
+}> {
+  const [lichess, chesscom] = await Promise.all([
+    db.importedGames.where('source').equals('lichess').count(),
+    db.importedGames.where('source').equals('chesscom').count(),
+  ]);
+  return { total: lichess + chesscom, lichess, chesscom };
+}
+
+export async function clearImportedGamesForAccount(
+  source: GamePlatform,
+  username: string,
+): Promise<void> {
+  const lower = username.trim().toLowerCase();
+  await db.importedGames.where('[source+username]').equals([source, lower]).delete();
+  await db.gameSyncState.delete(buildSyncKey(source, lower));
+}
+
+export async function loadGameSyncState(
+  source: GamePlatform,
+  username: string,
+): Promise<GameSyncState | undefined> {
+  return db.gameSyncState.get(buildSyncKey(source, username));
+}
+
+export async function saveGameSyncState(state: GameSyncState): Promise<void> {
+  await db.gameSyncState.put(state);
+}
+
+// ============================================================================
+// PERSISTENT IN-PROGRESS FLASHCARD QUIZ SESSIONS ("Mejora tu dominio")
+// ============================================================================
+
+export async function loadSavedQuizSession(
+  scopeKey: string,
+): Promise<SavedQuizSession | undefined> {
+  return db.savedQuizSessions.get(scopeKey);
+}
+
+export async function listSavedQuizSessions(): Promise<SavedQuizSession[]> {
+  return db.savedQuizSessions.toArray();
+}
+
+export async function saveQuizSession(session: SavedQuizSession): Promise<void> {
+  await db.savedQuizSessions.put(session);
+}
+
+export async function deleteQuizSession(scopeKey: string): Promise<void> {
+  await db.savedQuizSessions.delete(scopeKey);
+}
+
 export async function resetAllProgress(): Promise<void> {
   await db.chunkProgress.clear();
   await db.mistakes.clear();
   await db.solvedPuzzles.clear();
+  await db.savedQuizSessions.clear();
   await saveSettings({
     dailyStreak: 0,
     bestStreak: 0,

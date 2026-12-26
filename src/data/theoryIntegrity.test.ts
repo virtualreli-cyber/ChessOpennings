@@ -35,7 +35,13 @@ import {
   computeNextSm2Progress,
   computeRepertoirePositionStats,
 } from '../engine/srsEngine';
-import { buildRandomQuizItems } from '../components/RandomQuizModal';
+import { buildRandomQuizItems, hydrateQuizItemFromRef } from '../components/RandomQuizModal';
+import {
+  extractOpeningMovesSanFromPgn,
+  normalizeChessComGame,
+  parseChessComOpening,
+} from '../services/chessComService';
+import { normalizeLichessGame } from '../services/lichessService';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
 
@@ -335,5 +341,80 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
         expect(item.lastMove).toHaveLength(2);
       }
     }
+
+    // Verify deterministic restoration of saved quiz item ref
+    const restored = hydrateQuizItemFromRef(lineA, 4);
+    expect(restored?.id).toBe(`${lineA.id}:4`);
+    expect(restored?.prevFen).toBeTruthy();
+    expect(restored?.opponentLastMoveLabel).toBeTruthy();
+  });
+
+  it('normalizes Chess.com and Lichess games cleanly and extracts opening metadata + moves', () => {
+    const samplePgn = `[Event "Live Chess"]
+[Site "Chess.com"]
+[ECO "B12"]
+[ECOUrl "https://www.chess.com/openings/Caro-Kann-Defense-Advance-Variation-3...Bf5"]
+
+1. e4 {[%clk 0:09:59.9]} 1... c6 {[%clk 0:09:59.5]} 2. d4 {[%clk 0:09:58.1]} 2... d5 3. e5 Bf5 1-0`;
+
+    const parsedOpening = parseChessComOpening(samplePgn);
+    expect(parsedOpening.openingEco).toBe('B12');
+    expect(parsedOpening.openingName).toBe('Caro Kann Defense Advance Variation');
+
+    const extracted = extractOpeningMovesSanFromPgn(samplePgn, 10);
+    expect(extracted.openingMovesSan).toBe('e4 c6 d4 d5 e5 Bf5');
+    expect(extracted.totalPlies).toBe(6);
+
+    const ccGame = normalizeChessComGame(
+      {
+        uuid: 'abc-123',
+        url: 'https://www.chess.com/game/live/12345',
+        pgn: samplePgn,
+        time_class: 'rapid',
+        rated: true,
+        rules: 'chess',
+        end_time: 1735000000,
+        white: { username: 'Magnus', rating: 2850, result: 'win' },
+        black: { username: 'IsraelChess', rating: 1650, result: 'checkmated' },
+      },
+      'israelchess',
+    );
+    expect(ccGame).not.toBeNull();
+    expect(ccGame?.id).toBe('chesscom:abc-123');
+    expect(ccGame?.source).toBe('chesscom');
+    expect(ccGame?.userColor).toBe('b');
+    expect(ccGame?.result).toBe('loss');
+    expect(ccGame?.openingEco).toBe('B12');
+
+    // Non-standard variant (chess960) should be skipped
+    const skipped960 = normalizeChessComGame(
+      { uuid: 'x960', rules: 'chess960', pgn: samplePgn },
+      'israelchess',
+    );
+    expect(skipped960).toBeNull();
+
+    // Lichess normalization
+    const liGame = normalizeLichessGame(
+      {
+        id: 'li9999',
+        rated: true,
+        speed: 'blitz',
+        createdAt: 1735000100000,
+        winner: 'white',
+        moves: 'e4 e5 Nf3 Nc6 Bc4 Bc5',
+        pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 1-0',
+        opening: { eco: 'C50', name: 'Italian Game: Giuoco Piano' },
+        players: {
+          white: { user: { name: 'IsraelChess' }, rating: 1700 },
+          black: { user: { name: 'Opponent' }, rating: 1680 },
+        },
+      },
+      'israelchess',
+    );
+    expect(liGame?.id).toBe('lichess:li9999');
+    expect(liGame?.source).toBe('lichess');
+    expect(liGame?.userColor).toBe('w');
+    expect(liGame?.result).toBe('win');
+    expect(liGame?.openingMovesSan).toBe('e4 e5 Nf3 Nc6 Bc4 Bc5');
   });
 });

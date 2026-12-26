@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   HelpCircle,
+  RotateCcw,
   Search,
   Shield,
   Sparkles,
@@ -37,15 +38,36 @@ export interface QuizPositionItem {
   expectedEvalCp: number;
 }
 
+export interface QuizProgressSnapshot {
+  remainingQueue: QuizPositionItem[];
+  errorIds: string[];
+  doubtIds: string[];
+  correctCount: number;
+  totalAttempts: number;
+  totalMistakes: number;
+  initialCount: number;
+}
+
 interface RandomQuizModalProps {
   openingName?: string;
   title: string;
   subtitle: string;
   items: QuizPositionItem[];
   isRankTest?: boolean;
+  resumedFromSaved?: boolean;
+  initialProgress?: {
+    errorIds: string[];
+    doubtIds: string[];
+    correctCount: number;
+    totalAttempts: number;
+    totalMistakes: number;
+    initialCount: number;
+  };
   settings: AppSettings;
   newPositionsCount?: number;
   masteryStepsAfter?: number;
+  onProgressChange?: (snapshot: QuizProgressSnapshot) => void;
+  onRestartSession?: () => void;
   onFinish: (stats: {
     totalAttempts: number;
     correctFirstTry: number;
@@ -53,6 +75,27 @@ interface RandomQuizModalProps {
     mistakesCount: number;
   }) => void;
   onCancel: () => void;
+}
+
+export function hydrateQuizItemFromRef(line: OpeningLine, plyIndex: number): QuizPositionItem | null {
+  if (plyIndex < 0 || plyIndex >= line.plies.length) return null;
+  const pos = getPositionAtPly(line.plies, plyIndex);
+  const prevPos = plyIndex > 0 ? getPositionAtPly(line.plies, plyIndex - 1) : undefined;
+  const opponentLastMoveLabel =
+    plyIndex > 0
+      ? `${formatMoveNumber(plyIndex - 1)} ${toSpanishSan(line.plies[plyIndex - 1].san)}`
+      : undefined;
+  return {
+    id: `${line.id}:${plyIndex}`,
+    line,
+    plyIndex,
+    prevFen: prevPos?.fen,
+    fen: pos.fen,
+    lastMove: pos.lastMove,
+    opponentLastMoveLabel,
+    expectedSan: line.plies[plyIndex].san,
+    expectedEvalCp: line.plies[plyIndex].evalCp,
+  };
 }
 
 export function buildRandomQuizItems(
@@ -114,20 +157,29 @@ export function RandomQuizModal({
   title,
   items,
   isRankTest = false,
+  resumedFromSaved = false,
+  initialProgress,
   settings,
   newPositionsCount = 0,
   masteryStepsAfter,
+  onProgressChange,
+  onRestartSession,
   onFinish,
   onCancel,
 }: RandomQuizModalProps) {
-  const [showIntro, setShowIntro] = useState(isRankTest);
+  const [showIntro, setShowIntro] = useState(isRankTest && !resumedFromSaved);
   const [queue, setQueue] = useState<QuizPositionItem[]>(items);
-  const [errorIds, setErrorIds] = useState<Set<string>>(new Set());
-  const [doubtIds, setDoubtIds] = useState<Set<string>>(new Set());
-  const [correctCount, setCorrectCount] = useState(0);
-  const [totalAttempts, setTotalAttempts] = useState(0);
-  const [totalMistakes, setTotalMistakes] = useState(0);
+  const [errorIds, setErrorIds] = useState<Set<string>>(
+    () => new Set(initialProgress?.errorIds ?? []),
+  );
+  const [doubtIds, setDoubtIds] = useState<Set<string>>(
+    () => new Set(initialProgress?.doubtIds ?? []),
+  );
+  const [correctCount, setCorrectCount] = useState(initialProgress?.correctCount ?? 0);
+  const [totalAttempts, setTotalAttempts] = useState(initialProgress?.totalAttempts ?? 0);
+  const [totalMistakes, setTotalMistakes] = useState(initialProgress?.totalMistakes ?? 0);
   const [usedHintOnCurrent, setUsedHintOnCurrent] = useState(false);
+  const totalInitialCount = initialProgress?.initialCount ?? items.length;
 
   const [cardState, setCardState] = useState<'ask' | 'wrong' | 'right_settled' | 'done'>('ask');
   // Explicit displayed board state so a correct move STAYS settled in its new square (no snap-back!)
@@ -174,7 +226,16 @@ export function RandomQuizModal({
     return Math.round(((totalAttempts - totalMistakes) / totalAttempts) * 100);
   }, [totalAttempts, totalMistakes]);
 
-  const advanceAfterRight = (currentQueue: QuizPositionItem[]) => {
+  const advanceAfterRight = (
+    currentQueue: QuizPositionItem[],
+    nextState: {
+      errorIds: Set<string>;
+      doubtIds: Set<string>;
+      correctCount: number;
+      totalAttempts: number;
+      totalMistakes: number;
+    },
+  ) => {
     const remaining = currentQueue.slice(1);
     setUsedHintOnCurrent(false);
     setShowHintArrow(false);
@@ -189,6 +250,15 @@ export function RandomQuizModal({
     } else {
       setQueue(remaining);
       setCardState('ask');
+      onProgressChange?.({
+        remainingQueue: remaining,
+        errorIds: Array.from(nextState.errorIds),
+        doubtIds: Array.from(nextState.doubtIds),
+        correctCount: nextState.correctCount,
+        totalAttempts: nextState.totalAttempts,
+        totalMistakes: nextState.totalMistakes,
+        initialCount: totalInitialCount,
+      });
     }
   };
 
@@ -203,17 +273,42 @@ export function RandomQuizModal({
     setWrongEvalCp(null);
     setWrongSan('');
     setCardState('ask');
+    onProgressChange?.({
+      remainingQueue: nextQueue,
+      errorIds: Array.from(errorIds),
+      doubtIds: Array.from(doubtIds),
+      correctCount,
+      totalAttempts,
+      totalMistakes,
+      initialCount: totalInitialCount,
+    });
   };
 
   const handleMove = async (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
     if (!current || !expected || cardState !== 'ask') return;
     const playedUci = `${from}${to}${promotion ?? ''}`;
-    setTotalAttempts((t) => t + 1);
+    const nextAttempts = totalAttempts + 1;
+    setTotalAttempts(nextAttempts);
 
     if (playedUci !== expected.uci) {
       soundEngine.playError();
-      setTotalMistakes((m) => m + 1);
-      setErrorIds((prev) => new Set(prev).add(current.id));
+      const nextMistakes = totalMistakes + 1;
+      const nextErrors = new Set(errorIds);
+      nextErrors.add(current.id);
+      setTotalMistakes(nextMistakes);
+      setErrorIds(nextErrors);
+
+      // Persist immediately so even closing the app on the wrong-move screen saves progress!
+      const deferredQueue = [...queue.slice(1), current];
+      onProgressChange?.({
+        remainingQueue: deferredQueue,
+        errorIds: Array.from(nextErrors),
+        doubtIds: Array.from(doubtIds),
+        correctCount,
+        totalAttempts: nextAttempts,
+        totalMistakes: nextMistakes,
+        initialCount: totalInitialCount,
+      });
 
       const tmp = new Chess(current.fen);
       let san = `${from}-${to}`;
@@ -254,22 +349,45 @@ export function RandomQuizModal({
 
     setDisplayFen(chess.fen());
     setDisplayLastMove([mv.from, mv.to]);
-    setErrorIds((prev) => {
-      const next = new Set(prev);
-      next.delete(current.id);
-      return next;
-    });
 
+    const nextErrors = new Set(errorIds);
+    nextErrors.delete(current.id);
+    setErrorIds(nextErrors);
+
+    const nextDoubts = new Set(doubtIds);
+    let nextCorrect = correctCount;
     if (usedHintOnCurrent) {
-      setDoubtIds((prev) => new Set(prev).add(current.id));
+      nextDoubts.add(current.id);
+      setDoubtIds(nextDoubts);
     } else {
-      setCorrectCount((c) => c + 1);
+      nextCorrect = correctCount + 1;
+      setCorrectCount(nextCorrect);
+    }
+
+    // Persist immediately after right move so quitting during the 780ms celebration keeps it solved!
+    const remainingAfterRight = queue.slice(1);
+    if (remainingAfterRight.length > 0) {
+      onProgressChange?.({
+        remainingQueue: remainingAfterRight,
+        errorIds: Array.from(nextErrors),
+        doubtIds: Array.from(nextDoubts),
+        correctCount: nextCorrect,
+        totalAttempts: nextAttempts,
+        totalMistakes,
+        initialCount: totalInitialCount,
+      });
     }
 
     setCardState('right_settled');
     const snapshotQueue = queue;
     window.setTimeout(() => {
-      advanceAfterRight(snapshotQueue);
+      advanceAfterRight(snapshotQueue, {
+        errorIds: nextErrors,
+        doubtIds: nextDoubts,
+        correctCount: nextCorrect,
+        totalAttempts: nextAttempts,
+        totalMistakes,
+      });
     }, 780);
   };
 
@@ -414,17 +532,35 @@ export function RandomQuizModal({
             </p>
           </div>
 
-          {current && (
-            <button
-              type="button"
-              onClick={() => setExplanationsOpen(true)}
-              className="w-9 h-9 rounded-full lotus-btn-orange flex items-center justify-center shrink-0"
-              title="Explicaciones"
-            >
-              <BookOpen className="w-4 h-4" />
-            </button>
-          )}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {resumedFromSaved && onRestartSession && (
+              <button
+                type="button"
+                onClick={onRestartSession}
+                className="w-8 h-8 rounded-full bg-[var(--inset)] text-[var(--ink-70)] flex items-center justify-center"
+                title="Empezar nueva sesión desde cero"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {current && (
+              <button
+                type="button"
+                onClick={() => setExplanationsOpen(true)}
+                className="w-9 h-9 rounded-full lotus-btn-orange flex items-center justify-center shrink-0"
+                title="Explicaciones"
+              >
+                <BookOpen className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
+
+        {resumedFromSaved && cardState === 'ask' && (
+          <div className="text-center text-[10px] font-bold text-[#2F8D1B]">
+            Sesión guardada reanudada · tu progreso se guarda automáticamente en cada jugada
+          </div>
+        )}
 
         {/* Prompt / Eval Strip */}
         {cardState === 'wrong' && current ? (
