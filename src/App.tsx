@@ -541,8 +541,10 @@ export function App() {
               className="flex items-center gap-2 focus:outline-none"
             >
               <div className="w-7 h-7 rounded-xl lotus-btn-orange flex items-center justify-center shadow-sm">
-                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white" aria-hidden="true">
-                  <path d="M12 3c1.8 3.2 1.8 6.8 0 10-1.8-3.2-1.8-6.8 0-10zm0 10c-3-1.2-5.4-3.4-6.4-6.2 2.8.8 5 3 6.4 6.2zm0 0c3-1.2 5.4-3.4 6.4-6.2-2.8.8-5 3-6.4 6.2zm0 1.2c-2.6.8-5.6.4-8-1.2 1.4 2.8 4.4 4.4 8 4.4s6.6-1.6 8-4.4c-2.4 1.6-5.4 2-8 1.2z" />
+                <svg viewBox="0 0 512 512" className="w-5 h-5 fill-white" aria-hidden="true">
+                  <path d="M164 344C162 298 178 258 206 226C210 221 208 214 200 214C184 214 166 222 148 232C134 239 121 232 118 218C115 206 122 195 134 184L178 142C191 129 202 114 211 94C216 83 226 83 232 93L243 110C278 103 318 115 344 146C374 182 382 238 366 300C360 322 353 335 348 344Z" />
+                  <rect x="142" y="362" width="228" height="24" rx="12" />
+                  <rect x="122" y="396" width="268" height="34" rx="17" />
                 </svg>
               </div>
               <span className="text-lg font-black tracking-tight">ChessOpennings</span>
