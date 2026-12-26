@@ -24,6 +24,7 @@ import {
   syncChessComGames,
   type SyncProgressInfo,
 } from '../services/chessComService';
+import { subscribeBackgroundGamesUpdated } from '../services/backgroundGameSync';
 import { analyzeLichessGameWithStockfish } from '../engine/gameAnalyzer';
 import {
   buildSyncKey,
@@ -215,9 +216,12 @@ export function LichessAnalysisView({
     setSyncStates({ lichess: liSync, chesscom: ccSync });
   }, [settings.lichessProfile?.username, settings.chessComProfile?.username]);
 
-  // Read instantly from local device IndexedDB on mount (ZERO automatic remote hammering!)
+  // Read instantly from local device IndexedDB on mount + auto-refresh when background sync saves new games
   useEffect(() => {
     void reloadLocalLibrary();
+    return subscribeBackgroundGamesUpdated(() => {
+      void reloadLocalLibrary();
+    });
   }, [reloadLocalLibrary]);
 
   const runPlatformSync = useCallback(

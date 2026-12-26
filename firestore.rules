@@ -12,27 +12,34 @@ rules_version = '2';
 // Collection: /users/{userId}
 // Document ID: {userId} (Firebase Auth UID)
 // Operations: Owner-only get, create, update, delete; list DENIED.
-// Fields (strict 21-key whitelist; all 21 keys required, 3 nullable):
-//   - uid: string (required, immutable on update, == userId, 1..128 chars)
-//   - schemaVersion: int (required, 1..1000)
-//   - theme: string (required, enum: 'light' | 'dark')
-//   - soundEnabled: bool (required)
-//   - voiceNarrationEnabled: bool (required)
-//   - voiceAutoPlay: bool (required)
-//   - voiceRate: number (required, 0.5..2.0)
-//   - voicePitch: number (required, 0.5..2.0)
-//   - pauseOnExplanationInDrill: bool (required)
-//   - analysisDepth: int (required, 8..24)
-//   - sparringElo: int (required, 600..3000)
-//   - dailyStreak: int (required, 0..100000)
-//   - bestStreak: int (required, 0..100000)
-//   - practiceDays: list<string> (required, size <= 400, YYYY-MM-DD entries <= 16 chars)
-//   - lastPracticeDay: string | null (required key, null or string <= 16 chars)
-//   - totalDrillsCompleted: int (required, 0..10000000)
-//   - puzzleRating: number (required, 300..3600)
-//   - puzzlesSolvedCount: int (required, 0..10000000)
-//   - lichessProfile: map | null (required key, null or LichessProfile map, size <= 15)
-//   - chessComProfile: map | null (required key, null or ChessComProfile map, size <= 15)
+// Required fields: uid, updatedAt.
+// Optional/nullable fields: All other 23 whitelisted profile & settings keys
+//   (resilient across cached PWA versions and optional settings evolution).
+// Fields (25-key strict top-level whitelist):
+//   - uid: string (required, immutable once set, == userId, 1..128 chars)
+//   - schemaVersion: number | null (optional, 1..1000)
+//   - theme: string | null (optional, enum: 'light' | 'dark')
+//   - soundEnabled: bool | null (optional)
+//   - voiceNarrationEnabled: bool | null (optional)
+//   - voiceAutoPlay: bool | null (optional)
+//   - voiceRate: number | null (optional, 0.1..4.0)
+//   - voicePitch: number | null (optional, 0.0..2.5)
+//   - voiceURI: string | null (optional, 0..256 chars)
+//   - pauseOnExplanationInDrill: bool | null (optional)
+//   - autoSyncGames: bool | null (optional)
+//   - showCoordinates: bool | null (optional)
+//   - autoAdvancePuzzles: bool | null (optional)
+//   - analysisDepth: number | null (optional, 1..40)
+//   - sparringElo: number | null (optional, 100..4000)
+//   - dailyStreak: number | null (optional, 0..100000)
+//   - bestStreak: number | null (optional, 0..100000)
+//   - practiceDays: list<string> | null (optional, size <= 400, items 1..32 chars)
+//   - lastPracticeDay: string | null (optional, 0..32 chars)
+//   - totalDrillsCompleted: number | null (optional, 0..10000000)
+//   - puzzleRating: number | null (optional, 100..4000)
+//   - puzzlesSolvedCount: number | null (optional, 0..10000000)
+//   - lichessProfile: map | null (optional, size <= 15; known fields validated)
+//   - chessComProfile: map | null (optional, size <= 15; known fields validated)
 //   - updatedAt: number (required, positive epoch ms: 0 < updatedAt <= 9999999999999)
 //
 // ---------------------------------------------------------------
@@ -40,20 +47,20 @@ rules_version = '2';
 // Document ID: Strictly 'progress' or 'puzzles' only.
 // Operations: Owner-only get, create, update, delete; list DENIED.
 // Note: Read/written in parallel with /users/{userId} during offline-first
-//       initial sync, so parent existence is intentionally not required.
+//       initial sync, so parent document existence is intentionally not required.
 //
 // Document: /users/{userId}/sync/progress
-// Fields (strict 5-key whitelist; all required):
-//   - uid: string (required, immutable on update, == userId, 1..128 chars)
-//   - chunks: map (required, size <= 1500) - chunkId -> ChunkProgress snapshot
-//   - mistakes: list<map> (required, size <= 200) - MistakeRecord snapshots
-//   - savedQuizSessions: list<map> (required, size <= 30) - SavedQuizSession snapshots
+// Fields (strict 5-key whitelist; uid & updatedAt required):
+//   - uid: string (required, immutable once set, == userId, 1..128 chars)
+//   - chunks: map | null (optional, size <= 1500) - chunkId -> ChunkProgress snapshot
+//   - mistakes: list<map> | null (optional, size <= 200) - MistakeRecord snapshots
+//   - savedQuizSessions: list<map> | null (optional, size <= 30) - SavedQuizSession snapshots
 //   - updatedAt: number (required, positive epoch ms)
 //
 // Document: /users/{userId}/sync/puzzles
-// Fields (strict 3-key whitelist; all required):
-//   - uid: string (required, immutable on update, == userId, 1..128 chars)
-//   - solvedIds: list<string> (required, size <= 12000) - solved Lichess puzzle IDs
+// Fields (strict 3-key whitelist; uid & updatedAt required):
+//   - uid: string (required, immutable once set, == userId, 1..128 chars)
+//   - solvedIds: list<string> | null (optional, size <= 12000, items 1..64 chars)
 //   - updatedAt: number (required, positive epoch ms)
 //
 // ===============================================================
@@ -75,21 +82,31 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Check if the authenticated caller owns the existing document via its uid field
-    function isDocOwner() {
-      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    // Check existing document ownership (also accepts legacy owner-path docs lacking uid)
+    function isDocOwner(userId) {
+      return isOwner(userId) &&
+             (!('uid' in resource.data) ||
+              resource.data.uid == null ||
+              resource.data.uid == userId);
     }
 
-    // Verify uid matches caller on create
-    function uidUnchanged() {
+    // Verify uid matches authenticated caller and path userId on create
+    function uidUnchanged(userId) {
       return 'uid' in request.resource.data &&
-             request.resource.data.uid == request.auth.uid;
+             request.resource.data.uid is string &&
+             request.resource.data.uid == request.auth.uid &&
+             request.resource.data.uid == userId;
     }
 
-    // Verify uid is unchanged on update
-    function uidNotModified() {
+    // Verify uid is immutable on update (allows stamping uid == userId only if legacy doc lacked uid)
+    function uidNotModified(userId) {
       return 'uid' in request.resource.data &&
-             request.resource.data.uid == resource.data.uid;
+             request.resource.data.uid is string &&
+             request.resource.data.uid == request.auth.uid &&
+             request.resource.data.uid == userId &&
+             (!('uid' in resource.data) ||
+              resource.data.uid == null ||
+              request.resource.data.uid == resource.data.uid);
     }
 
     // Validate that all required fields exist on the document
@@ -102,11 +119,6 @@ service cloud.firestore {
       return data.keys().hasOnly(fields);
     }
 
-    // Validate that immutable fields are not modified on update
-    function areImmutableFieldsUnchanged(fields) {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
-    }
-
     // Validate HTTP(S) URL format and length (blocks javascript:/data: URIs & DoS)
     function isValidUrl(url) {
       return url is string &&
@@ -115,23 +127,34 @@ service cloud.firestore {
              (url.matches('^https://.*') || url.matches('^http://.*'));
     }
 
-    // Validate positive epoch-millisecond numeric timestamp (rejects <= 0, NaN, Infinity)
+    // Validate positive epoch-millisecond numeric timestamp (accepts int/float, rejects <= 0, NaN, Infinity)
     function isValidEpochMs(val) {
       return val is number && val > 0 && val <= 9999999999999;
     }
 
-    // Validate optional bounded Elo rating inside linked chess platform profiles
-    function isValidOptionalRating(mapData, key) {
-      return !(key in mapData) ||
-             mapData[key] == null ||
-             (mapData[key] is number && mapData[key] >= 0 && mapData[key] <= 5000);
+    // Validate optional/nullable boolean field
+    function isOptionalBool(data, key) {
+      return !(key in data) ||
+             data[key] == null ||
+             data[key] is bool;
     }
 
-    // Validate optional bounded non-negative numeric counter inside linked profiles
-    function isValidOptionalCount(mapData, key, maxVal) {
-      return !(key in mapData) ||
-             mapData[key] == null ||
-             (mapData[key] is number && mapData[key] >= 0 && mapData[key] <= maxVal);
+    // Validate optional/nullable bounded number (accepts JS floats & ints, rejects NaN/Infinity)
+    function isOptionalBoundedNumber(data, key, minVal, maxVal) {
+      return !(key in data) ||
+             data[key] == null ||
+             (data[key] is number &&
+              data[key] >= minVal &&
+              data[key] <= maxVal);
+    }
+
+    // Validate optional/nullable string with length bounds
+    function isOptionalString(data, key, minLen, maxLen) {
+      return !(key in data) ||
+             data[key] == null ||
+             (data[key] is string &&
+              data[key].size() >= minLen &&
+              data[key].size() <= maxLen);
     }
 
     // Validate list of strings with size cap and boundary-element type/length checks
@@ -162,57 +185,35 @@ service cloud.firestore {
     // Domain Validators (Called on BOTH create and update)
     // ===============================================================
 
-    // Validate nullable LichessProfile nested map (strict keys + bounds, size <= 15)
-    function isValidLichessProfile(profile) {
-      return profile == null || (
-        profile is map &&
-        profile.size() <= 15 &&
-        profile.keys().hasOnly([
-          'username', 'primaryElo', 'rapidElo', 'blitzElo', 'bulletElo',
-          'classicalElo', 'puzzleElo', 'totalGames', 'linkedAt'
-        ]) &&
-        profile.keys().hasAll(['username', 'primaryElo', 'linkedAt']) &&
-        profile.username is string &&
-        profile.username.size() > 0 &&
-        profile.username.size() <= 64 &&
-        profile.primaryElo is number &&
-        profile.primaryElo >= 0 &&
-        profile.primaryElo <= 5000 &&
-        isValidOptionalRating(profile, 'rapidElo') &&
-        isValidOptionalRating(profile, 'blitzElo') &&
-        isValidOptionalRating(profile, 'bulletElo') &&
-        isValidOptionalRating(profile, 'classicalElo') &&
-        isValidOptionalRating(profile, 'puzzleElo') &&
-        isValidOptionalCount(profile, 'totalGames', 10000000) &&
-        isValidEpochMs(profile.linkedAt)
-      );
+    // Validate optional theme enum ('light' | 'dark')
+    function isOptionalTheme(data) {
+      return !('theme' in data) ||
+             data.theme == null ||
+             (data.theme is string && data.theme in ['light', 'dark']);
     }
 
-    // Validate nullable ChessComProfile nested map (strict keys + bounds, size <= 15)
-    function isValidChessComProfile(profile) {
-      return profile == null || (
-        profile is map &&
-        profile.size() <= 15 &&
-        profile.keys().hasOnly([
-          'username', 'avatar', 'primaryElo', 'rapidElo', 'blitzElo',
-          'bulletElo', 'dailyElo', 'puzzleElo', 'totalGames', 'linkedAt'
-        ]) &&
-        profile.keys().hasAll(['username', 'primaryElo', 'linkedAt']) &&
-        profile.username is string &&
-        profile.username.size() > 0 &&
-        profile.username.size() <= 64 &&
-        (!('avatar' in profile) || profile.avatar == null || profile.avatar == '' || isValidUrl(profile.avatar)) &&
-        profile.primaryElo is number &&
-        profile.primaryElo >= 0 &&
-        profile.primaryElo <= 5000 &&
-        isValidOptionalRating(profile, 'rapidElo') &&
-        isValidOptionalRating(profile, 'blitzElo') &&
-        isValidOptionalRating(profile, 'bulletElo') &&
-        isValidOptionalRating(profile, 'dailyElo') &&
-        isValidOptionalRating(profile, 'puzzleElo') &&
-        isValidOptionalCount(profile, 'totalGames', 10000000) &&
-        isValidEpochMs(profile.linkedAt)
-      );
+    // Validate linked external chess platform profile map (bounded <= 15 keys, known fields typed/bounded)
+    function isValidPlatformProfileMap(p) {
+      return p is map &&
+             p.size() <= 15 &&
+             isOptionalString(p, 'username', 0, 64) &&
+             (!('avatar' in p) || p.avatar == null || p.avatar == '' || isValidUrl(p.avatar)) &&
+             isOptionalBoundedNumber(p, 'primaryElo', 0, 5000) &&
+             isOptionalBoundedNumber(p, 'rapidElo', 0, 5000) &&
+             isOptionalBoundedNumber(p, 'blitzElo', 0, 5000) &&
+             isOptionalBoundedNumber(p, 'bulletElo', 0, 5000) &&
+             isOptionalBoundedNumber(p, 'classicalElo', 0, 5000) &&
+             isOptionalBoundedNumber(p, 'dailyElo', 0, 5000) &&
+             isOptionalBoundedNumber(p, 'puzzleElo', 0, 5000) &&
+             isOptionalBoundedNumber(p, 'totalGames', 0, 10000000) &&
+             isOptionalBoundedNumber(p, 'linkedAt', 0, 9999999999999);
+    }
+
+    // Validate optional/nullable linked chess platform profile
+    function isValidOptionalPlatformProfile(data, key) {
+      return !(key in data) ||
+             data[key] == null ||
+             isValidPlatformProfileMap(data[key]);
     }
 
     // Validate /users/{userId} document schema, types, and bounds
@@ -226,9 +227,13 @@ service cloud.firestore {
         'voiceAutoPlay',
         'voiceRate',
         'voicePitch',
+        'voiceURI',
         'pauseOnExplanationInDrill',
         'analysisDepth',
         'sparringElo',
+        'autoSyncGames',
+        'showCoordinates',
+        'autoAdvancePuzzles',
         'dailyStreak',
         'bestStreak',
         'practiceDays',
@@ -242,51 +247,36 @@ service cloud.firestore {
       ];
 
       return hasOnlyAllowedFields(data, allowedKeys) &&
-             hasRequiredFields(data, allowedKeys) &&
+             hasRequiredFields(data, ['uid', 'updatedAt']) &&
              data.uid is string &&
              data.uid == userId &&
              data.uid.size() > 0 &&
              data.uid.size() <= 128 &&
-             data.schemaVersion is int &&
-             data.schemaVersion >= 1 &&
-             data.schemaVersion <= 1000 &&
-             data.theme is string &&
-             data.theme in ['light', 'dark'] &&
-             data.soundEnabled is bool &&
-             data.voiceNarrationEnabled is bool &&
-             data.voiceAutoPlay is bool &&
-             data.voiceRate is number &&
-             data.voiceRate >= 0.5 &&
-             data.voiceRate <= 2.0 &&
-             data.voicePitch is number &&
-             data.voicePitch >= 0.5 &&
-             data.voicePitch <= 2.0 &&
-             data.pauseOnExplanationInDrill is bool &&
-             data.analysisDepth is int &&
-             data.analysisDepth >= 8 &&
-             data.analysisDepth <= 24 &&
-             data.sparringElo is int &&
-             data.sparringElo >= 600 &&
-             data.sparringElo <= 3000 &&
-             data.dailyStreak is int &&
-             data.dailyStreak >= 0 &&
-             data.dailyStreak <= 100000 &&
-             data.bestStreak is int &&
-             data.bestStreak >= 0 &&
-             data.bestStreak <= 100000 &&
-             isValidStringList(data.practiceDays, 400, 1, 16) &&
-             (data.lastPracticeDay == null || (data.lastPracticeDay is string && data.lastPracticeDay.size() <= 16)) &&
-             data.totalDrillsCompleted is int &&
-             data.totalDrillsCompleted >= 0 &&
-             data.totalDrillsCompleted <= 10000000 &&
-             data.puzzleRating is number &&
-             data.puzzleRating >= 300 &&
-             data.puzzleRating <= 3600 &&
-             data.puzzlesSolvedCount is int &&
-             data.puzzlesSolvedCount >= 0 &&
-             data.puzzlesSolvedCount <= 10000000 &&
-             isValidLichessProfile(data.lichessProfile) &&
-             isValidChessComProfile(data.chessComProfile) &&
+             isOptionalBoundedNumber(data, 'schemaVersion', 1, 1000) &&
+             isOptionalTheme(data) &&
+             isOptionalBool(data, 'soundEnabled') &&
+             isOptionalBool(data, 'voiceNarrationEnabled') &&
+             isOptionalBool(data, 'voiceAutoPlay') &&
+             isOptionalBoundedNumber(data, 'voiceRate', 0.1, 4.0) &&
+             isOptionalBoundedNumber(data, 'voicePitch', 0.0, 2.5) &&
+             isOptionalString(data, 'voiceURI', 0, 256) &&
+             isOptionalBool(data, 'pauseOnExplanationInDrill') &&
+             isOptionalBoundedNumber(data, 'analysisDepth', 1, 40) &&
+             isOptionalBoundedNumber(data, 'sparringElo', 100, 4000) &&
+             isOptionalBool(data, 'autoSyncGames') &&
+             isOptionalBool(data, 'showCoordinates') &&
+             isOptionalBool(data, 'autoAdvancePuzzles') &&
+             isOptionalBoundedNumber(data, 'dailyStreak', 0, 100000) &&
+             isOptionalBoundedNumber(data, 'bestStreak', 0, 100000) &&
+             (!('practiceDays' in data) ||
+              data.practiceDays == null ||
+              isValidStringList(data.practiceDays, 400, 1, 32)) &&
+             isOptionalString(data, 'lastPracticeDay', 0, 32) &&
+             isOptionalBoundedNumber(data, 'totalDrillsCompleted', 0, 10000000) &&
+             isOptionalBoundedNumber(data, 'puzzleRating', 100, 4000) &&
+             isOptionalBoundedNumber(data, 'puzzlesSolvedCount', 0, 10000000) &&
+             isValidOptionalPlatformProfile(data, 'lichessProfile') &&
+             isValidOptionalPlatformProfile(data, 'chessComProfile') &&
              isValidEpochMs(data.updatedAt);
     }
 
@@ -300,15 +290,20 @@ service cloud.firestore {
       let allowedKeys = ['uid', 'chunks', 'mistakes', 'savedQuizSessions', 'updatedAt'];
 
       return hasOnlyAllowedFields(data, allowedKeys) &&
-             hasRequiredFields(data, allowedKeys) &&
+             hasRequiredFields(data, ['uid', 'updatedAt']) &&
              data.uid is string &&
              data.uid == userId &&
              data.uid.size() > 0 &&
              data.uid.size() <= 128 &&
-             data.chunks is map &&
-             data.chunks.size() <= 1500 &&
-             isValidMapList(data.mistakes, 200) &&
-             isValidMapList(data.savedQuizSessions, 30) &&
+             (!('chunks' in data) ||
+              data.chunks == null ||
+              (data.chunks is map && data.chunks.size() <= 1500)) &&
+             (!('mistakes' in data) ||
+              data.mistakes == null ||
+              isValidMapList(data.mistakes, 200)) &&
+             (!('savedQuizSessions' in data) ||
+              data.savedQuizSessions == null ||
+              isValidMapList(data.savedQuizSessions, 30)) &&
              isValidEpochMs(data.updatedAt);
     }
 
@@ -317,12 +312,14 @@ service cloud.firestore {
       let allowedKeys = ['uid', 'solvedIds', 'updatedAt'];
 
       return hasOnlyAllowedFields(data, allowedKeys) &&
-             hasRequiredFields(data, allowedKeys) &&
+             hasRequiredFields(data, ['uid', 'updatedAt']) &&
              data.uid is string &&
              data.uid == userId &&
              data.uid.size() > 0 &&
              data.uid.size() <= 128 &&
-             isValidStringList(data.solvedIds, 12000, 1, 64) &&
+             (!('solvedIds' in data) ||
+              data.solvedIds == null ||
+              isValidStringList(data.solvedIds, 12000, 1, 64)) &&
              isValidEpochMs(data.updatedAt);
     }
 
@@ -341,31 +338,29 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId) &&
-                       uidUnchanged() &&
+                       uidUnchanged(userId) &&
                        isValidUserDoc(request.resource.data, userId);
       allow update: if isOwner(userId) &&
-                       isDocOwner() &&
-                       uidNotModified() &&
-                       areImmutableFieldsUnchanged(['uid']) &&
+                       isDocOwner(userId) &&
+                       uidNotModified(userId) &&
                        isValidUserDoc(request.resource.data, userId);
       allow delete: if isOwner(userId) &&
-                       (resource == null || isDocOwner());
+                       (resource == null || isDocOwner(userId));
 
       // Private per-user sync snapshots ('progress' and 'puzzles' only)
       match /sync/{docId} {
         allow get: if isOwner(userId) && isValidSyncDocId(docId);
         allow list: if false;
         allow create: if isOwner(userId) &&
-                         uidUnchanged() &&
+                         uidUnchanged(userId) &&
                          isValidSyncDoc(docId, request.resource.data, userId);
         allow update: if isOwner(userId) &&
-                         isDocOwner() &&
-                         uidNotModified() &&
-                         areImmutableFieldsUnchanged(['uid']) &&
+                         isDocOwner(userId) &&
+                         uidNotModified(userId) &&
                          isValidSyncDoc(docId, request.resource.data, userId);
         allow delete: if isOwner(userId) &&
                          isValidSyncDocId(docId) &&
-                         (resource == null || isDocOwner());
+                         (resource == null || isDocOwner(userId));
       }
     }
 

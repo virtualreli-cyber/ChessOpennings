@@ -62,6 +62,7 @@ import {
   subscribeAuthState,
 } from './services/firebaseClient';
 import { syncAllWithCloud } from './services/cloudSyncService';
+import { runBackgroundGameSync } from './services/backgroundGameSync';
 import {
   DEFAULT_SETTINGS,
   type AppSettings,
@@ -135,10 +136,13 @@ export function App() {
 
   const syncRuntimePreferences = (s: AppSettings) => {
     document.documentElement.setAttribute('data-theme', s.theme);
+    document.documentElement.setAttribute(
+      'data-coords',
+      s.showCoordinates === false ? 'off' : 'on',
+    );
     soundEngine.enabled = s.soundEnabled;
     speechNarrator.enabled = s.voiceNarrationEnabled;
     speechNarrator.rate = s.voiceRate;
-    speechNarrator.pitch = s.voicePitch ?? 1.0;
     speechNarrator.preferredVoiceURI = s.voiceURI ?? null;
   };
 
@@ -163,13 +167,33 @@ export function App() {
     }
   }, []);
 
+  const bgSyncDoneRef = useRef(false);
+
+  const triggerSilentGamesSync = useCallback((currentSettings: AppSettings) => {
+    if (!currentSettings.autoSyncGames) return;
+    if (!currentSettings.lichessProfile && !currentSettings.chessComProfile) return;
+    void runBackgroundGameSync(currentSettings).then(async (res) => {
+      if (res.updatedLichessProfile || res.updatedChessComProfile) {
+        const next = await saveSettings({
+          ...(res.updatedLichessProfile ? { lichessProfile: res.updatedLichessProfile } : {}),
+          ...(res.updatedChessComProfile ? { chessComProfile: res.updatedChessComProfile } : {}),
+        });
+        setSettings(next);
+      }
+    });
+  }, []);
+
   useEffect(() => {
     void loadSettings().then((s) => {
       setSettings(s);
       syncRuntimePreferences(s);
+      if (!bgSyncDoneRef.current) {
+        bgSyncDoneRef.current = true;
+        triggerSilentGamesSync(s);
+      }
     });
     void refreshData();
-  }, [refreshData]);
+  }, [refreshData, triggerSilentGamesSync]);
 
   const runCloudSync = useCallback(
     async (uid: string) => {
@@ -182,6 +206,8 @@ export function App() {
         setSettings(res.mergedSettings);
         syncRuntimePreferences(res.mergedSettings);
         await refreshData();
+        // If cloud sync brought in linked Lichess/Chess.com accounts, silently sync their games too!
+        triggerSilentGamesSync(res.mergedSettings);
       } catch (err) {
         setCloudSyncError(
           err instanceof Error ? err.message : 'Error sincronizando con Firebase.',

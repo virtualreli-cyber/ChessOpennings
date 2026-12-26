@@ -308,6 +308,9 @@ export interface AppSettings {
   voicePitch: number;
   voiceURI: string | null;
   pauseOnExplanationInDrill: boolean;
+  autoSyncGames: boolean;
+  showCoordinates: boolean;
+  autoAdvancePuzzles: boolean;
   analysisDepth: number;
   sparringElo: number;
   dailyStreak: number;
@@ -331,6 +334,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voicePitch: 1.0,
   voiceURI: null,
   pauseOnExplanationInDrill: false,
+  autoSyncGames: true,
+  showCoordinates: true,
+  autoAdvancePuzzles: false,
   analysisDepth: 16,
   sparringElo: 1600,
   dailyStreak: 0,

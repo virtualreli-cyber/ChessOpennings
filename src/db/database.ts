@@ -253,6 +253,58 @@ export async function deleteQuizSession(scopeKey: string): Promise<void> {
   await db.savedQuizSessions.delete(scopeKey);
 }
 
+export async function exportLocalBackupJson(): Promise<string> {
+  const [settings, chunkProgress, mistakes, savedQuizSessions, solvedPuzzles] = await Promise.all([
+    loadSettings(),
+    db.chunkProgress.toArray(),
+    db.mistakes.toArray(),
+    db.savedQuizSessions.toArray(),
+    db.solvedPuzzles.toArray(),
+  ]);
+  return JSON.stringify(
+    {
+      app: 'ChessOpennings',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings,
+      chunkProgress,
+      mistakes,
+      savedQuizSessions,
+      solvedPuzzles,
+    },
+    null,
+    2,
+  );
+}
+
+export async function importLocalBackupJson(rawJson: string): Promise<{ restoredChunks: number }> {
+  const data = JSON.parse(rawJson) as {
+    app?: string;
+    settings?: Partial<AppSettings>;
+    chunkProgress?: ChunkProgress[];
+    mistakes?: MistakeRecord[];
+    savedQuizSessions?: SavedQuizSession[];
+    solvedPuzzles?: SolvedPuzzleRecord[];
+  };
+  if (data.app !== 'ChessOpennings') {
+    throw new Error('El archivo no es una copia de seguridad válida de ChessOpennings.');
+  }
+  if (data.settings) await saveSettings(data.settings);
+  if (Array.isArray(data.chunkProgress) && data.chunkProgress.length > 0) {
+    await db.chunkProgress.bulkPut(data.chunkProgress);
+  }
+  if (Array.isArray(data.mistakes) && data.mistakes.length > 0) {
+    await db.mistakes.bulkPut(data.mistakes);
+  }
+  if (Array.isArray(data.savedQuizSessions) && data.savedQuizSessions.length > 0) {
+    await db.savedQuizSessions.bulkPut(data.savedQuizSessions);
+  }
+  if (Array.isArray(data.solvedPuzzles) && data.solvedPuzzles.length > 0) {
+    await db.solvedPuzzles.bulkPut(data.solvedPuzzles);
+  }
+  return { restoredChunks: data.chunkProgress?.length ?? 0 };
+}
+
 export async function resetAllProgress(): Promise<void> {
   await db.chunkProgress.clear();
   await db.mistakes.clear();

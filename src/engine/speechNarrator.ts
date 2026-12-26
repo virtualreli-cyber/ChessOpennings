@@ -8,8 +8,66 @@ export interface SpanishVoiceOption {
   name: string;
   lang: string;
   genderHint: 'Hombre' | 'Mujer' | 'Neutro';
+  qualityScore: number;
   label: string;
 }
+
+const NOVELTY_OR_ROBOTIC_PATTERNS = [
+  /\beddy\b/i,
+  /\bflo\b/i,
+  /\bgrandma\b/i,
+  /\bgrandpa\b/i,
+  /\breed\b/i,
+  /\brocko\b/i,
+  /\bsandy\b/i,
+  /\bshelley\b/i,
+  /\bbells\b/i,
+  /\bboing\b/i,
+  /\bbubbles\b/i,
+  /\bcellos\b/i,
+  /\btrinoids\b/i,
+  /\bwhisper\b/i,
+  /\bzarvox\b/i,
+  /\balbert\b/i,
+  /\bbad news\b/i,
+  /\bbahh\b/i,
+  /\bgood news\b/i,
+  /\bjester\b/i,
+  /\borgan\b/i,
+  /\bsuperstar\b/i,
+  /\bwobble\b/i,
+  /\bespeak\b/i,
+];
+
+const PREMIUM_NATURAL_PATTERNS = [
+  /premium/i,
+  /enhanced/i,
+  /mejorad/i,
+  /natural/i,
+  /neural/i,
+  /\bsiri\b/i,
+  /online/i,
+  /google\s+espa/i,
+  /wavenet/i,
+];
+
+const PREFERRED_NATURAL_NAMES = [
+  /\bm[oó]nica\b/i,
+  /\bjorge\b/i,
+  /\bmarisol\b/i,
+  /\bpaulina\b/i,
+  /\bluc[ií]a\b/i,
+  /\b[aá]lvaro\b/i,
+  /\belvira\b/i,
+  /\belena\b/i,
+  /\bdiego\b/i,
+  /\bcarlos\b/i,
+  /\bisabela\b/i,
+  /\bsof[ií]a\b/i,
+  /\bdalia\b/i,
+  /\bpaloma\b/i,
+  /\benrique\b/i,
+];
 
 const MALE_NAME_PATTERNS = [
   /\bjorge\b/i,
@@ -27,10 +85,6 @@ const MALE_NAME_PATTERNS = [
   /\bmateo\b/i,
   /\bmanuel\b/i,
   /\btom[aá]s\b/i,
-  /\beddy\b/i,
-  /\breed\b/i,
-  /\bgrandpa\b/i,
-  /\brocko\b/i,
   /\bmale\b/i,
   /\bhombre\b/i,
   /\bmasculin/i,
@@ -41,6 +95,7 @@ const FEMALE_NAME_PATTERNS = [
   /\bpaulina\b/i,
   /\bluc[ií]a\b/i,
   /\belena\b/i,
+  /\belvira\b/i,
   /\bmarisol\b/i,
   /\bang[eé]lica\b/i,
   /\bfrancisca\b/i,
@@ -50,10 +105,8 @@ const FEMALE_NAME_PATTERNS = [
   /\bsof[ií]a\b/i,
   /\bpaloma\b/i,
   /\bconchita\b/i,
-  /\bflo\b/i,
-  /\bsandy\b/i,
-  /\bshelley\b/i,
-  /\bgrandma\b/i,
+  /\bdalia\b/i,
+  /\bisabela\b/i,
   /\bfemale\b/i,
   /\bmujer\b/i,
   /\bfemenin/i,
@@ -73,19 +126,116 @@ function regionShort(lang: string): string {
   if (lower.includes('es-co')) return 'Colombia';
   if (lower.includes('es-us')) return 'EE. UU.';
   if (lower.includes('es-419')) return 'LatAm';
-  return lang;
+  return 'Español';
+}
+
+function scoreNaturalVoice(v: SpeechSynthesisVoice): number {
+  const name = v.name || '';
+  if (NOVELTY_OR_ROBOTIC_PATTERNS.some((rx) => rx.test(name))) return -500;
+
+  let score = 0;
+  if (PREMIUM_NATURAL_PATTERNS.some((rx) => rx.test(name))) score += 120;
+  if (PREFERRED_NATURAL_NAMES.some((rx) => rx.test(name))) score += 45;
+  if (v.lang.toLowerCase() === 'es-es') score += 30;
+  else if (v.lang.toLowerCase() === 'es-mx' || v.lang.toLowerCase() === 'es-us') score += 12;
+  // Network/Neural voices on Chrome/Edge (localService === false) are often much more natural
+  if (!v.localService && /google|microsoft|natural|online/i.test(name)) score += 60;
+  if (v.default) score += 8;
+  return score;
 }
 
 /**
- * Browser Web Speech API Spanish narrator with full multi-voice discovery
- * (male & female Spanish voices), pitch control, and instant preview.
+ * Curates AT MOST 4 of the most natural Spanish voices on the user's device,
+ * filtering out robotic/novelty voices and balancing Male & Female options cleanly.
+ */
+export function selectTopNaturalVoices(
+  rawVoices: SpeechSynthesisVoice[],
+  maxVoices = 4,
+): SpanishVoiceOption[] {
+  const spanish = rawVoices.filter((v) => v.lang.toLowerCase().startsWith('es'));
+  if (spanish.length === 0) return [];
+
+  const scored: SpanishVoiceOption[] = [];
+  const seenBaseNames = new Set<string>();
+
+  const sortedRaw = [...spanish].sort((a, b) => scoreNaturalVoice(b) - scoreNaturalVoice(a));
+
+  for (const v of sortedRaw) {
+    const qualityScore = scoreNaturalVoice(v);
+    if (qualityScore < 0) continue; // skip novelty/robotic voices completely
+
+    const cleanName = v.name
+      .replace(/\s*\((Spanish|Español).*?\)/i, '')
+      .replace(/\s*-\s*Spanish.*$/i, '')
+      .replace(/\bMicrosoft\s+/i, '')
+      .replace(/\bOnline\s*\(Natural\)/i, '')
+      .replace(/\s*\((Enhanced|Premium|Mejorada|Natural)\)/i, '')
+      .trim();
+
+    // Deduplicate same voice name (keeps the highest-quality Enhanced/Premium variant!)
+    const dedupKey = `${cleanName.toLowerCase()}|${v.lang.toLowerCase()}`;
+    if (seenBaseNames.has(dedupKey)) continue;
+    seenBaseNames.add(dedupKey);
+
+    const genderHint = inferGender(v.name);
+    const region = regionShort(v.lang);
+    const tag = genderHint === 'Neutro' ? region : `${genderHint} · ${region}`;
+
+    scored.push({
+      voiceURI: v.voiceURI,
+      name: cleanName || v.name,
+      lang: v.lang,
+      genderHint,
+      qualityScore,
+      label: `${cleanName || v.name} (${tag})`,
+    });
+  }
+
+  // Fallback if device only had filtered voices
+  if (scored.length === 0) {
+    return spanish.slice(0, maxVoices).map((v) => ({
+      voiceURI: v.voiceURI,
+      name: v.name,
+      lang: v.lang,
+      genderHint: inferGender(v.name),
+      qualityScore: 0,
+      label: `${v.name} (${regionShort(v.lang)})`,
+    }));
+  }
+
+  // Pick a balanced curated set of up to 4: up to 2 best Male + up to 2 best Female, then fill remaining
+  const males = scored.filter((o) => o.genderHint === 'Hombre');
+  const females = scored.filter((o) => o.genderHint === 'Mujer');
+  const neutrals = scored.filter((o) => o.genderHint === 'Neutro');
+
+  const picked: SpanishVoiceOption[] = [];
+  const pickedUris = new Set<string>();
+  const addVoice = (v?: SpanishVoiceOption) => {
+    if (!v || pickedUris.has(v.voiceURI) || picked.length >= maxVoices) return;
+    pickedUris.add(v.voiceURI);
+    picked.push(v);
+  };
+
+  addVoice(females[0]);
+  addVoice(males[0]);
+  addVoice(females[1]);
+  addVoice(males[1]);
+
+  for (const v of [...scored, ...neutrals]) {
+    addVoice(v);
+  }
+
+  return picked.slice(0, maxVoices);
+}
+
+/**
+ * Browser Web Speech API Spanish narrator using natural device voices (no synthetic pitch distortion).
  */
 class SpeechNarratorService {
   private listeners = new Set<SpeakingListener>();
   private speaking = false;
   public enabled = true;
   public rate = 1.0;
-  public pitch = 1.0;
   public preferredVoiceURI: string | null = null;
 
   public isSupported(): boolean {
@@ -116,44 +266,9 @@ class SpeechNarratorService {
     this.emit(false);
   }
 
-  /**
-   * Lists curated Spanish voices available in this browser/OS, prioritizing clear male and female voices.
-   */
   public listSpanishVoices(): SpanishVoiceOption[] {
     if (!this.isSupported()) return [];
-    const raw = window.speechSynthesis.getVoices();
-    const spanish = raw.filter((v) => v.lang.toLowerCase().startsWith('es'));
-
-    // Deduplicate by voiceURI and sort: España first, then Male & Female nicely grouped
-    const seen = new Set<string>();
-    const options: SpanishVoiceOption[] = [];
-
-    for (const v of spanish) {
-      if (seen.has(v.voiceURI)) continue;
-      seen.add(v.voiceURI);
-      const genderHint = inferGender(v.name);
-      const cleanName = v.name.replace(/\s*\(Spanish.*?\)/i, '').trim();
-      const region = regionShort(v.lang);
-      const tag = genderHint === 'Neutro' ? region : `${genderHint} · ${region}`;
-      options.push({
-        voiceURI: v.voiceURI,
-        name: cleanName,
-        lang: v.lang,
-        genderHint,
-        label: `${cleanName} (${tag})`,
-      });
-    }
-
-    options.sort((a, b) => {
-      const aEs = a.lang.toLowerCase() === 'es-es' ? 0 : 1;
-      const bEs = b.lang.toLowerCase() === 'es-es' ? 0 : 1;
-      if (aEs !== bEs) return aEs - bEs;
-      const gRank = (g: SpanishVoiceOption['genderHint']) => (g === 'Hombre' ? 0 : g === 'Mujer' ? 1 : 2);
-      if (gRank(a.genderHint) !== gRank(b.genderHint)) return gRank(a.genderHint) - gRank(b.genderHint);
-      return a.name.localeCompare(b.name);
-    });
-
-    return options;
+    return selectTopNaturalVoices(window.speechSynthesis.getVoices(), 4);
   }
 
   private pickVoice(): SpeechSynthesisVoice | null {
@@ -166,29 +281,32 @@ class SpeechNarratorService {
       if (exact) return exact;
     }
 
-    return (
-      voices.find((v) => v.lang.toLowerCase() === 'es-es' && v.localService) ??
-      voices.find((v) => v.lang.toLowerCase() === 'es-es') ??
-      voices.find((v) => v.lang.toLowerCase().startsWith('es')) ??
-      null
-    );
+    const top = selectTopNaturalVoices(voices, 4);
+    if (top.length > 0) {
+      const best = voices.find((v) => v.voiceURI === top[0].voiceURI);
+      if (best) return best;
+    }
+
+    return voices.find((v) => v.lang.toLowerCase().startsWith('es')) ?? null;
   }
 
-  public speakText(text: string, override?: { voiceURI?: string | null; pitch?: number; rate?: number }): void {
+  public speakText(
+    text: string,
+    override?: { voiceURI?: string | null; rate?: number },
+  ): void {
     if (!this.enabled || !this.isSupported() || !text.trim()) return;
     this.stop();
 
     try {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'es-ES';
-      utterance.rate = Math.max(0.8, Math.min(1.3, override?.rate ?? this.rate));
-      utterance.pitch = Math.max(0.7, Math.min(1.25, override?.pitch ?? this.pitch));
+      utterance.rate = Math.max(0.85, Math.min(1.25, override?.rate ?? this.rate));
+      utterance.pitch = 1.0; // Always keep natural pitch (zero synthetic distortion!)
 
       const voices = window.speechSynthesis.getVoices();
-      const targetVoice =
-        override?.voiceURI
-          ? voices.find((v) => v.voiceURI === override.voiceURI) ?? this.pickVoice()
-          : this.pickVoice();
+      const targetVoice = override?.voiceURI
+        ? voices.find((v) => v.voiceURI === override.voiceURI) ?? this.pickVoice()
+        : this.pickVoice();
 
       if (targetVoice) {
         utterance.voice = targetVoice;
@@ -216,12 +334,12 @@ class SpeechNarratorService {
     this.speakText(`${core}${extra}`);
   }
 
-  public previewVoice(voiceURI?: string | null, pitch?: number): void {
+  public previewVoice(voiceURI?: string | null): void {
     const prevEnabled = this.enabled;
     this.enabled = true;
     this.speakText(
-      'Hola, soy tu entrenador de ChessOpennings. En la Defensa Caro-Kann preparamos el contragolpe central d5 manteniendo una estructura sólida.',
-      { voiceURI: voiceURI ?? this.preferredVoiceURI, pitch: pitch ?? this.pitch },
+      'Hola, soy tu entrenador de ChessOpennings. Vamos a dominar tus aperturas con explicaciones claras.',
+      { voiceURI: voiceURI ?? this.preferredVoiceURI },
     );
     this.enabled = prevEnabled;
   }

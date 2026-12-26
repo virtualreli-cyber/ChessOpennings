@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   Cpu,
   FlipVertical2,
+  Minus,
+  Plus,
   RotateCcw,
   Swords,
   Undo2,
@@ -10,6 +12,7 @@ import {
 import { ChessBoard } from './ChessBoard';
 import { EvalBar } from './EvalBar';
 import { ALL_REPERTOIRES, findOpeningLineById } from '../data/openings/repertoires';
+import { computeRecommendedSparringElo } from '../engine/eloCalculator';
 import { stockfish } from '../engine/stockfishService';
 import {
   formatEval,
@@ -43,6 +46,21 @@ export function AnalysisBoardView({
   const [presetRepId, setPresetRepId] = useState(ALL_REPERTOIRES[0].id);
   const [fenInput, setFenInput] = useState('');
   const [fenError, setFenError] = useState<string | null>(null);
+
+  const recommendedElo = useMemo(
+    () => computeRecommendedSparringElo(settings.lichessProfile, settings.chessComProfile),
+    [settings.lichessProfile, settings.chessComProfile],
+  );
+  // Session-only Elo: always defaults to user's live Lichess/Chess.com average on open,
+  // can be tweaked freely during this session, and automatically resets next time they open!
+  const [sessionSparringElo, setSessionSparringElo] = useState<number>(recommendedElo.elo);
+  const [hasCustomElo, setHasCustomElo] = useState(false);
+
+  useEffect(() => {
+    if (!hasCustomElo) {
+      setSessionSparringElo(recommendedElo.elo);
+    }
+  }, [recommendedElo.elo, hasCustomElo]);
 
   const currentFen = historyFens[historyFens.length - 1];
 
@@ -108,7 +126,7 @@ export function AnalysisBoardView({
 
     let cancelled = false;
     setBusy(true);
-    void stockfish.chooseBotMove(currentFen, settings.sparringElo).then((uci) => {
+    void stockfish.chooseBotMove(currentFen, sessionSparringElo).then((uci) => {
       if (cancelled || !uci || uci.length < 4) {
         setBusy(false);
         return;
@@ -138,7 +156,7 @@ export function AnalysisBoardView({
     return () => {
       cancelled = true;
     };
-  }, [boardMode, currentFen, playerColor, settings.sparringElo]);
+  }, [boardMode, currentFen, playerColor, sessionSparringElo]);
 
   const handleMove = (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
     const chess = new Chess(currentFen);
@@ -203,8 +221,8 @@ export function AnalysisBoardView({
       ? 'Tablas.'
       : boardMode === 'sparring'
         ? busy
-          ? `Stockfish 19 (${settings.sparringElo} Elo) pensando...`
-          : `Tu turno con ${playerColor === 'w' ? 'Blancas' : 'Negras'} (Sparring ${settings.sparringElo} Elo)`
+          ? `Stockfish 19 (${sessionSparringElo} Elo) pensando...`
+          : `Tu turno con ${playerColor === 'w' ? 'Blancas' : 'Negras'} (Sparring ${sessionSparringElo} Elo)`
         : `Stockfish 19 NNUE · Profundidad ${analysis?.depth ?? 0}/${settings.analysisDepth}`;
 
   const arrows: CoachArrow[] =
@@ -238,7 +256,7 @@ export function AnalysisBoardView({
           }`}
         >
           <Swords className="w-4 h-4" />
-          Sparring ({settings.sparringElo} Elo)
+          Sparring ({sessionSparringElo} Elo)
         </button>
       </div>
 
@@ -305,8 +323,81 @@ export function AnalysisBoardView({
           </div>
         </div>
 
-        {/* Right Panel: MultiPV 3 + Quick Load Caro-Kann End-of-Theory Positions */}
+        {/* Right Panel: MultiPV 3 OR Dynamic Sparring Elo Selector */}
         <div className="lg:col-span-6 space-y-3">
+          {boardMode === 'sparring' && (
+            <div className="lotus-card rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-black uppercase tracking-wider text-[#FF6600]">
+                    Nivel del rival (Sparring)
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-50)]">
+                    Por defecto: {recommendedElo.elo} Elo · {recommendedElo.sourceLabel}
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-xl bg-[var(--orange-soft)] text-[#FF6600] text-sm font-black num-t shrink-0">
+                  {sessionSparringElo} Elo
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasCustomElo(true);
+                    setSessionSparringElo((e) => Math.max(800, e - 100));
+                  }}
+                  className="w-8 h-8 rounded-xl bg-[var(--inset)] flex items-center justify-center text-[var(--ink)] shrink-0"
+                  aria-label="Bajar 100 Elo"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <input
+                  type="range"
+                  min="800"
+                  max="2600"
+                  step="50"
+                  value={sessionSparringElo}
+                  onChange={(e) => {
+                    setHasCustomElo(true);
+                    setSessionSparringElo(Number(e.target.value));
+                  }}
+                  className="flex-1 accent-[#FF6600]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasCustomElo(true);
+                    setSessionSparringElo((e) => Math.min(2600, e + 100));
+                  }}
+                  className="w-8 h-8 rounded-xl bg-[var(--inset)] flex items-center justify-center text-[var(--ink)] shrink-0"
+                  aria-label="Subir 100 Elo"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+
+              {hasCustomElo && sessionSparringElo !== recommendedElo.elo && (
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[var(--ink-50)]">
+                    Ajuste temporal solo para esta sesión
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHasCustomElo(false);
+                      setSessionSparringElo(recommendedElo.elo);
+                    }}
+                    className="font-black text-[#FF6600] hover:underline shrink-0"
+                  >
+                    Restablecer ({recommendedElo.elo})
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {boardMode === 'analysis' && (
             <div className="lotus-card rounded-2xl p-4 space-y-2">
               <div className="flex items-center justify-between">

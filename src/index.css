@@ -137,6 +137,10 @@
   pointer-events: none;
 }
 
+[data-coords='off'] .lotus-board coords {
+  display: none !important;
+}
+
 .lotus-board coords.ranks {
   right: 2px;
   left: auto;

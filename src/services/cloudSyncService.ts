@@ -1,5 +1,5 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { getFirebaseDb } from './firebaseClient';
+import { getFirebaseAuth, getFirebaseDb } from './firebaseClient';
 import {
   db,
   listSavedQuizSessions,
@@ -25,7 +25,11 @@ export interface CloudUserProfileDoc {
   voiceAutoPlay: boolean;
   voiceRate: number;
   voicePitch: number;
+  voiceURI: string | null;
   pauseOnExplanationInDrill: boolean;
+  autoSyncGames: boolean;
+  showCoordinates: boolean;
+  autoAdvancePuzzles: boolean;
   analysisDepth: number;
   sparringElo: number;
   dailyStreak: number;
@@ -55,17 +59,31 @@ export interface CloudPuzzlesDoc {
 }
 
 function clamp(n: number, min: number, max: number): number {
-  if (!Number.isFinite(n)) return min;
+  if (typeof n !== 'number' || !Number.isFinite(n)) return min;
   return Math.max(min, Math.min(max, n));
 }
 
-function cleanOptionalMap<T extends object>(obj: T | null | undefined): Record<string, unknown> | null {
-  if (!obj) return null;
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (v !== undefined) out[k] = v;
+function safeNonNegInt(n: unknown, fallback = 0): number {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0, Math.round(num));
+}
+
+/**
+ * Recursively strips any `undefined` keys so Firestore SDK never rejects nested maps/arrays.
+ */
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
   }
-  return out;
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) out[k] = stripUndefinedDeep(v);
+    }
+    return out as T;
+  }
+  return value;
 }
 
 /**
@@ -239,20 +257,29 @@ function buildProfileDoc(uid: string, s: AppSettings, now: number): CloudUserPro
     soundEnabled: Boolean(s.soundEnabled),
     voiceNarrationEnabled: Boolean(s.voiceNarrationEnabled),
     voiceAutoPlay: Boolean(s.voiceAutoPlay),
-    voiceRate: clamp(s.voiceRate, 0.5, 2.0),
-    voicePitch: clamp(s.voicePitch ?? 1.0, 0.5, 2.0),
+    voiceRate: clamp(Number(s.voiceRate ?? 1), 0.5, 2.0),
+    voicePitch: 1.0,
+    voiceURI: typeof s.voiceURI === 'string' ? s.voiceURI.slice(0, 200) : null,
     pauseOnExplanationInDrill: Boolean(s.pauseOnExplanationInDrill),
-    analysisDepth: Math.round(clamp(s.analysisDepth, 8, 24)),
-    sparringElo: Math.round(clamp(s.sparringElo, 600, 3000)),
-    dailyStreak: Math.max(0, Math.round(s.dailyStreak)),
-    bestStreak: Math.max(0, Math.round(s.bestStreak ?? s.dailyStreak)),
-    practiceDays: (s.practiceDays ?? []).slice(-365),
-    lastPracticeDay: s.lastPracticeDay ?? null,
-    totalDrillsCompleted: Math.max(0, Math.round(s.totalDrillsCompleted)),
-    puzzleRating: Math.round(clamp(s.puzzleRating, 300, 3600)),
-    puzzlesSolvedCount: Math.max(0, Math.round(s.puzzlesSolvedCount)),
-    lichessProfile: cleanOptionalMap(s.lichessProfile) as AppSettings['lichessProfile'],
-    chessComProfile: cleanOptionalMap(s.chessComProfile) as AppSettings['chessComProfile'],
+    autoSyncGames: s.autoSyncGames !== false,
+    showCoordinates: s.showCoordinates !== false,
+    autoAdvancePuzzles: Boolean(s.autoAdvancePuzzles),
+    analysisDepth: Math.round(clamp(Number(s.analysisDepth ?? 16), 8, 24)),
+    sparringElo: Math.round(clamp(Number(s.sparringElo ?? 1400), 600, 3000)),
+    dailyStreak: safeNonNegInt(s.dailyStreak, 0),
+    bestStreak: safeNonNegInt(s.bestStreak ?? s.dailyStreak, 0),
+    practiceDays: Array.isArray(s.practiceDays)
+      ? s.practiceDays.filter((d): d is string => typeof d === 'string' && d.length > 0 && d.length <= 16).slice(-365)
+      : [],
+    lastPracticeDay:
+      typeof s.lastPracticeDay === 'string' && s.lastPracticeDay.length <= 16
+        ? s.lastPracticeDay
+        : null,
+    totalDrillsCompleted: safeNonNegInt(s.totalDrillsCompleted, 0),
+    puzzleRating: Math.round(clamp(Number(s.puzzleRating ?? 1500), 300, 3600)),
+    puzzlesSolvedCount: safeNonNegInt(s.puzzlesSolvedCount, 0),
+    lichessProfile: s.lichessProfile ? stripUndefinedDeep(s.lichessProfile) : null,
+    chessComProfile: s.chessComProfile ? stripUndefinedDeep(s.chessComProfile) : null,
     updatedAt: now,
   };
 }
@@ -265,6 +292,16 @@ export async function syncAllWithCloud(uid: string): Promise<{
   syncedAt: number;
   mergedSettings: AppSettings;
 }> {
+  // Ensure Firebase Auth JWT token is fresh before querying Firestore
+  const auth = getFirebaseAuth();
+  if (auth.currentUser) {
+    try {
+      await auth.currentUser.getIdToken();
+    } catch {
+      // Proceed with cached token
+    }
+  }
+
   const firestore = getFirebaseDb();
   const profileRef = doc(firestore, 'users', uid);
   const progressRef = doc(firestore, 'users', uid, 'sync', 'progress');
@@ -348,14 +385,14 @@ export async function syncAllWithCloud(uid: string): Promise<{
   const profileDoc = buildProfileDoc(uid, merged.mergedSettings, now);
   const progressDoc: CloudProgressDoc = {
     uid,
-    chunks: chunksRecord,
-    mistakes: merged.mergedMistakes.slice(0, 150),
-    savedQuizSessions: merged.mergedQuizSessions.slice(0, 20),
+    chunks: stripUndefinedDeep(chunksRecord),
+    mistakes: stripUndefinedDeep(merged.mergedMistakes.slice(0, 150)),
+    savedQuizSessions: stripUndefinedDeep(merged.mergedQuizSessions.slice(0, 20)),
     updatedAt: now,
   };
   const puzzlesDoc: CloudPuzzlesDoc = {
     uid,
-    solvedIds: merged.mergedSolvedIds,
+    solvedIds: merged.mergedSolvedIds.filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 64),
     updatedAt: now,
   };
 

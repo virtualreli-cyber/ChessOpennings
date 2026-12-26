@@ -48,6 +48,8 @@ import {
   OPENING_REQUEST_SUBJECT,
 } from '../services/openingRequestService';
 import { mergeCloudAndLocalData } from '../services/cloudSyncService';
+import { computeRecommendedSparringElo } from '../engine/eloCalculator';
+import { selectTopNaturalVoices } from '../engine/speechNarrator';
 import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
@@ -644,5 +646,48 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
       merged.mergedChunks.find((c) => c.chunkId === 'it-giuoco-pianissimo-c1')?.baseMasterySteps,
     ).toBe(4);
     expect(merged.mergedSolvedIds.sort()).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('computes default Sparring Elo from Lichess + Chess.com averages and curates max 4 natural Spanish voices', () => {
+    const dual = computeRecommendedSparringElo(
+      { username: 'a', primaryElo: 1700, rapidElo: 1750, blitzElo: 1650, linkedAt: 1 },
+      { username: 'b', primaryElo: 1400, rapidElo: 1450, blitzElo: 1350, linkedAt: 1 },
+    );
+    // Lichess avg 1700, Chess.com avg 1400 -> overall 1550
+    expect(dual.elo).toBe(1550);
+    expect(dual.lichessAvg).toBe(1700);
+    expect(dual.chessComAvg).toBe(1400);
+
+    const lichessOnly = computeRecommendedSparringElo(
+      { username: 'a', primaryElo: 1620, rapidElo: 1620, linkedAt: 1 },
+      null,
+    );
+    expect(lichessOnly.elo).toBe(1600);
+
+    const noAccounts = computeRecommendedSparringElo(null, null);
+    expect(noAccounts.elo).toBe(1400);
+
+    // Voice curation: filters novelty/robotic voices, picks max 4 balanced natural voices
+    const fakeVoices = [
+      { voiceURI: 'eddy', name: 'Eddy (Spanish)', lang: 'es-ES', localService: true, default: false },
+      { voiceURI: 'zarvox', name: 'Zarvox', lang: 'es-ES', localService: true, default: false },
+      { voiceURI: 'monica-enh', name: 'Mónica (Enhanced)', lang: 'es-ES', localService: true, default: false },
+      { voiceURI: 'monica-std', name: 'Mónica', lang: 'es-ES', localService: true, default: false },
+      { voiceURI: 'jorge-enh', name: 'Jorge (Enhanced)', lang: 'es-ES', localService: true, default: false },
+      { voiceURI: 'paulina', name: 'Paulina (Enhanced)', lang: 'es-MX', localService: true, default: false },
+      { voiceURI: 'alvaro', name: 'Microsoft Alvaro Online (Natural)', lang: 'es-ES', localService: false, default: false },
+      { voiceURI: 'diego', name: 'Diego', lang: 'es-AR', localService: true, default: false },
+      { voiceURI: 'elena', name: 'Elena', lang: 'es-AR', localService: true, default: false },
+    ] as unknown as SpeechSynthesisVoice[];
+
+    const curated = selectTopNaturalVoices(fakeVoices, 4);
+    expect(curated.length).toBeLessThanOrEqual(4);
+    expect(curated.length).toBe(4);
+    expect(curated.some((v) => /eddy|zarvox/i.test(v.name))).toBe(false);
+    expect(curated.some((v) => v.genderHint === 'Hombre')).toBe(true);
+    expect(curated.some((v) => v.genderHint === 'Mujer')).toBe(true);
+    // Enhanced Mónica beats standard Mónica and deduplicates it
+    expect(curated.filter((v) => v.name === 'Mónica')).toHaveLength(1);
+    expect(curated.find((v) => v.name === 'Mónica')?.voiceURI).toBe('monica-enh');
   });
 });

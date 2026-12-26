@@ -237,6 +237,11 @@ export function LichessPuzzlesView({
       setStatusText(hadMistake ? '¡Completado! (con error previo)' : '¡Éxito! Solución perfecta');
       if (!hadMistake) {
         await applyRatingOutcome(puzzle, true);
+        if (settings.autoAdvancePuzzles) {
+          timerRef.current = window.setTimeout(() => {
+            void loadNextPuzzle();
+          }, 1050);
+        }
       }
       return;
     }

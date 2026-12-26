@@ -28,6 +28,7 @@ import {
   getSentRequestIds,
   submitOpeningRequest,
 } from '../services/openingRequestService';
+import { subscribeBackgroundGamesUpdated } from '../services/backgroundGameSync';
 import type {
   AnalyzedGameRecord,
   AppSettings,
@@ -117,6 +118,9 @@ export function MyGameView({
 
   useEffect(() => {
     void loadLocalData();
+    return subscribeBackgroundGamesUpdated(() => {
+      void loadLocalData();
+    });
   }, [loadLocalData]);
 
   const counts = useMemo(() => {
