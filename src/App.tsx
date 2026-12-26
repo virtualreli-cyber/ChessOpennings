@@ -17,6 +17,7 @@ import { EndgamesView } from './components/EndgamesView';
 import { LichessPuzzlesView } from './components/LichessPuzzlesView';
 import { LichessAnalysisView } from './components/LichessAnalysisView';
 import { SettingsView } from './components/SettingsView';
+import { StreakStatsModal } from './components/StreakStatsModal';
 import {
   buildRandomQuizItems,
   RandomQuizModal,
@@ -24,6 +25,7 @@ import {
 } from './components/RandomQuizModal';
 import {
   ALL_OPENING_LINES,
+  ALL_REPERTOIRES,
   findChunkById,
   findRepertoireById,
 } from './data/openings/repertoires';
@@ -35,7 +37,13 @@ import {
   touchDailyStreak,
   upsertChunkProgress,
 } from './db/database';
-import { computeEffectiveMastery, computeNextSm2Progress } from './engine/srsEngine';
+import {
+  computeDynamicFlashcardCount,
+  computeEffectiveMastery,
+  computeGlobalPositionStats,
+  computeNextSm2Progress,
+  computeRepertoirePositionStats,
+} from './engine/srsEngine';
 import { soundEngine } from './engine/soundEngine';
 import { speechNarrator } from './engine/speechNarrator';
 import {
@@ -56,6 +64,7 @@ export function App() {
   const [learnSubTab, setLearnSubTab] = useState<LearnSubTab>('openings');
   const [activeRepertoireId, setActiveRepertoireId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
 
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [progressMap, setProgressMap] = useState<Map<string, ChunkProgress>>(new Map());
@@ -151,11 +160,17 @@ export function App() {
         .sort((a, b) => {
           const ea = computeEffectiveMastery(a, now);
           const eb = computeEffectiveMastery(b, now);
+          if (ea.needsReview !== eb.needsReview) return ea.needsReview ? -1 : 1;
           return ea.steps - eb.steps;
         });
 
+      const posStats = targetRep
+        ? computeRepertoirePositionStats(targetRep, progressMap, now)
+        : computeGlobalPositionStats(ALL_REPERTOIRES, progressMap, now);
+      const dynamic = computeDynamicFlashcardCount(posStats.learnedPositions);
+
       if (practiced.length > 0) {
-        for (const p of practiced.slice(0, 6)) {
+        for (const p of practiced) {
           const found = findChunkById(p.chunkId);
           if (found) {
             sources.push({
@@ -167,7 +182,7 @@ export function App() {
           }
         }
       } else {
-        const seedLines = targetRep ? targetRep.lines.slice(0, 2) : ALL_OPENING_LINES.slice(0, 2);
+        const seedLines = targetRep ? targetRep.lines.slice(0, 3) : ALL_OPENING_LINES.slice(0, 3);
         for (const line of seedLines) {
           const c = line.chunks[0];
           sources.push({ line, startPly: c.startPly, endPly: c.endPly });
@@ -175,7 +190,8 @@ export function App() {
         }
       }
 
-      const maxCount = kind === 'rank_test' ? 12 : 8;
+      const maxCount =
+        kind === 'rank_test' ? Math.max(12, dynamic.targetCount) : dynamic.targetCount;
       const items = buildRandomQuizItems(sources, maxCount);
       const openingLabel = targetRep?.name ?? 'Repertorio General';
 
@@ -185,8 +201,8 @@ export function App() {
         title: kind === 'rank_test' ? `Test de Rango · ${openingLabel}` : 'Mejora tu dominio',
         subtitle:
           kind === 'rank_test'
-            ? 'Posiciones aleatorias de tus variantes'
-            : 'Repaso espaciado para subir tu dominio X/10',
+            ? `${items.length} posiciones aleatorias de tus variantes`
+            : `${items.length} flashcards (${posStats.learnedPositions > 0 ? `~${dynamic.pctOfLearned}% de tus ${posStats.learnedPositions} posiciones` : 'sesión inicial'})`,
         items,
         involvedChunkIds,
       });
@@ -280,13 +296,15 @@ export function App() {
           )}
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--orange-soft)] text-[#FF6600] text-xs font-black num-t"
-              title="Racha diaria"
+            <button
+              type="button"
+              onClick={() => setStatsOpen(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--orange-soft)] text-[#FF6600] text-xs font-black num-t hover:brightness-95 active:scale-95 transition"
+              title="Ver racha y estadísticas"
             >
               <Flame className="w-3.5 h-3.5 fill-current" />
               {settings.dailyStreak}
-            </span>
+            </button>
 
             <button
               type="button"
@@ -378,7 +396,6 @@ export function App() {
             activeRepertoire ? (
               <OpeningsPathView
                 repertoire={activeRepertoire}
-                settings={settings}
                 progressMap={progressMap}
                 onOpenTrainer={handleOpenTrainer}
                 onLaunchMasterySession={(kind, repId) => handleLaunchMasterySession(kind, repId)}
@@ -410,6 +427,21 @@ export function App() {
           />
         )}
       </main>
+
+      {statsOpen && (
+        <StreakStatsModal
+          settings={settings}
+          progressMap={progressMap}
+          mistakes={mistakes}
+          onOpenRepertoire={(repId) => {
+            setSettingsOpen(false);
+            setMainTab('learn');
+            setLearnSubTab('openings');
+            setActiveRepertoireId(repId);
+          }}
+          onClose={() => setStatsOpen(false)}
+        />
+      )}
 
       {globalQuiz && (
         <RandomQuizModal

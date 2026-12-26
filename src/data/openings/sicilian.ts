@@ -8,8 +8,8 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-alapin',
     repertoireId: 'sicilian',
-    name: 'Contra Siciliana Alapin (2.c3)',
-    shortName: 'Contra Alapin (2.c3)',
+    name: 'Contra Siciliana Alapin',
+    shortName: 'Contra Alapin',
     eco: 'B22',
     character: 'Dinámica y contraatacante',
     difficulty: 'Base',
@@ -40,8 +40,8 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-closed',
     repertoireId: 'sicilian',
-    name: 'Contra Siciliana Cerrada (2.Cc3)',
-    shortName: 'Contra Cerrada (2.Cc3)',
+    name: 'Contra Siciliana Cerrada',
+    shortName: 'Contra Cerrada',
     eco: 'B23',
     character: 'Posicional con expansión en flanco de dama',
     difficulty: 'Base',
@@ -72,8 +72,8 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-rossolimo',
     repertoireId: 'sicilian',
-    name: 'Contra Ataque Rossolimo (3.Ab5)',
-    shortName: 'Contra Rossolimo (3.Ab5)',
+    name: 'Contra Ataque Rossolimo',
+    shortName: 'Contra Rossolimo',
     eco: 'B30',
     character: 'Estratégica moderna',
     difficulty: 'Base',
@@ -104,8 +104,8 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-kan',
     repertoireId: 'sicilian',
-    name: 'Variante Kan / Paulsen (4...a6)',
-    shortName: 'Variante Kan (4...a6)',
+    name: 'Variante Kan / Paulsen',
+    shortName: 'Variante Kan',
     eco: 'B42',
     character: 'Flexible y tipo erizo',
     difficulty: 'Intermedio',
@@ -136,7 +136,7 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-taimanov',
     repertoireId: 'sicilian',
-    name: 'Variante Taimanov (4...Cc6 y 5...Dc7)',
+    name: 'Variante Taimanov',
     shortName: 'Variante Taimanov',
     eco: 'B48',
     character: 'Sólida y contragolpeadora',
@@ -168,8 +168,8 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-najdorf-be2',
     repertoireId: 'sicilian',
-    name: 'Variante Najdorf — Posicional (6.Ae2)',
-    shortName: 'Najdorf · 6.Ae2',
+    name: 'Variante Najdorf Posicional',
+    shortName: 'Najdorf Posicional',
     eco: 'B92',
     character: 'Clásica lucha por d5',
     difficulty: 'Intermedio',
@@ -200,7 +200,7 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-classical-rauzer',
     repertoireId: 'sicilian',
-    name: 'Siciliana Clásica — Ataque Richter-Rauzer (6.Ag5)',
+    name: 'Siciliana Clásica — Richter-Rauzer',
     shortName: 'Clásica · Richter-Rauzer',
     eco: 'B66',
     character: 'Táctica y desequilibrada',
@@ -232,7 +232,7 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-najdorf-english',
     repertoireId: 'sicilian',
-    name: 'Variante Najdorf — Ataque Inglés (6.Ae3)',
+    name: 'Variante Najdorf — Ataque Inglés',
     shortName: 'Najdorf · Ataque Inglés',
     eco: 'B90',
     character: 'Súper-teoría de élite moderna',
@@ -264,7 +264,7 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-sveshnikov',
     repertoireId: 'sicilian',
-    name: 'Variante Sveshnikov (5...e5)',
+    name: 'Variante Sveshnikov',
     shortName: 'Variante Sveshnikov',
     eco: 'B33',
     character: 'Hiperdinámica (arma de Carlsen)',
@@ -296,8 +296,8 @@ const SICILIAN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'si-dragon-yugoslav',
     repertoireId: 'sicilian',
-    name: 'Variante del Dragón — Ataque Yugoslavo (9.Ac4)',
-    shortName: 'Dragón · Ataque Yugoslavo',
+    name: 'Variante del Dragón — Ataque Yugoslavo',
+    shortName: 'Dragón Yugoslavo',
     eco: 'B76',
     character: 'Táctica extrema de enroques opuestos',
     difficulty: 'Élite',

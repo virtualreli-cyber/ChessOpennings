@@ -11,8 +11,8 @@ const EXTRA_CARO_KANN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'ck-exchange-classic',
     repertoireId: 'caro-kann',
-    name: 'Variante del Cambio — Estructura Carlsbad (4.Ad3)',
-    shortName: 'Cambio · Carlsbad (4.Ad3)',
+    name: 'Variante del Cambio — Estructura Carlsbad',
+    shortName: 'Cambio · Carlsbad',
     eco: 'B13',
     character: 'Posicional clásico y limpio',
     difficulty: 'Base',
@@ -43,8 +43,8 @@ const EXTRA_CARO_KANN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'ck-advance-c5',
     repertoireId: 'caro-kann',
-    name: 'Variante del Avance — Contragolpe 3...c5 (Botvinnik-Carls)',
-    shortName: 'Avance · 3...c5 moderno',
+    name: 'Variante del Avance — Botvinnik-Carls',
+    shortName: 'Avance Moderno',
     eco: 'B12',
     character: 'Activo e incisivo (élite moderna)',
     difficulty: 'Intermedio',
@@ -75,8 +75,8 @@ const EXTRA_CARO_KANN_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'ck-karpov-smyslov',
     repertoireId: 'caro-kann',
-    name: 'Variante Karpov / Smyslov (4...Cd7)',
-    shortName: 'Variante Karpov (4...Cd7)',
+    name: 'Variante Karpov / Smyslov',
+    shortName: 'Variante Karpov',
     eco: 'B17',
     character: 'Posicional sólido de campeón mundial',
     difficulty: 'Avanzado',

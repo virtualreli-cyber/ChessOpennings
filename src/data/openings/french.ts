@@ -8,7 +8,7 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-exchange',
     repertoireId: 'french',
-    name: 'Variante del Cambio (3.exd5)',
+    name: 'Variante del Cambio',
     shortName: 'Variante del Cambio',
     eco: 'C01',
     character: 'Simétrica limpia e igualada',
@@ -40,8 +40,8 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-kia',
     repertoireId: 'french',
-    name: 'Contra Ataque Indio de Rey (2.d3)',
-    shortName: 'Contra Indio de Rey (2.d3)',
+    name: 'Contra Ataque Indio de Rey',
+    shortName: 'Contra Indio de Rey',
     eco: 'C00',
     character: 'Estratégica en flancos opuestos',
     difficulty: 'Base',
@@ -72,7 +72,7 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-rubinstein',
     repertoireId: 'french',
-    name: 'Variante Rubinstein (3...dxe4)',
+    name: 'Variante Rubinstein',
     shortName: 'Variante Rubinstein',
     eco: 'C10',
     character: 'Sólida y libre de riesgos',
@@ -104,8 +104,8 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-advance',
     repertoireId: 'french',
-    name: 'Variante del Avance (3.e5 c5)',
-    shortName: 'Variante del Avance (3.e5)',
+    name: 'Variante del Avance',
+    shortName: 'Variante del Avance',
     eco: 'C02',
     character: 'Clásica lucha contra la cadena d4-e5',
     difficulty: 'Intermedio',
@@ -136,8 +136,8 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-tarrasch-c5',
     repertoireId: 'french',
-    name: 'Variante Tarrasch — Abierta (3.Cd2 c5)',
-    shortName: 'Tarrasch · 3...c5 abierta',
+    name: 'Variante Tarrasch Abierta',
+    shortName: 'Tarrasch Abierta',
     eco: 'C07',
     character: 'Dinámica con peón aislado (IQP)',
     difficulty: 'Intermedio',
@@ -168,8 +168,8 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-tarrasch-nf6',
     repertoireId: 'french',
-    name: 'Variante Tarrasch — Cerrada (3.Cd2 Cf6)',
-    shortName: 'Tarrasch · 3...Cf6 cerrada',
+    name: 'Variante Tarrasch Cerrada',
+    shortName: 'Tarrasch Cerrada',
     eco: 'C05',
     character: 'Estratégica con doble ruptura ...c5 y ...f6',
     difficulty: 'Intermedio',
@@ -200,8 +200,8 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-burn',
     repertoireId: 'french',
-    name: 'Variante Burn (4.Ag5 dxe4)',
-    shortName: 'Variante Burn (4...dxe4)',
+    name: 'Variante Burn',
+    shortName: 'Variante Burn',
     eco: 'C11',
     character: 'Práctica y sólida',
     difficulty: 'Intermedio',
@@ -232,8 +232,8 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-classical-steinitz',
     repertoireId: 'french',
-    name: 'Variante Clásica — Steinitz (4.e5)',
-    shortName: 'Clásica · Steinitz (4.e5)',
+    name: 'Variante Clásica — Steinitz',
+    shortName: 'Clásica Steinitz',
     eco: 'C11',
     character: 'Posicional intensa',
     difficulty: 'Avanzado',
@@ -264,7 +264,7 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-maccutcheon',
     repertoireId: 'french',
-    name: 'Variante MacCutcheon (4...Ab4)',
+    name: 'Variante MacCutcheon',
     shortName: 'Variante MacCutcheon',
     eco: 'C12',
     character: 'Táctica y contragolpeadora',
@@ -296,8 +296,8 @@ const FRENCH_BLUEPRINTS: CompactLineBlueprint[] = [
   {
     id: 'fr-winawer-main',
     repertoireId: 'french',
-    name: 'Variante Winawer — Línea Principal (7.Dg4)',
-    shortName: 'Winawer · Principal (7.Dg4)',
+    name: 'Variante Winawer — Línea Principal',
+    shortName: 'Variante Winawer',
     eco: 'C18',
     character: 'Aguda de élite histórica',
     difficulty: 'Élite',

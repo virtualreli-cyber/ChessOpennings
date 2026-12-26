@@ -72,8 +72,16 @@ export async function touchDailyStreak(incrementDrills = true): Promise<AppSetti
     dailyStreak = current.lastPracticeDay === yesterdayKey() ? current.dailyStreak + 1 : 1;
   }
 
+  const bestStreak = Math.max(current.bestStreak ?? 0, dailyStreak);
+  const existingDays = Array.isArray(current.practiceDays) ? current.practiceDays : [];
+  const practiceDays = existingDays.includes(today)
+    ? existingDays
+    : [...existingDays, today].slice(-365);
+
   return saveSettings({
     dailyStreak,
+    bestStreak,
+    practiceDays,
     lastPracticeDay: today,
     totalDrillsCompleted: current.totalDrillsCompleted + (incrementDrills ? 1 : 0),
   });
@@ -149,6 +157,8 @@ export async function resetAllProgress(): Promise<void> {
   await db.solvedPuzzles.clear();
   await saveSettings({
     dailyStreak: 0,
+    bestStreak: 0,
+    practiceDays: [],
     lastPracticeDay: null,
     totalDrillsCompleted: 0,
     puzzleRating: 1500,

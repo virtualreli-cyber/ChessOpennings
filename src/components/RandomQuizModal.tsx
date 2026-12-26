@@ -16,6 +16,7 @@ import { StockfishInspectorModal } from './StockfishInspectorModal';
 import { findRepertoireById } from '../data/openings/repertoires';
 import {
   formatEval,
+  formatMoveNumber,
   getExpectedMoveUci,
   getPositionAtPly,
   toSpanishSan,
@@ -28,8 +29,10 @@ export interface QuizPositionItem {
   id: string;
   line: OpeningLine;
   plyIndex: number;
+  prevFen?: string;
   fen: string;
   lastMove?: [string, string];
+  opponentLastMoveLabel?: string;
   expectedSan: string;
   expectedEvalCp: number;
 }
@@ -57,6 +60,8 @@ export function buildRandomQuizItems(
   maxCount: number,
 ): QuizPositionItem[] {
   const pool: QuizPositionItem[] = [];
+  const seenPositionKeys = new Set<string>();
+
   for (const src of sources) {
     for (let ply = src.startPly; ply < src.endPly; ply++) {
       const isWhite = ply % 2 === 0;
@@ -64,13 +69,26 @@ export function buildRandomQuizItems(
         (src.line.color === 'w' && isWhite) || (src.line.color === 'b' && !isWhite);
       if (!isPlayer) continue;
       if (ply <= 1 && src.endPly > 4) continue;
+
       const pos = getPositionAtPly(src.line.plies, ply);
+      const posKey = pos.fen.split(' ').slice(0, 4).join(' ');
+      if (seenPositionKeys.has(posKey)) continue;
+      seenPositionKeys.add(posKey);
+
+      const prevPos = ply > 0 ? getPositionAtPly(src.line.plies, ply - 1) : undefined;
+      const opponentLastMoveLabel =
+        ply > 0
+          ? `${formatMoveNumber(ply - 1)} ${toSpanishSan(src.line.plies[ply - 1].san)}`
+          : undefined;
+
       pool.push({
         id: `${src.line.id}:${ply}`,
         line: src.line,
         plyIndex: ply,
+        prevFen: prevPos?.fen,
         fen: pos.fen,
         lastMove: pos.lastMove,
+        opponentLastMoveLabel,
         expectedSan: src.line.plies[ply].san,
         expectedEvalCp: src.line.plies[ply].evalCp,
       });
@@ -113,9 +131,11 @@ export function RandomQuizModal({
 
   const [cardState, setCardState] = useState<'ask' | 'wrong' | 'right_settled' | 'done'>('ask');
   // Explicit displayed board state so a correct move STAYS settled in its new square (no snap-back!)
-  const [displayFen, setDisplayFen] = useState<string>(items[0]?.fen ?? new Chess().fen());
+  const [displayFen, setDisplayFen] = useState<string>(
+    items[0]?.prevFen ?? items[0]?.fen ?? new Chess().fen(),
+  );
   const [displayLastMove, setDisplayLastMove] = useState<[string, string] | undefined>(
-    items[0]?.lastMove,
+    items[0]?.prevFen ? undefined : items[0]?.lastMove,
   );
 
   const [wrongArrow, setWrongArrow] = useState<CoachArrow | null>(null);
@@ -128,12 +148,20 @@ export function RandomQuizModal({
 
   const current = queue[0] ?? null;
 
-  // Sync displayed board whenever moving to a new card in 'ask' state
+  // Animate opponent's last move smoothly whenever entering a new card in 'ask' state
   useEffect(() => {
-    if (cardState === 'ask' && current) {
-      setDisplayFen(current.fen);
-      setDisplayLastMove(current.lastMove);
+    if (cardState !== 'ask' || !current) return;
+    if (current.prevFen && current.lastMove) {
+      setDisplayFen(current.prevFen);
+      setDisplayLastMove(undefined);
+      const timer = window.setTimeout(() => {
+        setDisplayFen(current.fen);
+        setDisplayLastMove(current.lastMove);
+      }, 210);
+      return () => window.clearTimeout(timer);
     }
+    setDisplayFen(current.fen);
+    setDisplayLastMove(current.lastMove);
   }, [current, cardState]);
 
   const expected = useMemo(
@@ -160,8 +188,6 @@ export function RandomQuizModal({
       setCardState('done');
     } else {
       setQueue(remaining);
-      setDisplayFen(remaining[0].fen);
-      setDisplayLastMove(remaining[0].lastMove);
       setCardState('ask');
     }
   };
@@ -171,8 +197,6 @@ export function RandomQuizModal({
     const rest = queue.slice(1);
     const nextQueue = [...rest, current];
     setQueue(nextQueue);
-    setDisplayFen(nextQueue[0].fen);
-    setDisplayLastMove(nextQueue[0].lastMove);
     setUsedHintOnCurrent(false);
     setShowHintArrow(false);
     setWrongArrow(null);
@@ -418,15 +442,24 @@ export function RandomQuizModal({
           </div>
         ) : (
           <div
-            className={`py-2 px-3 rounded-xl text-center text-xs font-bold transition-colors ${
+            className={`py-2 px-3 rounded-xl text-center text-xs font-bold transition-colors flex items-center justify-center gap-2 flex-wrap ${
               cardState === 'right_settled'
                 ? 'bg-[#38BA3C] text-white'
                 : 'bg-[var(--banner)] text-[var(--ink)]'
             }`}
           >
-            {cardState === 'right_settled'
-              ? '¡Buen trabajo!'
-              : 'Juega la jugada que aprendiste'}
+            {cardState === 'right_settled' ? (
+              <span>¡Buen trabajo!</span>
+            ) : current?.opponentLastMoveLabel ? (
+              <>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FF6600]/15 text-[#FF6600] text-[11px] font-black num-t">
+                  Rival: {current.opponentLastMoveLabel}
+                </span>
+                <span>¿Cuál es tu respuesta?</span>
+              </>
+            ) : (
+              <span>Posición inicial · Juega tu jugada</span>
+            )}
           </div>
         )}
       </div>

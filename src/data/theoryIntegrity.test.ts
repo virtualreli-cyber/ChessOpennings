@@ -27,10 +27,15 @@ import {
 } from '../engine/chessNotation';
 import {
   buildDailyWorkoutQueue,
+  computeDynamicFlashcardCount,
   computeEffectiveMastery,
+  computeGlobalPositionStats,
   computeLotusRank,
+  computeLotusRankByPositions,
   computeNextSm2Progress,
+  computeRepertoirePositionStats,
 } from '../engine/srsEngine';
+import { buildRandomQuizItems } from '../components/RandomQuizModal';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
 
@@ -58,6 +63,7 @@ describe('6 Complete Openings × 10 Variations = 60 Stockfish-19-Verified Lines'
         expect(line.difficultyOrder).toBe(i + 1);
         expect(line.color).toBe(rep.color);
         expect(line.eco).toMatch(/^[A-E]\d\d$/);
+        expect(line.shortName, `Move notation left in shortName "${line.shortName}"`).not.toMatch(/[()]/);
         expect(line.plies.length).toBeGreaterThanOrEqual(26);
         expect(findOpeningLineById(line.id)?.id).toBe(line.id);
 
@@ -282,5 +288,52 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(parsed?.scoreCp).toBe(42);
     expect(computeLotusRank(0).current.name).toBe('Inicial');
     expect(computeLotusRank(28).current.name).toBe('Leyenda');
+  });
+
+  it('tracks unique decision positions, proportional 6 ranks, dynamic flashcards & opponent last move', () => {
+    const emptyProgress = new Map();
+    const globalEmpty = computeGlobalPositionStats(ALL_REPERTOIRES, emptyProgress);
+    expect(globalEmpty.totalPositions).toBeGreaterThan(500);
+    expect(globalEmpty.learnedPositions).toBe(0);
+
+    const italianRep = ALL_REPERTOIRES[0];
+    const itStats = computeRepertoirePositionStats(italianRep, emptyProgress);
+    expect(itStats.totalPositions).toBeGreaterThan(80);
+
+    expect(computeLotusRankByPositions(0, 100).current.name).toBe('Inicial');
+    expect(computeLotusRankByPositions(16, 100).current.name).toBe('Principiante');
+    expect(computeLotusRankByPositions(36, 100).current.name).toBe('Novato');
+    expect(computeLotusRankByPositions(56, 100).current.name).toBe('Hábil');
+    expect(computeLotusRankByPositions(82, 100).current.name).toBe('Maestro');
+    expect(computeLotusRankByPositions(96, 100).current.name).toBe('Leyenda');
+
+    // Dynamic flashcard scaling: min 8, 10% between 80..250, tapering softly, cap 50
+    expect(computeDynamicFlashcardCount(20).targetCount).toBe(8);
+    expect(computeDynamicFlashcardCount(120).targetCount).toBe(12);
+    expect(computeDynamicFlashcardCount(250).targetCount).toBe(25);
+    expect(computeDynamicFlashcardCount(500).targetCount).toBeGreaterThan(30);
+    expect(computeDynamicFlashcardCount(500).targetCount).toBeLessThan(40);
+    expect(computeDynamicFlashcardCount(1500).targetCount).toBe(50);
+
+    // Random quiz items include opponent's last move (prevFen + label) and deduplicate positions
+    const lineA = italianRep.lines[0];
+    const lineB = italianRep.lines[2];
+    const quizItems = buildRandomQuizItems(
+      [
+        { line: lineA, startPly: 0, endPly: 14 },
+        { line: lineB, startPly: 0, endPly: 14 },
+      ],
+      10,
+    );
+    expect(quizItems.length).toBeGreaterThanOrEqual(4);
+    const seenFens = new Set(quizItems.map((q) => q.fen.split(' ').slice(0, 4).join(' ')));
+    expect(seenFens.size).toBe(quizItems.length);
+    for (const item of quizItems) {
+      if (item.plyIndex > 0) {
+        expect(item.prevFen).toBeTruthy();
+        expect(item.opponentLastMoveLabel).toBeTruthy();
+        expect(item.lastMove).toHaveLength(2);
+      }
+    }
   });
 });

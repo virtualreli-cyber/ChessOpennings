@@ -1,9 +1,11 @@
-import type { ChunkProgress, OpeningLine } from '../types/chess';
+import { Chess } from 'chess.js';
+import type { ChunkProgress, OpeningLine, OpeningRepertoire } from '../types/chess';
 
 export interface LotusRank {
   id: string;
   name: string;
   minMasteredChunks: number;
+  minPct: number;
   badgeColor: string;
   bannerGradient: string;
   tagline: string;
@@ -14,49 +16,55 @@ export const LOTUS_RANKS: LotusRank[] = [
     id: 'inicial',
     name: 'Inicial',
     minMasteredChunks: 0,
+    minPct: 0,
     badgeColor: '#2563EB',
     bannerGradient: 'from-[#FF5500] to-[#FF8A1F]',
-    tagline: 'Aprende las primeras líneas fundamentales de la Caro-Kann',
+    tagline: 'Empieza a dominar las primeras posiciones clave de la apertura',
   },
   {
     id: 'principiante',
     name: 'Principiante',
     minMasteredChunks: 4,
+    minPct: 15,
     badgeColor: '#42C946',
     bannerGradient: 'from-[#2FA934] to-[#46CE4B]',
-    tagline: 'Consolida Dos Caballos y el Sistema Short',
+    tagline: 'Ya reconoces las estructuras y respuestas principales',
   },
   {
     id: 'novato',
     name: 'Novato',
     minMasteredChunks: 9,
+    minPct: 35,
     badgeColor: '#0EA5E9',
     bannerGradient: 'from-[#0284C7] to-[#38BDF8]',
-    tagline: 'Domina Panov-Botvinnik y la Variante Clásica',
+    tagline: 'Controlas los esquemas centrales y sus planes típicos',
   },
   {
     id: 'habil',
     name: 'Hábil',
     minMasteredChunks: 15,
+    minPct: 55,
     badgeColor: '#D97706',
     bannerGradient: 'from-[#D97706] to-[#F59E0B]',
-    tagline: 'Controla Tartakower y las respuestas tácticas',
+    tagline: 'Respondes con precisión a líneas secundarias y tácticas',
   },
   {
     id: 'maestro',
     name: 'Maestro',
     minMasteredChunks: 22,
+    minPct: 80,
     badgeColor: '#C6283B',
     bannerGradient: 'from-[#B91C1C] to-[#E11D48]',
-    tagline: 'Enfrenta Fantasía y el Ataque Tal hasta el fin de teoría',
+    tagline: 'Dominas las variantes críticas hasta el fin de teoría',
   },
   {
     id: 'leyenda',
     name: 'Leyenda',
     minMasteredChunks: 28,
+    minPct: 95,
     badgeColor: '#7C3AED',
     bannerGradient: 'from-[#6D28D9] to-[#9333EA]',
-    tagline: 'Repertorio Caro-Kann completo al máximo nivel',
+    tagline: 'Repertorio completo dominado al máximo nivel',
   },
 ];
 
@@ -87,6 +95,224 @@ export function computeLotusRank(masteredChunks: number): {
   const span = Math.max(1, next.minMasteredChunks - current.minMasteredChunks);
   const pct = Math.min(100, Math.round(((masteredChunks - current.minMasteredChunks) / span) * 100));
   return { current, next, pct };
+}
+
+export interface RepertoirePositionStats {
+  totalPositions: number;
+  learnedPositions: number;
+  masteredPositions: number;
+  needsReviewPositions: number;
+  avgMasterySteps: number;
+  pctLearned: number;
+}
+
+const repertoirePosCache = new Map<string, Map<string, string[]>>();
+
+function normalizePositionFen(fen: string): string {
+  return fen.split(' ').slice(0, 4).join(' ');
+}
+
+/**
+ * Deterministically indexes every UNIQUE decision position (normalized FEN before player's move)
+ * across all lines of a repertoire, mapping each position to the chunk IDs that cover it.
+ * Matches Lotus Chess's exact concept of "posiciones conocidas".
+ */
+function getRepertoirePositionIndex(repertoire: OpeningRepertoire): Map<string, string[]> {
+  const cacheKey = `${repertoire.id}:${repertoire.lines.length}`;
+  const cached = repertoirePosCache.get(cacheKey);
+  if (cached) return cached;
+
+  const posMap = new Map<string, Set<string>>();
+
+  for (const line of repertoire.lines) {
+    const chess = new Chess();
+    for (let ply = 0; ply < line.plies.length; ply++) {
+      const turnColor = ply % 2 === 0 ? 'w' : 'b';
+      if (turnColor === line.color) {
+        const key = normalizePositionFen(chess.fen());
+        let chunkSet = posMap.get(key);
+        if (!chunkSet) {
+          chunkSet = new Set<string>();
+          posMap.set(key, chunkSet);
+        }
+        for (const chunk of line.chunks) {
+          if (ply >= chunk.startPly && ply < chunk.endPly) {
+            chunkSet.add(chunk.id);
+          }
+        }
+      }
+      try {
+        chess.move(line.plies[ply].san);
+      } catch {
+        break;
+      }
+    }
+  }
+
+  const finalized = new Map<string, string[]>();
+  for (const [k, set] of posMap.entries()) {
+    finalized.set(k, Array.from(set));
+  }
+  repertoirePosCache.set(cacheKey, finalized);
+  return finalized;
+}
+
+export function computeRepertoirePositionStats(
+  repertoire: OpeningRepertoire,
+  progressMap: Map<string, ChunkProgress>,
+  nowMs = Date.now(),
+): RepertoirePositionStats {
+  const index = getRepertoirePositionIndex(repertoire);
+  const totalPositions = index.size;
+  if (totalPositions === 0) {
+    return {
+      totalPositions: 0,
+      learnedPositions: 0,
+      masteredPositions: 0,
+      needsReviewPositions: 0,
+      avgMasterySteps: 0,
+      pctLearned: 0,
+    };
+  }
+
+  let learnedPositions = 0;
+  let masteredPositions = 0;
+  let needsReviewPositions = 0;
+  let sumSteps = 0;
+
+  for (const chunkIds of index.values()) {
+    let bestSteps = 0;
+    let hasPracticed = false;
+    let anyOverdue = false;
+
+    for (const cid of chunkIds) {
+      const prog = progressMap.get(cid);
+      if (!prog) continue;
+      hasPracticed = true;
+      const eff = computeEffectiveMastery(prog, nowMs);
+      if (eff.steps > bestSteps) bestSteps = eff.steps;
+      if (eff.needsReview) anyOverdue = true;
+    }
+
+    sumSteps += bestSteps;
+    if (bestSteps >= 2) learnedPositions += 1;
+    if (bestSteps >= 8) masteredPositions += 1;
+    if (hasPracticed && anyOverdue) needsReviewPositions += 1;
+  }
+
+  return {
+    totalPositions,
+    learnedPositions,
+    masteredPositions,
+    needsReviewPositions,
+    avgMasterySteps: Math.round(sumSteps / totalPositions),
+    pctLearned: Math.round((learnedPositions / totalPositions) * 100),
+  };
+}
+
+export function computeGlobalPositionStats(
+  repertoires: OpeningRepertoire[],
+  progressMap: Map<string, ChunkProgress>,
+  nowMs = Date.now(),
+): RepertoirePositionStats {
+  let totalPositions = 0;
+  let learnedPositions = 0;
+  let masteredPositions = 0;
+  let needsReviewPositions = 0;
+  let weightedSum = 0;
+
+  for (const rep of repertoires) {
+    const s = computeRepertoirePositionStats(rep, progressMap, nowMs);
+    totalPositions += s.totalPositions;
+    learnedPositions += s.learnedPositions;
+    masteredPositions += s.masteredPositions;
+    needsReviewPositions += s.needsReviewPositions;
+    weightedSum += s.avgMasterySteps * s.totalPositions;
+  }
+
+  return {
+    totalPositions,
+    learnedPositions,
+    masteredPositions,
+    needsReviewPositions,
+    avgMasterySteps: totalPositions > 0 ? Math.round(weightedSum / totalPositions) : 0,
+    pctLearned: totalPositions > 0 ? Math.round((learnedPositions / totalPositions) * 100) : 0,
+  };
+}
+
+/**
+ * Computes Lotus rank proportionally to unique positions learned in an opening (0% -> 95%+),
+ * scaling cleanly whether an opening has 5 lines or 40 lines.
+ */
+export function computeLotusRankByPositions(
+  learnedPositions: number,
+  totalPositions: number,
+): {
+  current: LotusRank;
+  next: LotusRank;
+  pctInRank: number;
+  overallPct: number;
+  nextRankPositionsNeeded: number;
+} {
+  const safeTotal = Math.max(1, totalPositions);
+  const overallPct = Math.min(100, (learnedPositions / safeTotal) * 100);
+
+  let currentIdx = 0;
+  for (let i = 0; i < LOTUS_RANKS.length; i++) {
+    if (overallPct >= LOTUS_RANKS[i].minPct) {
+      currentIdx = i;
+    }
+  }
+  const current = LOTUS_RANKS[currentIdx];
+  const next = LOTUS_RANKS[Math.min(LOTUS_RANKS.length - 1, currentIdx + 1)];
+
+  if (current.id === next.id) {
+    return {
+      current,
+      next,
+      pctInRank: 100,
+      overallPct: Math.round(overallPct),
+      nextRankPositionsNeeded: safeTotal,
+    };
+  }
+
+  const span = Math.max(1, next.minPct - current.minPct);
+  const pctInRank = Math.min(100, Math.max(0, Math.round(((overallPct - current.minPct) / span) * 100)));
+  const nextRankPositionsNeeded = Math.ceil((next.minPct / 100) * safeTotal);
+
+  return {
+    current,
+    next,
+    pctInRank,
+    overallPct: Math.round(overallPct),
+    nextRankPositionsNeeded,
+  };
+}
+
+/**
+ * Dynamic flashcard session sizing for "Mejora tu dominio":
+ * - Floor: 8 flashcards (up to 80 learned positions)
+ * - 80..250 positions: ~10% of learned positions (8..25 cards)
+ * - 251..600 positions: gently tapers from 10% down to ~6.8% (25..41 cards)
+ * - 600+ positions: tapers to ~4-5% capped at 50 flashcards per session
+ */
+export function computeDynamicFlashcardCount(learnedPositions: number): {
+  targetCount: number;
+  pctOfLearned: number;
+} {
+  const n = Math.max(0, learnedPositions);
+  let targetCount = 8;
+  if (n <= 80) {
+    targetCount = 8;
+  } else if (n <= 250) {
+    targetCount = Math.round(n * 0.1);
+  } else if (n <= 600) {
+    targetCount = Math.round(25 + (n - 250) * 0.045);
+  } else {
+    targetCount = Math.min(50, Math.round(41 + (n - 600) * 0.02));
+  }
+  const pctOfLearned = n > 0 ? Math.min(100, Math.round((targetCount / n) * 100)) : 100;
+  return { targetCount, pctOfLearned };
 }
 
 export interface EffectiveMastery {

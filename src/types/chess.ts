@@ -245,6 +245,8 @@ export interface AppSettings {
   analysisDepth: number;
   sparringElo: number;
   dailyStreak: number;
+  bestStreak: number;
+  practiceDays: string[];
   lastPracticeDay: string | null;
   totalDrillsCompleted: number;
   puzzleRating: number;
@@ -265,6 +267,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   analysisDepth: 16,
   sparringElo: 1600,
   dailyStreak: 0,
+  bestStreak: 0,
+  practiceDays: [],
   lastPracticeDay: null,
   totalDrillsCompleted: 0,
   puzzleRating: 1500,

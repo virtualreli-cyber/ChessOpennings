@@ -13,8 +13,8 @@ import {
 import { ALL_OPENING_LINES, ALL_REPERTOIRES, findChunkById } from '../data/openings/repertoires';
 import {
   buildDailyWorkoutQueue,
-  computeEffectiveMastery,
-  computeLotusRank,
+  computeGlobalPositionStats,
+  computeLotusRankByPositions,
 } from '../engine/srsEngine';
 import { formatMoveNumber, toSpanishSan } from '../engine/chessNotation';
 import type {
@@ -51,46 +51,29 @@ export function DailyWorkoutView({
     [progressMap, nowMs],
   );
 
-  const stats = useMemo(() => {
-    const totalChunks = ALL_OPENING_LINES.reduce((s, l) => s + l.chunks.length, 0);
-    let started = 0;
-    let totalSteps = 0;
-    let decayedCount = 0;
+  const globalPos = useMemo(
+    () => computeGlobalPositionStats(ALL_REPERTOIRES, progressMap, nowMs),
+    [progressMap, nowMs],
+  );
 
-    for (const p of progressMap.values()) {
-      const eff = computeEffectiveMastery(p, nowMs);
-      if (eff.steps >= 2) started += 1;
-      totalSteps += eff.steps;
-      if (eff.decayedSteps > 0) decayedCount += 1;
-    }
-
-    return {
-      totalChunks,
-      started,
-      decayedCount,
-      avgOutOf10: (totalSteps / Math.max(1, totalChunks)).toFixed(1),
-      totalPlies: ALL_OPENING_LINES.reduce((s, l) => s + l.plies.length, 0),
-    };
-  }, [progressMap, nowMs]);
-
-  const rank = useMemo(() => computeLotusRank(stats.started), [stats.started]);
+  const rank = useMemo(
+    () => computeLotusRankByPositions(globalPos.learnedPositions, globalPos.totalPositions),
+    [globalPos.learnedPositions, globalPos.totalPositions],
+  );
 
   return (
-    <div className="w-full max-w-[680px] mx-auto px-3 pt-3 pb-10 space-y-4">
+    <div className="w-full max-w-[680px] mx-auto px-3 pt-3 pb-24 space-y-4">
       {/* Lotus Daily Hero Card */}
       <div className="rounded-3xl bg-gradient-to-br from-[#FF4E00] to-[#FF8A1F] text-white p-5 shadow-lg space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-black">
               <Sparkles className="w-3.5 h-3.5" />
-              Entreno Diario · Método Lotus 0/10
+              Entreno Diario
             </div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight">
               Tu Repertorio de Aperturas
             </h1>
-            <p className="text-xs sm:text-sm text-white/90">
-              {ALL_REPERTOIRES.length} aperturas · {ALL_OPENING_LINES.length} líneas verificadas ({stats.totalPlies} semijugadas narradas · Stockfish 19).
-            </p>
           </div>
 
           <div className="bg-white/18 backdrop-blur-xs rounded-2xl px-3 py-2 text-center shrink-0">
@@ -109,14 +92,14 @@ export function DailyWorkoutView({
             <div className="text-xs sm:text-sm font-black truncate">{rank.current.name}</div>
           </div>
           <div className="rounded-2xl bg-black/15 px-3 py-2">
-            <div className="text-[10px] font-bold uppercase text-white/75">Bloques</div>
+            <div className="text-[10px] font-bold uppercase text-white/75">Posiciones</div>
             <div className="text-xs sm:text-sm font-black num-t">
-              {stats.started}/{stats.totalChunks}
+              {globalPos.learnedPositions}/{globalPos.totalPositions}
             </div>
           </div>
           <div className="rounded-2xl bg-black/15 px-3 py-2">
             <div className="text-[10px] font-bold uppercase text-white/75">Dominio</div>
-            <div className="text-xs sm:text-sm font-black num-t">{stats.avgOutOf10}/10</div>
+            <div className="text-xs sm:text-sm font-black num-t">{globalPos.avgMasterySteps}/10</div>
           </div>
         </div>
 
@@ -144,15 +127,15 @@ export function DailyWorkoutView({
         >
           <div className="flex items-center justify-between">
             <Sparkles className="w-5 h-5 text-[#FF6600]" />
-            {stats.decayedCount > 0 && (
+            {globalPos.needsReviewPositions > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-[#FF6600] text-white text-[10px] font-black">
-                {stats.decayedCount} bajando
+                {globalPos.needsReviewPositions} repasar
               </span>
             )}
           </div>
           <div className="text-sm font-black">Mejora tu dominio</div>
           <div className="text-[11px] text-[var(--ink-50)]">
-            Test aleatorio de tus líneas para subir X/10
+            Flashcards adaptadas a tus posiciones
           </div>
         </button>
 
