@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BarChart3,
   BookOpen,
+  Compass,
   Flame,
   Moon,
   Puzzle,
@@ -16,6 +17,7 @@ import { OpeningTrainerView } from './components/OpeningTrainerView';
 import { EndgamesView } from './components/EndgamesView';
 import { LichessPuzzlesView } from './components/LichessPuzzlesView';
 import { LichessAnalysisView } from './components/LichessAnalysisView';
+import { MyGameView } from './components/MyGameView';
 import { SettingsView } from './components/SettingsView';
 import { StreakStatsModal } from './components/StreakStatsModal';
 import {
@@ -64,7 +66,7 @@ import {
   type TheoryChunk,
 } from './types/chess';
 
-type MainTab = 'learn' | 'analyze' | 'puzzles';
+type MainTab = 'learn' | 'mygame' | 'analyze' | 'puzzles';
 type LearnSubTab = 'workout' | 'openings' | 'endgames';
 
 export function App() {
@@ -532,6 +534,27 @@ export function App() {
           ) : (
             <EndgamesView settings={settings} />
           )
+        ) : mainTab === 'mygame' ? (
+          <MyGameView
+            settings={settings}
+            progressMap={progressMap}
+            onOpenRepertoire={(repId) => {
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              setMainTab('learn');
+              setLearnSubTab('openings');
+              setActiveRepertoireId(repId);
+            }}
+            onOpenLine={(lineId) => {
+              const found = findOpeningLineById(lineId);
+              if (found) {
+                handleOpenTrainer(found, found.chunks[0], false);
+              }
+            }}
+            onGoToLinkAccounts={() => {
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              setMainTab('analyze');
+            }}
+          />
         ) : mainTab === 'analyze' ? (
           <LichessAnalysisView
             settings={settings}
@@ -589,11 +612,12 @@ export function App() {
         />
       )}
 
-      <nav className="fixed bottom-3 inset-x-0 z-40 pointer-events-none px-4 pb-safe">
-        <div className="max-w-[360px] mx-auto pointer-events-auto rounded-full bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-xl grid grid-cols-3 p-1">
+      <nav className="fixed bottom-3 inset-x-0 z-40 pointer-events-none px-3 pb-safe">
+        <div className="max-w-[420px] mx-auto pointer-events-auto rounded-full bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-xl grid grid-cols-4 p-1">
           {(
             [
               { id: 'learn', label: 'Aprender', icon: BookOpen },
+              { id: 'mygame', label: 'Mi juego', icon: Compass },
               { id: 'analyze', label: 'Analizar', icon: BarChart3 },
               { id: 'puzzles', label: 'Puzzles', icon: Puzzle },
             ] as const

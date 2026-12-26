@@ -40,6 +40,8 @@ jobs:
         run: npm test
 
       - name: Build production PWA
+        env:
+          VITE_OPENING_REQUEST_WEBHOOK_URL: ${{ vars.VITE_OPENING_REQUEST_WEBHOOK_URL }}
         run: npm run build
 
       - name: Upload Pages artifact

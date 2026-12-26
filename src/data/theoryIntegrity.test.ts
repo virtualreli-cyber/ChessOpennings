@@ -42,6 +42,12 @@ import {
   parseChessComOpening,
 } from '../services/chessComService';
 import { normalizeLichessGame } from '../services/lichessService';
+import { buildMyGameReport, matchGameToAppLine } from '../engine/myGameAnalyzer';
+import {
+  buildStandardRequestPayload,
+  OPENING_REQUEST_SUBJECT,
+} from '../services/openingRequestService';
+import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
 
@@ -416,5 +422,136 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(liGame?.userColor).toBe('w');
     expect(liGame?.result).toBe('win');
     expect(liGame?.openingMovesSan).toBe('e4 e5 Nf3 Nc6 Bc4 Bc5');
+  });
+
+  it('builds Mi juego diagnostics across Lichess, Chess.com & Combined and protects privacy on requests', () => {
+    const ckMatch = matchGameToAppLine('e4 c6 d4 d5 e5 Bf5 Nf3 e6', 'b');
+    expect(ckMatch?.line.repertoireId).toBe('caro-kann');
+    expect(ckMatch?.line.id).toBe('ck-advance-short');
+
+    const evansMatch = matchGameToAppLine('e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3', 'w');
+    expect(evansMatch?.line.repertoireId).toBe('italian');
+    expect(evansMatch?.line.id).toBe('it-evans-gambit');
+
+    const sampleGames: ImportedGameRecord[] = [
+      {
+        id: 'lichess:1',
+        source: 'lichess',
+        username: 'israel',
+        url: 'https://lichess.org/1',
+        speed: 'rapid',
+        rated: true,
+        createdAt: 1735000001000,
+        whiteName: 'Opp1',
+        blackName: 'israel',
+        userColor: 'b',
+        result: 'win',
+        openingName: 'Caro-Kann Defense: Advance Variation',
+        openingEco: 'B12',
+        pgn: '1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 0-1',
+        openingMovesSan: 'e4 c6 d4 d5 e5 Bf5 Nf3 e6',
+        movesCount: 25,
+      },
+      {
+        id: 'chesscom:2',
+        source: 'chesscom',
+        username: 'israelcc',
+        url: 'https://chess.com/2',
+        speed: 'blitz',
+        rated: true,
+        createdAt: 1735000002000,
+        whiteName: 'israelcc',
+        blackName: 'Opp2',
+        userColor: 'w',
+        result: 'loss',
+        openingName: 'Scandinavian Defense: Mieses-Kotrc Variation',
+        openingEco: 'B01',
+        pgn: '1. e4 d5 2. exd5 Qxd5 0-1',
+        openingMovesSan: 'e4 d5 exd5 Qxd5',
+        movesCount: 20,
+      },
+      {
+        id: 'chesscom:3',
+        source: 'chesscom',
+        username: 'israelcc',
+        url: 'https://chess.com/3',
+        speed: 'blitz',
+        rated: true,
+        createdAt: 1735000003000,
+        whiteName: 'israelcc',
+        blackName: 'Opp3',
+        userColor: 'w',
+        result: 'loss',
+        openingName: 'Scandinavian Defense: Modern Variation',
+        openingEco: 'B01',
+        pgn: '1. e4 d5 2. exd5 Nf6 0-1',
+        openingMovesSan: 'e4 d5 exd5 Nf6',
+        movesCount: 22,
+      },
+    ];
+
+    const combined = buildMyGameReport({
+      games: sampleGames,
+      analyzedMap: new Map(),
+      progressMap: new Map(),
+      scope: 'combined',
+      colorFilter: 'all',
+    });
+    expect(combined.totalGames).toBe(3);
+    expect(combined.wins).toBe(1);
+    expect(combined.losses).toBe(2);
+    expect(combined.opponentChallenges.some((o) => o.label === 'Defensa Escandinava')).toBe(true);
+    expect(combined.recommendations.some((r) => r.kind === 'fix_hole')).toBe(true);
+    expect(combined.recommendations.some((r) => r.matchedRepertoireId !== null)).toBe(true);
+
+    const lichessOnly = buildMyGameReport({
+      games: sampleGames,
+      analyzedMap: new Map(),
+      progressMap: new Map(),
+      scope: 'lichess',
+      colorFilter: 'all',
+    });
+    expect(lichessOnly.totalGames).toBe(1);
+    expect(lichessOnly.wins).toBe(1);
+
+    const chessComOnly = buildMyGameReport({
+      games: sampleGames,
+      analyzedMap: new Map(),
+      progressMap: new Map(),
+      scope: 'chesscom',
+      colorFilter: 'all',
+    });
+    expect(chessComOnly.totalGames).toBe(2);
+    expect(chessComOnly.losses).toBe(2);
+
+    // Verify standardized request payload & ZERO email exposure in codebase
+    const req = buildStandardRequestPayload({
+      requestKey: 'scand-w',
+      requestType: 'apertura',
+      openingOrLineName: 'Defensa Escandinava (Blancas)',
+      userColor: 'w',
+      eco: 'B01',
+      gamesPlayed: 2,
+      scorePct: 0,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        lichessProfile: { username: 'IsraelLi', primaryElo: 1650, linkedAt: 1 },
+        chessComProfile: { username: 'IsraelCC', primaryElo: 1580, linkedAt: 1 },
+      },
+    });
+    expect(req.subject).toBe(OPENING_REQUEST_SUBJECT);
+    expect(req.body).toContain('Lichess: IsraelLi | Chess.com: IsraelCC');
+    expect(req.body).toContain('Defensa Escandinava');
+
+    const filesToAudit = [
+      'src/services/openingRequestService.ts',
+      'src/components/MyGameView.tsx',
+      'docs/google-apps-script-webhook.gs',
+    ];
+    for (const rel of filesToAudit) {
+      const content = readFileSync(resolve(process.cwd(), rel), 'utf8');
+      expect(content).not.toMatch(/[a-z0-9._%+-]+@gmail\.com/i);
+      expect(content.toLowerCase()).not.toContain('mailto:');
+    }
   });
 });

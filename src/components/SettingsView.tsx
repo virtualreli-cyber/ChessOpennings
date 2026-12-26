@@ -10,6 +10,10 @@ import {
 } from 'lucide-react';
 import { resetAllProgress } from '../db/database';
 import { speechNarrator, type SpanishVoiceOption } from '../engine/speechNarrator';
+import {
+  getOpeningRequestWebhookUrl,
+  setLocalOpeningRequestWebhookUrl,
+} from '../services/openingRequestService';
 import type { AppSettings } from '../types/chess';
 
 interface SettingsViewProps {
@@ -24,6 +28,8 @@ export function SettingsView({
   onProgressReset,
 }: SettingsViewProps) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [webhookInput, setWebhookInput] = useState(() => getOpeningRequestWebhookUrl());
+  const [webhookSaved, setWebhookSaved] = useState(false);
   const [voices, setVoices] = useState<SpanishVoiceOption[]>([]);
 
   useEffect(() => {
@@ -267,6 +273,37 @@ export function SettingsView({
             onChange={(e) => void onUpdateSettings({ sparringElo: Number(e.target.value) })}
             className="w-full accent-[#FF6600]"
           />
+        </div>
+      </div>
+
+      {/* Optional Admin Webhook URL for Opening Requests (Google Apps Script) */}
+      <div className="lotus-card rounded-2xl p-4 space-y-2.5">
+        <div className="text-xs font-black">Webhook de peticiones (Google Apps Script)</div>
+        <p className="text-[11px] text-[var(--ink-50)] leading-snug">
+          URL pública de tu Web App de Google Apps Script para recibir peticiones de nuevas
+          aperturas o líneas sin exponer ninguna dirección de correo en la web.
+        </p>
+        <div className="flex gap-2">
+          <input
+            type="url"
+            value={webhookInput}
+            onChange={(e) => {
+              setWebhookInput(e.target.value);
+              setWebhookSaved(false);
+            }}
+            placeholder="https://script.google.com/macros/s/.../exec"
+            className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--inset)] border border-[var(--border)] text-xs font-medium focus:outline-none focus:border-[#FF6600]"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setLocalOpeningRequestWebhookUrl(webhookInput);
+              setWebhookSaved(true);
+            }}
+            className="px-3.5 py-2 rounded-xl lotus-btn-orange text-xs font-black shrink-0"
+          >
+            {webhookSaved ? 'Guardado' : 'Guardar'}
+          </button>
         </div>
       </div>
 
