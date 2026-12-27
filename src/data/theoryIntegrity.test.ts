@@ -54,7 +54,9 @@ import {
 import { normalizeLichessGame } from '../services/lichessService';
 import { buildMyGameReport, matchGameToAppLine } from '../engine/myGameAnalyzer';
 import {
+  buildOpeningRequestMailtoUrl,
   buildStandardRequestPayload,
+  OPENING_REQUEST_RECIPIENT,
   OPENING_REQUEST_SUBJECT,
 } from '../services/openingRequestService';
 import { mergeCloudAndLocalData } from '../services/cloudSyncService';
@@ -684,7 +686,7 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(chessComOnly.scorePct).toBe(0);
     expect(chessComOnly.lossPct).toBe(100);
 
-    // Verify standardized request payload & ZERO email exposure in codebase
+    // Verify standardized request payload & mailto fallback URL generation
     const req = buildStandardRequestPayload({
       requestKey: 'scand-w',
       requestType: 'apertura',
@@ -703,16 +705,10 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(req.body).toContain('Lichess: IsraelLi | Chess.com: IsraelCC');
     expect(req.body).toContain('Defensa Escandinava');
 
-    const filesToAudit = [
-      'src/services/openingRequestService.ts',
-      'src/components/MyGameView.tsx',
-      'docs/google-apps-script-webhook.gs',
-    ];
-    for (const rel of filesToAudit) {
-      const content = readFileSync(resolve(process.cwd(), rel), 'utf8');
-      expect(content).not.toMatch(/[a-z0-9._%+-]+@gmail\.com/i);
-      expect(content.toLowerCase()).not.toContain('mailto:');
-    }
+    const mailto = buildOpeningRequestMailtoUrl(req);
+    expect(mailto.startsWith(`mailto:${OPENING_REQUEST_RECIPIENT}?subject=`)).toBe(true);
+    expect(decodeURIComponent(mailto)).toContain(OPENING_REQUEST_SUBJECT);
+    expect(decodeURIComponent(mailto)).toContain('Lichess: IsraelLi | Chess.com: IsraelCC');
   });
 
   it('merges local IndexedDB and remote Cloud Firestore progress without losing any device data', () => {

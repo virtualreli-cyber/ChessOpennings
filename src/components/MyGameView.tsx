@@ -97,7 +97,11 @@ export function MyGameView({
 
   const [sentIds, setSentIds] = useState<Set<string>>(() => getSentRequestIds());
   const [sendingKey, setSendingKey] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ kind: 'ok' | 'warn'; text: string } | null>(null);
+  const [toast, setToast] = useState<{
+    kind: 'ok' | 'warn';
+    text: string;
+    mailtoUrl?: string;
+  } | null>(null);
 
   const loadLocalData = useCallback(async () => {
     setLoading(true);
@@ -145,11 +149,11 @@ export function MyGameView({
     [games, analyzedMap, progressMap, scope, colorFilter],
   );
 
-  const showToast = (kind: 'ok' | 'warn', text: string) => {
-    setToast({ kind, text });
+  const showToast = (kind: 'ok' | 'warn', text: string, mailtoUrl?: string) => {
+    setToast({ kind, text, mailtoUrl });
     window.setTimeout(() => {
       setToast((prev) => (prev?.text === text ? null : prev));
-    }, 4500);
+    }, mailtoUrl ? 10000 : 4500);
   };
 
   const handleRequestMissing = async (params: {
@@ -176,9 +180,9 @@ export function MyGameView({
       });
       if (res.ok) {
         setSentIds(getSentRequestIds());
-        showToast('ok', res.message);
+        showToast('ok', res.message, res.mailtoUrl);
       } else {
-        showToast('warn', res.message);
+        showToast('warn', res.message, res.mailtoUrl);
       }
     } finally {
       setSendingKey(null);
@@ -687,13 +691,21 @@ export function MyGameView({
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`rounded-2xl px-3.5 py-2.5 text-xs font-bold ${
+          className={`rounded-2xl px-3.5 py-2.5 text-xs font-bold flex items-center justify-between gap-2 flex-wrap ${
             toast.kind === 'ok'
               ? 'bg-[#38BA3C]/15 text-[#2F8D1B] border border-[#38BA3C]/30'
               : 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30'
           }`}
         >
-          {toast.text}
+          <span>{toast.text}</span>
+          {toast.mailtoUrl && (
+            <a
+              href={toast.mailtoUrl}
+              className="px-3 py-1.5 rounded-xl bg-[#FF6600] text-white text-[11px] font-black shrink-0"
+            >
+              Abrir correo
+            </a>
+          )}
         </div>
       )}
 

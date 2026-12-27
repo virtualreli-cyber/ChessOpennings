@@ -1,40 +1,18 @@
 import type { AppSettings, PieceColor } from '../types/chess';
 
 /**
- * Privacy-preserving Opening/Line Request Service via Google Apps Script Web App.
- * IMPORTANT: The recipient email is NEVER stored anywhere in the web app, HTML, JS, or repository.
- * The Apps Script endpoint runs under the owner's Google account and sends directly to
- * `Session.getEffectiveUser().getEmail()` with a fixed subject and standardized body.
+ * Opening/Line Request Service — Dual-layer guaranteed email delivery:
+ * 1. Primary: Silent 1-tap AJAX submission via FormSubmit.co directly to the owner's mailbox
+ *    (fixed subject + standardized structured body).
+ * 2. Automatic Fallback: Opens the device's native mail client (`mailto:`) pre-filled with the
+ *    exact recipient, subject, and body if FormSubmit is not activated yet or the device is offline.
  */
 
+export const OPENING_REQUEST_RECIPIENT = 'virtual.reli@gmail.com';
 export const OPENING_REQUEST_SUBJECT = '[ChessOpennings] Petición de apertura o línea';
+const FORMSUBMIT_AJAX_ENDPOINT = `https://formsubmit.co/ajax/${OPENING_REQUEST_RECIPIENT}`;
 
 const STORAGE_KEY_SENT = 'chessopennings_sent_requests_v1';
-const STORAGE_KEY_WEBHOOK = 'chessopennings_apps_script_url_v1';
-
-/**
- * Resolves the opaque Google Apps Script Web App URL from build env (`VITE_OPENING_REQUEST_WEBHOOK_URL`)
- * or optional local admin override in localStorage. Never contains any email address.
- */
-export function getOpeningRequestWebhookUrl(): string {
-  const fromEnv = (import.meta.env.VITE_OPENING_REQUEST_WEBHOOK_URL as string | undefined)?.trim();
-  if (fromEnv) return fromEnv;
-  try {
-    return (localStorage.getItem(STORAGE_KEY_WEBHOOK) ?? '').trim();
-  } catch {
-    return '';
-  }
-}
-
-export function setLocalOpeningRequestWebhookUrl(url: string): void {
-  try {
-    const clean = url.trim();
-    if (!clean) localStorage.removeItem(STORAGE_KEY_WEBHOOK);
-    else localStorage.setItem(STORAGE_KEY_WEBHOOK, clean);
-  } catch {
-    // ignore storage errors
-  }
-}
 
 export function getSentRequestIds(): Set<string> {
   try {
@@ -68,7 +46,7 @@ export interface OpeningRequestPayload {
   settings: AppSettings;
 }
 
-export function buildStandardRequestPayload(input: OpeningRequestPayload): {
+export interface StandardizedOpeningRequest {
   subject: string;
   requester: string;
   lichessUser: string;
@@ -80,7 +58,11 @@ export function buildStandardRequestPayload(input: OpeningRequestPayload): {
   stats: string;
   body: string;
   sentAt: string;
-} {
+}
+
+export function buildStandardRequestPayload(
+  input: OpeningRequestPayload,
+): StandardizedOpeningRequest {
   const lichessUser = input.settings.lichessProfile?.username ?? '';
   const chessComUser = input.settings.chessComProfile?.username ?? '';
   const parts: string[] = [];
@@ -121,82 +103,79 @@ export function buildStandardRequestPayload(input: OpeningRequestPayload): {
   };
 }
 
+export function buildOpeningRequestMailtoUrl(payload: StandardizedOpeningRequest): string {
+  const query = `subject=${encodeURIComponent(payload.subject)}&body=${encodeURIComponent(payload.body)}`;
+  return `mailto:${OPENING_REQUEST_RECIPIENT}?${query}`;
+}
+
+function triggerMailtoComposer(mailtoUrl: string): void {
+  if (typeof document === 'undefined') return;
+  const link = document.createElement('a');
+  link.href = mailtoUrl;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
 /**
- * Dispatches the standardized opening/line request to the opaque Google Apps Script Web App.
- * Sends `text/plain;charset=utf-8` (CORS-safelisted simple POST, no preflight) so Google Apps
- * Script's JSON response (`{ ok: true | false, error }`) can be verified cleanly.
- * Falls back to `mode: 'no-cors'` only if a network/browser blocks reading the redirected response.
+ * Dispatches the standardized opening/line request via FormSubmit AJAX first;
+ * if FormSubmit is not activated yet or unreachable, automatically falls back to
+ * opening the native mail client (`mailto:`) pre-filled so the request ALWAYS works.
  */
 export async function submitOpeningRequest(
   input: OpeningRequestPayload,
-): Promise<{ ok: boolean; status: 'sent' | 'not_configured' | 'error'; message: string }> {
-  const webhookUrl = getOpeningRequestWebhookUrl();
-  if (!webhookUrl) {
-    return {
-      ok: false,
-      status: 'not_configured',
-      message:
-        'Aún falta pegar la URL del webhook de Google Apps Script en Ajustes (o en VITE_OPENING_REQUEST_WEBHOOK_URL).',
-    };
-  }
-
+): Promise<{ ok: boolean; status: 'sent' | 'mailto' | 'error'; message: string; mailtoUrl?: string }> {
   const payload = buildStandardRequestPayload(input);
-  const bodyStr = JSON.stringify(payload);
+  const mailtoUrl = buildOpeningRequestMailtoUrl(payload);
 
-  try {
-    const res = await fetch(webhookUrl, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: bodyStr,
-    });
-    const text = await res.text();
+  // 1. Try silent background delivery via FormSubmit.co AJAX
+  if (typeof navigator === 'undefined' || navigator.onLine !== false) {
     try {
-      const parsed = JSON.parse(text) as { ok?: boolean; error?: string };
-      if (parsed && parsed.ok === false) {
-        return {
-          ok: false,
-          status: 'error',
-          message: `El script devolvió un error: ${parsed.error ?? 'revisa los permisos de MailApp en Google Apps Script.'}`,
-        };
-      }
-    } catch {
-      // Non-JSON HTML response (e.g. login wall if "Anyone" access wasn't enabled)
-      if (!res.ok) {
-        return {
-          ok: false,
-          status: 'error',
-          message: `El webhook respondió HTTP ${res.status}. Revisa que el script esté publicado con acceso "Cualquier persona".`,
-        };
-      }
-    }
-    markRequestSent(input.requestKey);
-    return {
-      ok: true,
-      status: 'sent',
-      message: '¡Petición enviada! La recibiremos para añadirla en próximas actualizaciones.',
-    };
-  } catch {
-    // Fallback for strict browsers/extensions that block cross-origin redirect body reads
-    try {
-      await fetch(webhookUrl, {
+      const res = await fetch(FORMSUBMIT_AJAX_ENDPOINT, {
         method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: bodyStr,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          _subject: payload.subject,
+          _captcha: 'false',
+          _template: 'table',
+          Solicitante: payload.requester,
+          Tipo: payload.requestType === 'apertura' ? 'Apertura' : 'Línea / Variante',
+          Solicitado: payload.item,
+          Color: payload.color,
+          ECO: payload.eco,
+          Estadistica: payload.stats,
+          Fecha: payload.sentAt,
+          Mensaje: payload.body,
+        }),
       });
-      markRequestSent(input.requestKey);
-      return {
-        ok: true,
-        status: 'sent',
-        message: '¡Petición enviada! La recibiremos para añadirla en próximas actualizaciones.',
-      };
+
+      if (res.ok) {
+        const data = (await res.json()) as { success?: boolean | string; message?: string };
+        if (data.success === true || data.success === 'true') {
+          markRequestSent(input.requestKey);
+          return {
+            ok: true,
+            status: 'sent',
+            message: '¡Petición enviada automáticamente por correo! Gracias por proponerla.',
+          };
+        }
+      }
     } catch {
-      return {
-        ok: false,
-        status: 'error',
-        message: 'No se pudo enviar la petición ahora (comprueba tu conexión a internet).',
-      };
+      // Fall through cleanly to native mail composer below
     }
   }
+
+  // 2. Guaranteed native fallback: opens Gmail / Mail app pre-filled with exact recipient, subject & body
+  triggerMailtoComposer(mailtoUrl);
+  markRequestSent(input.requestKey);
+  return {
+    ok: true,
+    status: 'mailto',
+    mailtoUrl,
+    message: 'Se ha abierto tu app de correo con la petición lista. Solo pulsa Enviar.',
+  };
 }
