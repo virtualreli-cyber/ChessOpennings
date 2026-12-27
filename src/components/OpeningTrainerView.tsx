@@ -678,10 +678,10 @@ export function OpeningTrainerView({
           </button>
 
           <div className="text-center min-w-0 flex-1">
-            <h2 className="text-sm sm:text-[15px] font-black leading-tight truncate">
+            <h2 className="text-sm sm:text-[15px] font-black leading-tight break-words">
               {openingName}
             </h2>
-            <p className="text-[11px] text-[var(--ink-50)] truncate">
+            <p className="text-xs text-[var(--ink-70)] leading-snug break-words">
               {line.shortName} · <strong className="text-[#FF6600] num-t">★ {lineTaxonomy.definingMoveLabel}</strong> ·{' '}
               {activeChunk.isFullLine ? 'Completa' : `B${activeChunk.index + 1}`}
             </p>
@@ -807,7 +807,7 @@ export function OpeningTrainerView({
 
         {/* Glued Full-Width Lotus Status Bar */}
         <div
-          className={`mt-1.5 mx-1 sm:mx-2 px-3 py-2.5 rounded-xl text-center text-xs sm:text-sm font-bold shrink-0 transition-colors ${
+          className={`mt-1.5 mx-1 sm:mx-2 px-3 py-2.5 rounded-xl text-center text-[13.5px] sm:text-sm font-bold leading-snug shrink-0 transition-colors ${
             bannerIsGreen
               ? 'bg-[#38BA3C] text-white'
               : 'bg-[var(--banner)] text-[var(--ink)]'
@@ -861,7 +861,7 @@ export function OpeningTrainerView({
                   Olvidar
                 </button>
               </div>
-              <p className="text-[11px] text-[var(--ink-70)] leading-snug">
+              <p className="text-[13px] text-[var(--ink-70)] leading-relaxed">
                 Aceptada sin penalización. Puedes explorar tu posición con Stockfish 19 o seguir la rama principal con{' '}
                 <strong>{toSpanishSan(customAltAccepted.expectedSan)}</strong>.
               </p>
@@ -875,10 +875,10 @@ export function OpeningTrainerView({
                       <GitBranch className="w-3 h-3" />
                       Línea existente detectada
                     </div>
-                    <div className="text-xs font-black truncate">
+                    <div className="text-[13px] font-black leading-snug break-words">
                       {wrongFeedback.matchedCatalogLine.line.shortName}
                     </div>
-                    <div className="text-[10px] text-[var(--ink-50)] truncate">
+                    <div className="text-xs text-[var(--ink-50)] leading-snug break-words">
                       {wrongFeedback.matchedCatalogLine.repertoireName}
                     </div>
                   </div>
@@ -940,11 +940,11 @@ export function OpeningTrainerView({
                   </button>
                 )}
               </div>
-              <p className="text-xs leading-snug text-[var(--ink)] font-medium">
+              <p className="text-[14.5px] leading-relaxed text-[var(--ink)] font-medium">
                 {pausedPly.ply.narracion}
               </p>
               {pausedPly.ply.realThreat && (
-                <p className="text-[11px] text-[#C6283B] leading-snug font-semibold">
+                <p className="text-[13.5px] text-[#C6283B] leading-relaxed font-semibold">
                   Amenaza: {pausedPly.ply.realThreat}
                 </p>
               )}

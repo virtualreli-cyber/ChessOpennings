@@ -32,7 +32,7 @@ export function GlossaryChips({ text, variant = 'light' }: GlossaryChipsProps) {
               key={t.key}
               type="button"
               onClick={() => setOpenKey(selected ? null : t.key)}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 transition ${
+              className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 transition ${
                 variant === 'onGreen'
                   ? selected
                     ? 'bg-white text-[#1E7E22]'
@@ -51,7 +51,7 @@ export function GlossaryChips({ text, variant = 'light' }: GlossaryChipsProps) {
 
       {activeTerm && (
         <div
-          className={`rounded-xl px-2.5 py-2 text-[11px] leading-snug flex items-start justify-between gap-2 ${
+          className={`rounded-xl px-3 py-2.5 text-[13.5px] leading-relaxed flex items-start justify-between gap-2 ${
             variant === 'onGreen'
               ? 'bg-black/25 text-white border border-white/25'
               : 'bg-[#1E62D0]/10 border border-[#1E62D0]/25 text-[var(--ink)]'

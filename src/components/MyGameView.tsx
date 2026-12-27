@@ -316,8 +316,8 @@ export function MyGameView({
                 )}
               </div>
 
-              <div className="text-sm font-black leading-tight flex items-center gap-1">
-                <span className="truncate">{fam.label}</span>
+              <div className="text-sm font-black leading-snug flex items-start gap-1">
+                <span className="break-words">{fam.label}</span>
                 {fam.subLines.length > 0 &&
                   (isExpanded ? (
                     <ChevronUp className="w-3.5 h-3.5 text-[var(--ink-50)] shrink-0" />
@@ -370,7 +370,7 @@ export function MyGameView({
                 className="px-3 py-2 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="text-xs font-bold truncate">{line.lineLabel}</div>
+                  <div className="text-[13px] font-bold leading-snug break-words">{line.lineLabel}</div>
                   <div className="text-[10px] text-[var(--ink-50)] num-t">
                     {line.games} {line.games === 1 ? 'partida' : 'partidas'} ·{' '}
                     <strong
@@ -421,12 +421,12 @@ export function MyGameView({
       <div key={line.key} className="lotus-card rounded-2xl p-3 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[10px] font-bold text-[var(--ink-50)] flex items-center gap-1.5">
+            <div className="text-[11px] font-bold text-[var(--ink-50)] flex items-center gap-1.5 flex-wrap">
               <span>{line.userColor === 'w' ? '♔ Blancas' : '♚ Negras'}</span>
               <span>·</span>
-              <span className="truncate">{line.familyLabel}</span>
+              <span className="break-words">{line.familyLabel}</span>
             </div>
-            <div className="text-sm font-black leading-tight mt-0.5 truncate">{line.lineLabel}</div>
+            <div className="text-sm font-black leading-snug mt-0.5 break-words">{line.lineLabel}</div>
           </div>
           <div className="text-right shrink-0">
             <div className={`text-sm font-black num-t ${scoreColor}`}>{line.scorePct}%</div>

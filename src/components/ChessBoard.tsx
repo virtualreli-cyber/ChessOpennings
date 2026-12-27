@@ -6,6 +6,7 @@ import type { Config } from 'chessground/config';
 import type { Key } from 'chessground/types';
 import type { DrawShape } from 'chessground/draw';
 import { BookOpen, Check, X } from 'lucide-react';
+import { sanitizeBoardArrows } from '../engine/boardArrows';
 import type { CoachArrow, PieceColor } from '../types/chess';
 
 export type BoardSquareBadgeKind =
@@ -170,7 +171,8 @@ export function ChessBoard({
 
     const chess = new Chess(fen);
     const turnColor = chess.turn() === 'w' ? 'white' : 'black';
-    const shapes: DrawShape[] = arrows.map((a) => ({
+    const validArrows = sanitizeBoardArrows(fen, arrows);
+    const shapes: DrawShape[] = validArrows.map((a) => ({
       orig: a.from as Key,
       dest: a.to as Key,
       brush: a.brush,

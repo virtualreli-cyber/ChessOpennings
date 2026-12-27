@@ -121,7 +121,7 @@ export function FundamentalsView({
                 {chapter.levelLabel}
               </span>
             </div>
-            <div className="text-[11px] font-semibold text-[var(--ink-50)] truncate mt-0.5">
+            <div className="text-xs font-semibold text-[var(--ink-70)] leading-snug break-words mt-0.5">
               {chapter.title}
             </div>
           </div>

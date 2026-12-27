@@ -26,6 +26,7 @@ import {
 } from '../engine/moveVisuals';
 import { findRepertoireById } from '../data/openings/repertoires';
 import { speechNarrator } from '../engine/speechNarrator';
+import { useBackHandler } from '../engine/backNavigation';
 import type { AppSettings, CoachArrow, OpeningLine } from '../types/chess';
 import type { BoardSquareHighlight } from '../types/fundamentals';
 
@@ -58,6 +59,11 @@ export function ExplanationsModal({
     Math.max(0, Math.min(totalSteps - 1, initialPlyIndex)),
   );
   const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useBackHandler(true, () => {
+    speechNarrator.stop();
+    onClose();
+  });
 
   useEffect(() => {
     const unsub = speechNarrator.subscribe(setIsSpeaking);
@@ -203,10 +209,10 @@ export function ExplanationsModal({
             {step + 1}/{totalSteps}
           </div>
           <div className="text-center min-w-0 flex-1">
-            <h2 className="text-sm font-black leading-tight truncate">
+            <h2 className="text-sm sm:text-[15px] font-black leading-tight break-words">
               Explicaciones · {openingName}
             </h2>
-            <p className="text-[11px] text-[var(--ink-50)] truncate">
+            <p className="text-xs text-[var(--ink-70)] leading-snug break-words">
               {line.shortName} ({line.eco})
             </p>
           </div>
@@ -377,7 +383,7 @@ export function ExplanationsModal({
               {/* Milestone box explaining what branch this exact move enters */}
               {activeMilestone && (
                 <div
-                  className={`rounded-xl px-2.5 py-1.5 text-[11.5px] leading-snug font-semibold ${
+                  className={`rounded-xl px-3 py-2 text-[13.5px] leading-relaxed font-semibold ${
                     activeMilestone.isDefiningMove
                       ? 'bg-[#FF6600]/12 border border-[#FF6600]/35 text-[var(--ink)]'
                       : 'bg-[#1E62D0]/10 border border-[#1E62D0]/25 text-[var(--ink)]'
@@ -388,14 +394,14 @@ export function ExplanationsModal({
               )}
 
               {/* Single clear, non-redundant move explanation */}
-              <p className="text-[13px] font-medium leading-relaxed text-[var(--ink)]">
+              <p className="text-[15px] font-medium leading-relaxed text-[var(--ink)]">
                 {currentPly.narracion}
               </p>
 
               {/* Show concrete tactical threat ONLY when the move genuinely threatens/checks/pins */}
               {currentPly.realThreat && (
-                <div className="flex items-start gap-1.5 rounded-xl bg-[#C6283B]/10 border border-[#C6283B]/25 px-2.5 py-1.5 text-[11.5px] leading-snug">
-                  <Zap className="w-3.5 h-3.5 text-[#C6283B] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2 rounded-xl bg-[#C6283B]/10 border border-[#C6283B]/25 px-3 py-2 text-[13.5px] leading-relaxed">
+                  <Zap className="w-4 h-4 text-[#C6283B] shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-[#C6283B]">Amenaza concreta: </strong>
                     <span className="text-[var(--ink)]">{currentPly.realThreat}</span>
@@ -409,21 +415,21 @@ export function ExplanationsModal({
               />
             </div>
           ) : isStructureSlide ? (
-            <div className="space-y-2 text-white select-text">
+            <div className="space-y-2.5 text-white select-text">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
                   El plan · 1/3 · Qué hay ahora en el tablero
                 </span>
               </div>
-              <p className="text-[12.5px] font-bold leading-snug">{presentStructureText}</p>
-              <ul className="space-y-1 text-[11.5px] leading-snug text-white/95 pt-1 border-t border-white/25">
+              <p className="text-[14.5px] font-bold leading-relaxed">{presentStructureText}</p>
+              <ul className="space-y-1.5 text-[14px] leading-relaxed text-white/95 pt-1 border-t border-white/25">
                 {presentSnapshot.summaryBullets.map((b, i) => (
-                  <li key={i} className="bg-black/12 rounded-xl px-2.5 py-1.5">
+                  <li key={i} className="bg-black/12 rounded-xl px-3 py-2">
                     • {b}
                   </li>
                 ))}
                 {planDiagnostics.amateurWeaknesses.map((w, i) => (
-                  <li key={`w-${i}`} className="bg-[#991B1B]/45 border border-white/20 rounded-xl px-2.5 py-1.5">
+                  <li key={`w-${i}`} className="bg-[#991B1B]/45 border border-white/20 rounded-xl px-3 py-2">
                     🎯 <strong>Debilidad en rojo:</strong> {w}
                   </li>
                 ))}
@@ -434,18 +440,18 @@ export function ExplanationsModal({
               />
             </div>
           ) : isPlanWhite ? (
-            <div className="space-y-2 text-white select-text">
+            <div className="space-y-2.5 text-white select-text">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
                   El plan · 2/3 · Blancas en adelante (flechas verdes)
                 </span>
               </div>
-              <div className="bg-black/18 border border-white/20 rounded-xl px-2.5 py-1.5 text-[11.5px] leading-snug">
+              <div className="bg-black/18 border border-white/20 rounded-xl px-3 py-2 text-[14px] leading-relaxed">
                 🧭 {planDiagnostics.whiteExpansionHint}
               </div>
-              <ul className="space-y-1.5 text-xs leading-snug font-medium">
+              <ul className="space-y-2 text-[14.5px] leading-relaxed font-medium">
                 {line.plans.planesBlancas.map((p, i) => (
-                  <li key={i} className="bg-black/12 rounded-xl px-2.5 py-1.5">
+                  <li key={i} className="bg-black/12 rounded-xl px-3 py-2">
                     <strong>{i + 1}.</strong> {p}
                   </li>
                 ))}
@@ -456,18 +462,18 @@ export function ExplanationsModal({
               />
             </div>
           ) : (
-            <div className="space-y-2 text-white select-text">
+            <div className="space-y-2.5 text-white select-text">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
                   El plan · 3/3 · Negras en adelante (flechas naranjas)
                 </span>
               </div>
-              <div className="bg-black/18 border border-white/20 rounded-xl px-2.5 py-1.5 text-[11.5px] leading-snug">
+              <div className="bg-black/18 border border-white/20 rounded-xl px-3 py-2 text-[14px] leading-relaxed">
                 🧭 {planDiagnostics.blackExpansionHint}
               </div>
-              <ul className="space-y-1.5 text-xs leading-snug font-medium">
+              <ul className="space-y-2 text-[14.5px] leading-relaxed font-medium">
                 {line.plans.planesNegras.map((p, i) => (
-                  <li key={i} className="bg-black/12 rounded-xl px-2.5 py-1.5">
+                  <li key={i} className="bg-black/12 rounded-xl px-3 py-2">
                     <strong>{i + 1}.</strong> {p}
                   </li>
                 ))}

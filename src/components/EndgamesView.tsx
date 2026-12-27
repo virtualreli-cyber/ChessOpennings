@@ -221,8 +221,8 @@ export function EndgamesView({
           </button>
 
           <div className="text-center min-w-0 flex-1">
-            <h2 className="text-sm sm:text-base font-black truncate">{selected.title}</h2>
-            <p className="text-[11px] text-[var(--ink-50)]">
+            <h2 className="text-sm sm:text-base font-black leading-snug break-words">{selected.title}</h2>
+            <p className="text-xs text-[var(--ink-70)] leading-snug">
               {selected.originTag} · {selected.verifiedEvalLabel}
             </p>
           </div>

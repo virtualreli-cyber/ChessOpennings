@@ -5,6 +5,7 @@ import { MasteryInfoModal, type MasteryInfoTarget } from './MasteryInfoModal';
 import { BLACK_REPERTOIRES, WHITE_REPERTOIRES } from '../data/openings/repertoires';
 import { getPositionAtPly } from '../engine/chessNotation';
 import { computeRepertoirePositionStats } from '../engine/srsEngine';
+import { useBackHandler } from '../engine/backNavigation';
 import type { ChunkProgress, OpeningRepertoire, PieceColor } from '../types/chess';
 
 interface OpeningsHomeViewProps {
@@ -85,6 +86,8 @@ export function OpeningsHomeView({
   const [catalogColor, setCatalogColor] = useState<PieceColor | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [nowMs] = useState(() => Date.now());
+
+  useBackHandler(Boolean(catalogColor), () => setCatalogColor(null));
 
   const activeSet = useMemo(() => new Set(activeRepertoireIds), [activeRepertoireIds]);
 
@@ -179,7 +182,9 @@ export function OpeningsHomeView({
           </button>
         </div>
 
-        <div className="text-sm font-black truncate">{shortTitle}</div>
+        <div className="text-sm font-black leading-tight break-words min-h-[2.25rem] flex items-center justify-center">
+          {shortTitle}
+        </div>
 
         <MiniBoardPreview
           fen={preview.fen}
@@ -333,7 +338,7 @@ export function OpeningsHomeView({
                         <span className="num-t">{rep.lines.length} líneas</span>
                       </div>
 
-                      <div className="text-xs font-black leading-tight line-clamp-2 min-h-[2rem]">
+                      <div className="text-[13px] font-black leading-snug break-words">
                         {rep.name}
                       </div>
 
@@ -343,7 +348,7 @@ export function OpeningsHomeView({
                         lastMove={preview.lastMove}
                       />
 
-                      <p className="text-[10px] text-[var(--ink-50)] leading-snug line-clamp-2 min-h-[1.75rem]">
+                      <p className="text-xs text-[var(--ink-70)] leading-snug">
                         {rep.tagline}
                       </p>
                     </div>

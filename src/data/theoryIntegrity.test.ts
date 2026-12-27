@@ -80,6 +80,7 @@ import { queryLocalOpeningBook } from '../services/lichessExplorerService';
 import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
+import { isSingleStepPieceGeometry, sanitizeBoardArrows } from '../engine/boardArrows';
 
 describe('26 Complete Openings (13 White, 13 Black) = 180 Verified Lines', () => {
   it('exposes 26 general openings (13 White, 13 Black) with 180 unique named variations', () => {
@@ -1250,5 +1251,68 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(totalDemoPlies).toBeGreaterThanOrEqual(140);
     expect(totalExercises).toBeGreaterThanOrEqual(72);
     expect(totalMultiMove).toBeGreaterThanOrEqual(48);
+  });
+
+  it('decomposes geometrically impossible piece arrows (e.g. Rh8->c7) into legal 2-move paths everywhere', () => {
+    // Rook on h8 trying to point diagonally to c7 (clear 8th rank) -> Tc8 (h8->c8) and Tc7 (c8->c7)
+    const rookClearFen = '7r/4k3/8/8/8/8/8/4K3 b - - 0 1';
+    expect(sanitizeBoardArrows(rookClearFen, [{ from: 'h8', to: 'c7', brush: 'green' }])).toEqual([
+      { from: 'h8', to: 'c8', brush: 'green' },
+      { from: 'c8', to: 'c7', brush: 'green' },
+    ]);
+
+    // When the 8th rank is blocked by own King on e8 -> smartly routes via clear path Th7 (h8->h7) and Tc7 (h7->c7)
+    const rookBlockedFen = '4k2r/8/8/8/8/8/8/4K3 b - - 0 1';
+    expect(sanitizeBoardArrows(rookBlockedFen, [{ from: 'h8', to: 'c7', brush: 'green' }])).toEqual([
+      { from: 'h8', to: 'h7', brush: 'green' },
+      { from: 'h7', to: 'c7', brush: 'green' },
+    ]);
+
+    // Knight 2-hop maneuver b1 -> d5 -> splits cleanly into 2 legal L-jumps
+    const knightFen = '4k3/8/8/8/8/8/8/1N2K3 w - - 0 1';
+    const knightArrows = sanitizeBoardArrows(knightFen, [{ from: 'b1', to: 'd5', brush: 'blue' }]);
+    expect(knightArrows).toHaveLength(2);
+    expect(knightArrows[0].from).toBe('b1');
+    expect(knightArrows[1].to).toBe('d5');
+    expect(knightArrows[0].to).toBe(knightArrows[1].from);
+    expect(isSingleStepPieceGeometry('n', 'w', knightArrows[0].from, knightArrows[0].to)).toBe(true);
+    expect(isSingleStepPieceGeometry('n', 'w', knightArrows[1].from, knightArrows[1].to)).toBe(true);
+
+    // Opposite-color bishop arrow is impossible -> omitted
+    const bishopFen = '4k3/8/8/8/8/8/8/2B1K3 w - - 0 1'; // c1 is dark square, e4 is light square
+    expect(sanitizeBoardArrows(bishopFen, [{ from: 'c1', to: 'e4', brush: 'red' }])).toEqual([]);
+
+    // Same-color bishop 2-step -> splits cleanly into 2 diagonals
+    const bishopSame = sanitizeBoardArrows(bishopFen, [{ from: 'c1', to: 'e5', brush: 'green' }]);
+    expect(bishopSame).toHaveLength(2);
+    expect(isSingleStepPieceGeometry('b', 'w', bishopSame[0].from, bishopSame[0].to)).toBe(true);
+    expect(isSingleStepPieceGeometry('b', 'w', bishopSame[1].from, bishopSame[1].to)).toBe(true);
+
+    // Verify ALL theory slides across Fundamentos, Finales & Peones have 0 impossible piece arrows after sanitization
+    const allChapters = [
+      ...FUNDAMENTALS_CHAPTERS,
+      ...ENDGAME_CHAPTERS,
+      ...PAWN_STRUCTURE_CHAPTERS,
+    ];
+    for (const ch of allChapters) {
+      for (const sec of ch.sections) {
+        for (const lesson of sec.lessons) {
+          for (const slide of lesson.theorySteps ?? []) {
+            if (!slide.arrows || slide.arrows.length === 0) continue;
+            const chess = new Chess(slide.fen);
+            const clean = sanitizeBoardArrows(slide.fen, slide.arrows);
+            for (const a of clean) {
+              const p = chess.get(a.from as never);
+              if (p) {
+                expect(
+                  isSingleStepPieceGeometry(p.type, p.color, a.from, a.to),
+                  `Invalid arrow ${a.from}->${a.to} for ${p.color}${p.type} in ${lesson.id}`,
+                ).toBe(true);
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });

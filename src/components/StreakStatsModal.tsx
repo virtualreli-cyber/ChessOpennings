@@ -267,7 +267,7 @@ export function StreakStatsModal({
                       >
                         <Shield className="w-3.5 h-3.5" />
                       </span>
-                      <span className="text-xs font-black truncate">{rep.name}</span>
+                      <span className="text-[13px] font-black leading-snug break-words">{rep.name}</span>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 text-[11px] font-black num-t">

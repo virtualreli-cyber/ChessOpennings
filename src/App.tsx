@@ -47,6 +47,7 @@ import {
 } from './engine/srsEngine';
 import { soundEngine } from './engine/soundEngine';
 import { speechNarrator } from './engine/speechNarrator';
+import { initBackNavigationGuard, setRootBackHandler } from './engine/backNavigation';
 import {
   DEFAULT_SETTINGS,
   type AppSettings,
@@ -114,6 +115,8 @@ export function App() {
   const [activeRepertoireId, setActiveRepertoireId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [backHomeToast, setBackHomeToast] = useState(false);
+  const backToastTimerRef = useRef<number | null>(null);
 
   // Phase 4 (Firebase Auth + Cloud Sync) & Phase 5 (Offline state)
   const [authUser, setAuthUser] = useState<FirebaseUser | null>(null);
@@ -516,6 +519,65 @@ export function App() {
     scheduleBackgroundSync(authUser?.uid);
   };
 
+  // Mobile hardware / gesture Back button guard: navigates back cleanly instead of exiting the app!
+  useEffect(() => {
+    const cleanup = initBackNavigationGuard();
+    return () => {
+      cleanup();
+      if (backToastTimerRef.current) window.clearTimeout(backToastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    setRootBackHandler(() => {
+      speechNarrator.stop();
+      if (globalQuiz) {
+        setGlobalQuiz(null);
+        void refreshData();
+        return true;
+      }
+      if (trainerSession) {
+        setTrainerSession(null);
+        return true;
+      }
+      if (statsOpen) {
+        setStatsOpen(false);
+        return true;
+      }
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return true;
+      }
+      if (activeRepertoireId) {
+        setActiveRepertoireId(null);
+        return true;
+      }
+      if (mainTab !== 'learn') {
+        setMainTab('learn');
+        return true;
+      }
+      if (learnSubTab !== 'openings') {
+        setLearnSubTab('openings');
+        return true;
+      }
+      // Already on root screen: stay inside app and show brief friendly toast
+      setBackHomeToast(true);
+      if (backToastTimerRef.current) window.clearTimeout(backToastTimerRef.current);
+      backToastTimerRef.current = window.setTimeout(() => setBackHomeToast(false), 2000);
+      return true;
+    });
+    return () => setRootBackHandler(null);
+  }, [
+    globalQuiz,
+    trainerSession,
+    statsOpen,
+    settingsOpen,
+    activeRepertoireId,
+    mainTab,
+    learnSubTab,
+    refreshData,
+  ]);
+
   if (trainerSession) {
     return (
       <Suspense fallback={<ViewFallback />}>
@@ -560,24 +622,24 @@ export function App() {
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--page)] text-[var(--ink)] transition-colors duration-200">
       <header className="sticky top-0 z-30 bg-[var(--page)]/95 backdrop-blur-md border-b border-[var(--border)]">
-        <div className="max-w-[680px] mx-auto px-3 h-12 flex items-center justify-between">
+        <div className="max-w-[680px] mx-auto px-3 min-h-12 py-1.5 flex items-center justify-between gap-2">
           {settingsOpen ? (
             <button
               type="button"
               onClick={() => setSettingsOpen(false)}
-              className="flex items-center gap-1.5 font-black text-sm"
+              className="flex items-center gap-1.5 font-black text-sm text-left leading-tight"
             >
-              <ArrowLeft className="w-5 h-5" />
-              Ajustes y Voces
+              <ArrowLeft className="w-5 h-5 shrink-0" />
+              <span>Ajustes y Voces</span>
             </button>
           ) : showingCourse && activeRepertoire ? (
             <button
               type="button"
               onClick={() => setActiveRepertoireId(null)}
-              className="flex items-center gap-1.5 font-black text-base truncate"
+              className="flex items-center gap-1.5 font-black text-[15px] sm:text-base text-left leading-tight min-w-0"
             >
               <ArrowLeft className="w-5 h-5 shrink-0" />
-              <span className="truncate">{activeRepertoire.name}</span>
+              <span className="break-words">{activeRepertoire.name}</span>
             </button>
           ) : (
             <button
@@ -949,6 +1011,12 @@ export function App() {
             }}
           />
         </Suspense>
+      )}
+
+      {backHomeToast && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#1C1B1A]/92 text-white text-xs font-bold shadow-lg pointer-events-none whitespace-nowrap">
+          Estás en la pantalla principal
+        </div>
       )}
 
       <nav className="fixed bottom-3 inset-x-0 z-40 pointer-events-none px-3 pb-safe">

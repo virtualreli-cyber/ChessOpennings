@@ -443,8 +443,10 @@ export function RandomQuizModal({
           </button>
 
           <div className="text-center min-w-0 flex-1">
-            <h2 className="text-sm font-black leading-tight truncate">{activeOpeningName}</h2>
-            <p className="text-[11px] text-[var(--ink-50)] truncate">
+            <h2 className="text-sm sm:text-[15px] font-black leading-tight break-words">
+              {activeOpeningName}
+            </h2>
+            <p className="text-xs text-[var(--ink-70)] leading-snug break-words">
               {current ? `${current.line.shortName} · ${current.line.eco}` : title}
             </p>
           </div>
@@ -539,7 +541,7 @@ export function RandomQuizModal({
         )}
 
         {cardState === 'wrong' && expected && (
-          <div className="mt-1.5 mx-1 px-3 py-2 rounded-xl bg-[var(--banner)] text-center text-xs font-bold">
+          <div className="mt-1.5 mx-1 px-3 py-2.5 rounded-xl bg-[var(--banner)] text-center text-[14px] leading-snug font-bold">
             <span className="text-[#E53935]">{toSpanishSan(wrongSan)}</span> es un error.{' '}
             <span className="text-[#2F8D1B]">{toSpanishSan(expected.san)}</span> es mucho mejor.
           </div>

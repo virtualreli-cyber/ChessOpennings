@@ -181,7 +181,7 @@ export function DailyWorkoutView({
                   className="w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] transition"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-black truncate">{m.lineName}</div>
+                    <div className="text-[13px] font-black leading-snug break-words">{m.lineName}</div>
                     <div className="text-[11px] text-[var(--ink-50)]">
                       Jugada {formatMoveNumber(m.plyIndex)} · Fallos: <strong className="text-[#E53935]">{m.failCount}</strong> · Teoría:{' '}
                       <strong className="text-[#2F8D1B]">{toSpanishSan(m.expectedSan)}</strong>
@@ -242,8 +242,8 @@ export function DailyWorkoutView({
                     {item.effectiveSteps}/10 · {item.line.eco}
                   </span>
                 </div>
-                <div className="text-sm font-black mt-1 truncate">{item.line.shortName}</div>
-                <div className="text-[11px] text-[var(--ink-50)] truncate">
+                <div className="text-sm font-black mt-1 leading-snug break-words">{item.line.shortName}</div>
+                <div className="text-xs text-[var(--ink-70)] leading-snug">
                   {item.chunk.title}
                 </div>
               </div>

@@ -27,6 +27,7 @@ import {
 import { ChessBoard, type BoardSquareBadgeKind } from './ChessBoard';
 import { EvalBar } from './EvalBar';
 import { stockfish } from '../engine/stockfishService';
+import { useBackHandler } from '../engine/backNavigation';
 import {
   formatEval,
   formatMoveNumber,
@@ -262,6 +263,10 @@ export function UnifiedLichessAnalyzer({
   onClose,
 }: UnifiedLichessAnalyzerProps) {
   const defaultOrientation: PieceColor = initialOrientation ?? record?.userColor ?? 'w';
+
+  useBackHandler(Boolean(onClose), () => {
+    onClose?.();
+  });
   const [rootFen, setRootFen] = useState<string>(
     () => initialFen ?? record?.moves[0]?.fenBefore ?? new Chess().fen(),
   );

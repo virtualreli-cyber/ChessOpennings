@@ -1363,7 +1363,8 @@ export const PAWN_CHAPTERS_4_TO_6: FundamentalChapter[] = [
                   'En la estructura Scheveningen las negras colocan sus peones centrales en d6 y e6. Aunque parece modesta, esta pareja forma un escudo elástico que vigila las cuatro casillas clave de la quinta fila (c5, d5, e5 y f5). Además, como el negro ya cambió su peón de c, dispone de la columna semiabierta «c» para presionar el flanco de dama blanco mientras espera el momento exacto de liberar el centro con ...d5.',
                 tip: 'En la Scheveningen, tus piezas pesadas trabajan en la columna c (...Tac8) y tus peones d6-e6 aguantan el centro hasta que puedas romper con ...d5.',
                 arrows: [
-                  { from: 'a8', to: 'c2', brush: 'green' },
+                  { from: 'a8', to: 'c8', brush: 'green' },
+                  { from: 'c8', to: 'c2', brush: 'green' },
                   { from: 'd6', to: 'd5', brush: 'blue' },
                 ],
                 highlightSquares: [

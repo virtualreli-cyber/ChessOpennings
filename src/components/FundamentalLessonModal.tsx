@@ -23,6 +23,7 @@ import { buildOpeningMoveVisuals } from '../engine/moveVisuals';
 import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
 import { soundEngine } from '../engine/soundEngine';
 import { speechNarrator } from '../engine/speechNarrator';
+import { useBackHandler } from '../engine/backNavigation';
 import type { AppSettings, CoachArrow } from '../types/chess';
 import type { FundamentalLesson, FundamentalSection } from '../types/fundamentals';
 
@@ -68,6 +69,11 @@ export function FundamentalLessonModal({
   const [finished, setFinished] = useState(false);
   const [advancingNext, setAdvancingNext] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useBackHandler(true, () => {
+    speechNarrator.stop();
+    onClose();
+  });
 
   // Theory stepper state (with animated multi-move demoMoves sub-step!)
   const [theoryIdx, setTheoryIdx] = useState(0);
@@ -558,10 +564,12 @@ export function FundamentalLessonModal({
                 )}
               </span>
               <div className="min-w-0">
-                <div className="text-[10px] font-black uppercase tracking-wider text-[var(--ink-50)] truncate">
+                <div className="text-[11px] font-black uppercase tracking-wider text-[var(--ink-50)] leading-tight break-words">
                   Sección {section.number} · {section.title}
                 </div>
-                <h2 className="text-sm font-black leading-tight truncate">{lesson.title}</h2>
+                <h2 className="text-sm sm:text-[15px] font-black leading-snug break-words">
+                  {lesson.title}
+                </h2>
               </div>
             </div>
 
@@ -639,7 +647,7 @@ export function FundamentalLessonModal({
             {/* Inner-Scrollable Didactic Explanation Box */}
             <div className="flex-1 min-h-0 rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 overflow-y-auto overscroll-contain touch-pan-y space-y-2 select-text">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h3 className="text-sm font-black leading-snug" style={{ color: accentColor }}>
+                <h3 className="text-[15px] sm:text-base font-black leading-snug" style={{ color: accentColor }}>
                   {currentTheory.headline}
                 </h3>
                 {theoryDemoState.totalDemos > 0 && (
@@ -665,23 +673,23 @@ export function FundamentalLessonModal({
               </div>
 
               {theoryDemoState.activeDemoMove ? (
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[var(--orange-soft)] text-[#FF6600] text-xs font-black num-t">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--orange-soft)] text-[#FF6600] text-[13px] font-black num-t">
                     Movimiento {theoryDemoState.activeDemoMove.stepNum}:{' '}
                     {theoryDemoState.activeDemoMove.sanEs}
                   </div>
-                  <p className="text-xs sm:text-sm text-[var(--ink)] font-medium leading-relaxed">
+                  <p className="text-[15px] text-[var(--ink)] font-medium leading-relaxed">
                     {theoryDemoState.activeDemoMove.caption}
                   </p>
                   <GlossaryChips text={theoryDemoState.activeDemoMove.caption} />
                 </div>
               ) : (
                 <>
-                  <p className="text-xs sm:text-sm text-[var(--ink-70)] leading-relaxed">
+                  <p className="text-[15px] text-[var(--ink)] leading-relaxed">
                     {currentTheory.explanation}
                   </p>
                   {currentTheory.tip && (
-                    <div className="rounded-xl bg-[var(--orange-soft)] border border-[#FF6600]/25 px-3 py-2 text-xs text-[var(--ink)]">
+                    <div className="rounded-xl bg-[var(--orange-soft)] border border-[#FF6600]/25 px-3 py-2.5 text-[14px] leading-relaxed text-[var(--ink)]">
                       <strong className="text-[#FF6600]">Clave:</strong> {currentTheory.tip}
                     </div>
                   )}
@@ -728,32 +736,32 @@ export function FundamentalLessonModal({
             >
               {practiceState === 'wrong' ? (
                 <>
-                  <div className="text-xs font-black text-[#E53935]">{feedbackTitle}</div>
-                  <p className="text-xs text-[var(--ink-70)] leading-relaxed">{feedbackText}</p>
+                  <div className="text-sm font-black text-[#E53935]">{feedbackTitle}</div>
+                  <p className="text-[14.5px] text-[var(--ink)] leading-relaxed">{feedbackText}</p>
                   <GlossaryChips text={feedbackText} />
                 </>
               ) : practiceState === 'ex_done' || practiceState === 'step_ok' ? (
                 <>
-                  <div className="text-xs font-black text-[#2F8D1B] inline-flex items-center gap-1">
+                  <div className="text-sm font-black text-[#2F8D1B] inline-flex items-center gap-1">
                     <Check className="w-4 h-4" strokeWidth={3} />
                     {feedbackTitle}
                   </div>
-                  <p className="text-xs text-[var(--ink-70)] leading-relaxed">{feedbackText}</p>
+                  <p className="text-[14.5px] text-[var(--ink)] leading-relaxed">{feedbackText}</p>
                   <GlossaryChips text={feedbackText} />
                 </>
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-[10px] font-black uppercase tracking-wider text-[var(--ink-50)]">
+                    <div className="text-[11px] font-black uppercase tracking-wider text-[var(--ink-50)]">
                       Tu turno ({currentExercise.orientation === 'w' ? '♔ Blancas' : '♚ Negras'})
                     </div>
                     {currentExercise.steps.length > 1 && (
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] text-[10px] font-black text-[var(--ink-70)] num-t">
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--inset)] text-[11px] font-black text-[var(--ink-70)] num-t">
                         Jugada {stepIdx + 1} de {currentExercise.steps.length}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm font-bold text-[var(--ink)] leading-snug">
+                  <p className="text-[15px] font-bold text-[var(--ink)] leading-relaxed">
                     {currentExercise.prompt}
                   </p>
                   <GlossaryChips text={currentExercise.prompt} />

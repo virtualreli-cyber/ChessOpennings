@@ -1,4 +1,5 @@
 import { Calendar, Flame, Star, TrendingDown, X } from 'lucide-react';
+import { useBackHandler } from '../engine/backNavigation';
 
 export interface MasteryInfoTarget {
   label: string;
@@ -19,6 +20,7 @@ interface MasteryInfoModalProps {
  * triggered ONLY when tapping a mastery ring/icon.
  */
 export function MasteryInfoModal({ target, onClose }: MasteryInfoModalProps) {
+  useBackHandler(true, onClose);
   const circumference = 2 * Math.PI * 32;
   const filled = (Math.max(0, Math.min(10, target.steps)) / 10) * circumference;
 
@@ -36,7 +38,7 @@ export function MasteryInfoModal({ target, onClose }: MasteryInfoModalProps) {
             <div className="text-[11px] font-black uppercase tracking-wider text-[#FF6600]">
               Nivel de dominio
             </div>
-            <h3 className="text-base font-black leading-tight truncate mt-0.5">{target.label}</h3>
+            <h3 className="text-base font-black leading-snug break-words mt-0.5">{target.label}</h3>
           </div>
           <button
             type="button"
