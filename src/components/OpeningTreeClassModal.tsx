@@ -33,6 +33,7 @@ import {
 } from '../engine/openingTree';
 import {
   analyzeWhatIfMove,
+  saveCachedWhatIfBranch,
   type WhatIfBranch,
 } from '../engine/whatIfEngine';
 import {
@@ -136,6 +137,7 @@ export function OpeningTreeClassModal({
 
   const analysisSeqRef = useRef(0);
   const textBoxRef = useRef<HTMLDivElement | null>(null);
+  const breadcrumbScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -214,6 +216,24 @@ export function OpeningTreeClassModal({
   const topWhatIfStep = topWhatIf ? topWhatIf.branch.steps[topWhatIf.stepIdx] : null;
 
   const isPlanSlide = !topWhatIf && !activeSideline && Boolean(currentNode?.endingLine) && planSlide > 0;
+
+  // Auto-scroll breadcrumb strip so the active/latest move is ALWAYS visible
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const container = breadcrumbScrollRef.current;
+      if (!container) return;
+      const activeEl = container.querySelector<HTMLElement>('[data-breadcrumb-active="true"]');
+      if (!activeEl) return;
+      const allChips = container.querySelectorAll<HTMLElement>('[data-breadcrumb-chip="true"]');
+      const isLast = allChips.length > 0 && allChips[allChips.length - 1] === activeEl;
+      if (isLast) {
+        container.scrollTo({ left: container.scrollWidth, behavior: 'smooth' });
+      } else {
+        activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [currentNodeId, pathNodes.length, activeSideline?.ref.id, whatIfStack.length, isPlanSlide]);
   const isStructureSlide = isPlanSlide && planSlide === 1;
   const isPlanWhite = isPlanSlide && planSlide === 2;
   const isPlanBlack = isPlanSlide && planSlide === 3;
@@ -523,14 +543,22 @@ export function OpeningTreeClassModal({
         isCheck: branch.triggerSan.includes('+'),
       });
 
+      const shouldUpgradeWithGroq =
+        Boolean(settings.groqApiKey?.trim()) &&
+        !branch.aiEnhanced &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false);
+
+      if (shouldUpgradeWithGroq) {
+        setGroqPendingBranchId(branch.id);
+      }
+
       setWhatIfStack((prev) => [
         ...prev,
         { branch, stepIdx: 0, originNodeId: params.originNodeId },
       ]);
 
       // Optional non-blocking Groq AI narrative + synchronized visuals upgrade
-      if (settings.groqApiKey?.trim()) {
-        setGroqPendingBranchId(branch.id);
+      if (shouldUpgradeWithGroq) {
         void enhanceWhatIfWithGroq(
           branch,
           settings.groqApiKey,
@@ -539,37 +567,38 @@ export function OpeningTreeClassModal({
         )
           .then((ai) => {
             if (!ai) return;
-            setWhatIfStack((prev) =>
-              prev.map((frame) => {
-                if (frame.branch.id !== branch.id) return frame;
+            const upgradedBranch: WhatIfBranch = {
+              ...branch,
+              summary: ai.summary,
+              aiEnhanced: { modelUsed: ai.modelUsed, fromCache: ai.fromCache },
+              steps: branch.steps.map((st, idx) => {
+                const vis = ai.stepVisuals?.[idx];
                 return {
-                  ...frame,
-                  branch: {
-                    ...frame.branch,
-                    summary: ai.summary,
-                    aiEnhanced: { modelUsed: ai.modelUsed, fromCache: ai.fromCache },
-                    steps: frame.branch.steps.map((st, idx) => {
-                      const vis = ai.stepVisuals?.[idx];
-                      return {
-                        ...st,
-                        explanation: ai.stepExplanations[idx] ?? st.explanation,
-                        arrows:
-                          vis && vis.arrows.length > 0
-                            ? sanitizeBoardArrows(st.fenAfter, vis.arrows)
-                            : st.arrows,
-                        highlightSquares:
-                          vis && vis.highlightSquares.length > 0
-                            ? vis.highlightSquares
-                            : st.highlightSquares,
-                        zoneSquares:
-                          vis && vis.zoneSquares.length > 0
-                            ? vis.zoneSquares
-                            : st.zoneSquares,
-                      };
-                    }),
-                  },
+                  ...st,
+                  explanation: ai.stepExplanations[idx] ?? st.explanation,
+                  arrows:
+                    vis && vis.arrows.length > 0
+                      ? sanitizeBoardArrows(st.fenAfter, vis.arrows)
+                      : st.arrows,
+                  highlightSquares:
+                    vis && vis.highlightSquares.length > 0
+                      ? vis.highlightSquares
+                      : st.highlightSquares,
+                  zoneSquares:
+                    vis && vis.zoneSquares.length > 0
+                      ? vis.zoneSquares
+                      : st.zoneSquares,
                 };
               }),
+            };
+            // Persist BOTH Stockfish + Groq narration permanently for this (fen, move)
+            saveCachedWhatIfBranch(upgradedBranch);
+            setWhatIfStack((prev) =>
+              prev.map((frame) =>
+                frame.branch.id === branch.id
+                  ? { ...frame, branch: upgradedBranch }
+                  : frame,
+              ),
             );
           })
           .finally(() => {
@@ -935,8 +964,11 @@ export function OpeningTreeClassModal({
           />
         </div>
 
-        {/* Scrollable Crossroads / Taxonomy Breadcrumb Strip (1-tap jump back to any fork) */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5 pb-0.5">
+        {/* Scrollable Crossroads / Taxonomy Breadcrumb Strip (auto-scrolls to active/last move!) */}
+        <div
+          ref={breadcrumbScrollRef}
+          className="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5 pb-0.5"
+        >
           {pathNodes.map((n, idx) => {
             const isCurrentTree = !activeSideline && whatIfStack.length === 0 && !isPlanSlide && n.id === currentNodeId;
             const label =
@@ -947,6 +979,8 @@ export function OpeningTreeClassModal({
                 {idx > 0 && <ChevronRight className="w-3 h-3 text-[var(--ink-50)] shrink-0" />}
                 <button
                   type="button"
+                  data-breadcrumb-chip="true"
+                  data-breadcrumb-active={isCurrentTree ? 'true' : undefined}
                   onClick={() => {
                     setWhatIfStack([]);
                     setActiveSideline(null);
@@ -975,6 +1009,8 @@ export function OpeningTreeClassModal({
               <ChevronRight className="w-3 h-3 text-[var(--ink-50)] shrink-0" />
               <button
                 type="button"
+                data-breadcrumb-chip="true"
+                data-breadcrumb-active={whatIfStack.length === 0 ? 'true' : undefined}
                 onClick={() => setWhatIfStack([])}
                 className={`px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap ${
                   whatIfStack.length === 0
@@ -994,6 +1030,8 @@ export function OpeningTreeClassModal({
                 <ChevronRight className="w-3 h-3 text-[var(--ink-50)] shrink-0" />
                 <button
                   type="button"
+                  data-breadcrumb-chip="true"
+                  data-breadcrumb-active={active ? 'true' : undefined}
                   onClick={() => setWhatIfStack((prev) => prev.slice(0, i + 1))}
                   className={`px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap ${
                     active ? 'bg-[#2563EB] text-white shadow-xs' : 'bg-[#2563EB]/15 text-[#2563EB]'
@@ -1178,39 +1216,48 @@ export function OpeningTreeClassModal({
               </div>
 
               {groqPendingBranchId === topWhatIf.branch.id ? (
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2563EB]">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  Mejorando relato y flechas con Groq IA…
+                <div className="py-5 px-3 flex flex-col items-center justify-center gap-2 text-center">
+                  <Loader2 className="w-5 h-5 animate-spin text-[#2563EB]" />
+                  <div className="text-sm font-black text-[#1D4ED8] dark:text-blue-300">
+                    Generando explicación con IA…
+                  </div>
+                  <div className="text-[11px] font-medium text-[var(--ink-50)] max-w-[300px]">
+                    Stockfish 19 ya calculó la variante; redactando análisis detallado para esta posición.
+                  </div>
                 </div>
-              ) : topWhatIf.branch.aiEnhanced ? (
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2F8D1B]">
-                  <Sparkles className="w-3 h-3" />
-                  Narrado y marcado con Groq IA{topWhatIf.branch.aiEnhanced.fromCache ? ' (caché)' : ''}
-                </div>
-              ) : null}
+              ) : (
+                <>
+                  {topWhatIf.branch.aiEnhanced && (
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2F8D1B]">
+                      <Sparkles className="w-3 h-3" />
+                      Explicado con Groq IA{topWhatIf.branch.aiEnhanced.fromCache ? ' (memorizado)' : ''}
+                    </div>
+                  )}
 
-              {whatIfError && (
-                <div className="px-3 py-2 rounded-xl bg-[#E53935]/10 text-[#E53935] text-xs font-bold">
-                  {whatIfError}
-                </div>
+                  {whatIfError && (
+                    <div className="px-3 py-2 rounded-xl bg-[#E53935]/10 text-[#E53935] text-xs font-bold">
+                      {whatIfError}
+                    </div>
+                  )}
+
+                  <p className="text-[15px] font-medium leading-relaxed text-[var(--ink)]">
+                    {topWhatIfStep.explanation}
+                  </p>
+
+                  {topWhatIf.stepIdx > 0 && (
+                    <div className="rounded-xl bg-[var(--surface)]/75 border border-[#2563EB]/20 px-3 py-2 text-[13px] leading-relaxed">
+                      <strong className="text-[#1D4ED8] dark:text-blue-300">Resumen: </strong>
+                      {topWhatIf.branch.summary}
+                    </div>
+                  )}
+
+                  <GlossaryChips text={`${topWhatIfStep.explanation} ${topWhatIf.branch.summary}`} />
+
+                  <div className="pt-0.5 text-[11px] text-[var(--ink-50)] font-semibold leading-snug">
+                    💡 Mueve cualquier otra pieza en el tablero (incluso aquí dentro) para volver a calcular con Stockfish 19.
+                  </div>
+                </>
               )}
-
-              <p className="text-[15px] font-medium leading-relaxed text-[var(--ink)]">
-                {topWhatIfStep.explanation}
-              </p>
-
-              {topWhatIf.stepIdx > 0 && (
-                <div className="rounded-xl bg-[var(--surface)]/75 border border-[#2563EB]/20 px-3 py-2 text-[13px] leading-relaxed">
-                  <strong className="text-[#1D4ED8] dark:text-blue-300">Resumen: </strong>
-                  {topWhatIf.branch.summary}
-                </div>
-              )}
-
-              <GlossaryChips text={`${topWhatIfStep.explanation} ${topWhatIf.branch.summary}`} />
-
-              <div className="pt-0.5 text-[11px] text-[var(--ink-50)] font-semibold leading-snug">
-                💡 Mueve cualquier otra pieza en el tablero (incluso aquí dentro) para volver a calcular con Stockfish 19.
-              </div>
             </div>
           ) : activeSideline && sidelineFrame ? (
             <div className="space-y-2.5 select-text">

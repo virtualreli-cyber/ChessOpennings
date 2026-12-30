@@ -1526,6 +1526,39 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(frMilestones.some((m) => m.name.toLowerCase().includes('francesa'))).toBe(true);
     expect(frMilestones.some((m) => m.name.toLowerCase().includes('avance'))).toBe(true);
 
+    // Verify What-If persistent cache normalizes FEN clocks & preserves aiEnhanced narration
+    const {
+      normalizeFenPositionKey,
+      buildWhatIfCacheKey,
+      getCachedWhatIfBranch,
+      saveCachedWhatIfBranch,
+      clearWhatIfBranchCache,
+    } = await import('../engine/whatIfEngine');
+    clearWhatIfBranchCache();
+    expect(
+      normalizeFenPositionKey('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'),
+    ).toBe(
+      normalizeFenPositionKey('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 9 14'),
+    );
+    expect(
+      buildWhatIfCacheKey('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'f3e5'),
+    ).toBe(
+      buildWhatIfCacheKey('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 6 8', 'F3E5'),
+    );
+    saveCachedWhatIfBranch({
+      ...wiBranch!,
+      summary: 'Resumen IA memorizado',
+      aiEnhanced: { modelUsed: 'openai/gpt-oss-120b', fromCache: false },
+    });
+    const hit = getCachedWhatIfBranch(
+      'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 5 9',
+      'f3e5',
+    );
+    expect(hit).not.toBeNull();
+    expect(hit?.summary).toBe('Resumen IA memorizado');
+    expect(hit?.aiEnhanced?.modelUsed).toBe('openai/gpt-oss-120b');
+    clearWhatIfBranchCache();
+
     // Verify Groq service degrades cleanly to null without API key (zero throw)
     const noKeyResult = await enhanceWhatIfWithGroq(wiBranch!, '');
     expect(noKeyResult).toBeNull();

@@ -17,12 +17,18 @@ import {
   syncChessComGames,
   type SyncProgressInfo,
 } from '../services/chessComService';
-import { subscribeBackgroundGamesUpdated } from '../services/backgroundGameSync';
+import {
+  getCachedLibrarySync,
+  loadLibraryOnce,
+  recomputeAndSaveMyGameSnapshot,
+  refreshLibraryCache,
+  setCachedGamesImmediate,
+  subscribeLibraryUpdated,
+} from '../services/gameLibraryCache';
 import { analyzeLichessGameWithStockfish } from '../engine/gameAnalyzer';
 import {
   buildSyncKey,
   clearImportedGamesForAccount,
-  listAnalyzedGames,
   listImportedGames,
   loadGameSyncState,
   saveAnalyzedGame,
@@ -70,13 +76,16 @@ export function LichessAnalysisView({
   const [connectingPlatform, setConnectingPlatform] = useState<GamePlatform | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
 
-  // Locally persisted games + sync metadata (NEVER reloads unnecessarily!)
-  const [storedGames, setStoredGames] = useState<ImportedGameRecord[]>([]);
+  // Locally persisted games + sync metadata (initialized synchronously from RAM cache — 0ms tab switch!)
+  const initialLib = useMemo(() => getCachedLibrarySync(), []);
+  const [storedGames, setStoredGames] = useState<ImportedGameRecord[]>(initialLib.storedGames);
   const [syncStates, setSyncStates] = useState<{
     lichess?: GameSyncState;
     chesscom?: GameSyncState;
-  }>({});
-  const [savedAnalyses, setSavedAnalyses] = useState<Map<string, AnalyzedGameRecord>>(new Map());
+  }>(initialLib.syncStates);
+  const [savedAnalyses, setSavedAnalyses] = useState<Map<string, AnalyzedGameRecord>>(
+    initialLib.savedAnalyses,
+  );
 
   // Live incremental sync job
   const [syncProgress, setSyncProgress] = useState<SyncProgressInfo | null>(null);
@@ -101,32 +110,35 @@ export function LichessAnalysisView({
     if (externalPosition) setSubTab('free');
   }, [externalPosition]);
 
-  const reloadLocalLibrary = useCallback(async () => {
-    const [games, analyses, liSync, ccSync] = await Promise.all([
-      listImportedGames(),
-      listAnalyzedGames(500),
-      settings.lichessProfile?.username
-        ? loadGameSyncState('lichess', settings.lichessProfile.username)
-        : Promise.resolve(undefined),
-      settings.chessComProfile?.username
-        ? loadGameSyncState('chesscom', settings.chessComProfile.username)
-        : Promise.resolve(undefined),
-    ]);
+  const reloadLocalLibrary = useCallback(async (recomputeDiagnostics = false) => {
+    const snap = recomputeDiagnostics
+      ? await (async () => {
+          await recomputeAndSaveMyGameSnapshot(undefined, settings);
+          return getCachedLibrarySync();
+        })()
+      : await refreshLibraryCache(settings);
 
-    setStoredGames(games);
-    const map = new Map<string, AnalyzedGameRecord>();
-    for (const r of analyses) map.set(r.id, r);
-    setSavedAnalyses(map);
-    setSyncStates({ lichess: liSync, chesscom: ccSync });
-  }, [settings.lichessProfile?.username, settings.chessComProfile?.username]);
+    setStoredGames(snap.storedGames);
+    setSavedAnalyses(snap.savedAnalyses);
+    setSyncStates(snap.syncStates);
+  }, [settings]);
 
-  // Read instantly from local device IndexedDB on mount + auto-refresh when background sync saves new games
+  // Read instantly from RAM cache (or once from IndexedDB if cold) + refresh only when new games arrive
   useEffect(() => {
-    void reloadLocalLibrary();
-    return subscribeBackgroundGamesUpdated(() => {
-      void reloadLocalLibrary();
+    if (!getCachedLibrarySync().hydrated) {
+      void loadLibraryOnce(settings).then((snap) => {
+        setStoredGames(snap.storedGames);
+        setSavedAnalyses(snap.savedAnalyses);
+        setSyncStates(snap.syncStates);
+      });
+    }
+    return subscribeLibraryUpdated(() => {
+      const snap = getCachedLibrarySync();
+      setStoredGames(snap.storedGames);
+      setSavedAnalyses(snap.savedAnalyses);
+      setSyncStates(snap.syncStates);
     });
-  }, [reloadLocalLibrary]);
+  }, [settings]);
 
   const runPlatformSync = useCallback(
     async (platform: GamePlatform, username: string) => {
@@ -150,6 +162,7 @@ export function LichessAnalysisView({
                 if (g.createdAt > newestGameAt) newestGameAt = g.createdAt;
               }
               const updated = await listImportedGames();
+              setCachedGamesImmediate(updated);
               setStoredGames(updated);
             },
             onProgress: (info) => setSyncProgress(info),
@@ -165,6 +178,7 @@ export function LichessAnalysisView({
                 if (g.createdAt > newestGameAt) newestGameAt = g.createdAt;
               }
               const updated = await listImportedGames();
+              setCachedGamesImmediate(updated);
               setStoredGames(updated);
               // Persist archive checkpoint right away so stopping midway never loses progress!
               const platformCount = updated.filter(
@@ -196,7 +210,7 @@ export function LichessAnalysisView({
           syncedArchives: Array.from(syncedArchivesSet),
           totalStored: allAfter.length,
         });
-        await reloadLocalLibrary();
+        await reloadLocalLibrary(true);
       } catch (err) {
         if (!ctrl.signal.aborted) {
           setStatusError(
@@ -252,7 +266,7 @@ export function LichessAnalysisView({
       await onUpdateSettings({ chessComProfile: null });
       setChessComInput('');
     }
-    await reloadLocalLibrary();
+    await reloadLocalLibrary(true);
   };
 
   const handleAnalyzeGame = async (game: ImportedGameRecord) => {
@@ -275,7 +289,7 @@ export function LichessAnalysisView({
         onProgress: (cur, tot) => setAnalyzeProgress({ cur, tot }),
       });
       await saveAnalyzedGame(record);
-      await reloadLocalLibrary();
+      await reloadLocalLibrary(true);
       setReviewRecord(record);
     } catch (err) {
       if (!ctrl.signal.aborted) {

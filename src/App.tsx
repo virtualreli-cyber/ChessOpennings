@@ -236,6 +236,19 @@ export function App() {
       if (!bgSyncDoneRef.current) {
         bgSyncDoneRef.current = true;
         triggerSilentGamesSync(s);
+        // Silently warm RAM caches from IndexedDB in idle time so «Analizar» & «Mi juego» open in 0ms
+        window.setTimeout(() => {
+          void import('./services/gameLibraryCache').then(
+            ({ loadLibraryOnce, loadOrBuildMyGameSnapshot }) => {
+              void loadLibraryOnce(s);
+              void loadAllChunkProgress().then((list) => {
+                const pMap = new Map<string, ChunkProgress>();
+                for (const p of list) pMap.set(p.chunkId, p);
+                void loadOrBuildMyGameSnapshot(pMap);
+              });
+            },
+          );
+        }, 250);
       }
     });
     void refreshData();

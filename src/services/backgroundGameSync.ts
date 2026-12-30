@@ -7,6 +7,7 @@ import {
 } from '../db/database';
 import { fetchLichessProfile, syncLichessGames } from './lichessService';
 import { fetchChessComProfile, syncChessComGames } from './chessComService';
+import { recomputeAndSaveMyGameSnapshot } from './gameLibraryCache';
 import type { AppSettings, ChessComProfile, LichessProfile } from '../types/chess';
 
 const MIN_AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes cooldown between automatic checks
@@ -108,7 +109,10 @@ export async function runBackgroundGameSync(
             syncedArchives: prevSync?.syncedArchives ?? [],
             totalStored: stored.length,
           });
-          if (res.totalFetched > 0) notifyGamesUpdated();
+          if (res.totalFetched > 0) {
+            await recomputeAndSaveMyGameSnapshot(undefined, settings);
+            notifyGamesUpdated();
+          }
         } catch {
           // Silent background failure
         }
@@ -161,7 +165,10 @@ export async function runBackgroundGameSync(
             syncedArchives: Array.from(syncedSet),
             totalStored: stored.length,
           });
-          if (res.totalFetched > 0) notifyGamesUpdated();
+          if (res.totalFetched > 0) {
+            await recomputeAndSaveMyGameSnapshot(undefined, settings);
+            notifyGamesUpdated();
+          }
         } catch {
           // Silent background failure
         }

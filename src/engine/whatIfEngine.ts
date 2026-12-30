@@ -15,6 +15,7 @@ export interface WhatIfStep {
   uci: string;
   from: string;
   to: string;
+  captured?: string;
   fenBefore: string;
   fenAfter: string;
   explanation: string;
@@ -22,6 +23,86 @@ export interface WhatIfStep {
   arrows: CoachArrow[];
   highlightSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
   zoneSquares: ZoneSquare[];
+}
+
+const WHATIF_CACHE_KEY = 'chessopennings_whatif_branch_cache_v1';
+const MAX_WHATIF_CACHE = 300;
+const memWhatIfCache = new Map<string, { branch: WhatIfBranch; ts: number }>();
+let memWhatIfLoaded = false;
+
+/**
+ * Strips halfmove/fullmove clocks so identical positions reached through transpositions
+ * share the exact same Stockfish + Groq cache entry.
+ */
+export function normalizeFenPositionKey(fen: string): string {
+  return fen.trim().split(/\s+/).slice(0, 4).join(' ');
+}
+
+export function buildWhatIfCacheKey(fenBefore: string, triggerUci: string): string {
+  return `${normalizeFenPositionKey(fenBefore)}|${triggerUci.trim().toLowerCase()}`;
+}
+
+function hydrateWhatIfCache(): void {
+  if (memWhatIfLoaded) return;
+  memWhatIfLoaded = true;
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const raw = localStorage.getItem(WHATIF_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, { branch: WhatIfBranch; ts: number }>;
+    if (!parsed || typeof parsed !== 'object') return;
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v && v.branch && Array.isArray(v.branch.steps) && v.branch.steps.length > 0) {
+        memWhatIfCache.set(k, v);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function persistWhatIfCache(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    let entries = Array.from(memWhatIfCache.entries());
+    if (entries.length > MAX_WHATIF_CACHE) {
+      entries.sort((a, b) => b[1].ts - a[1].ts);
+      entries = entries.slice(0, MAX_WHATIF_CACHE);
+      memWhatIfCache.clear();
+      for (const [k, v] of entries) memWhatIfCache.set(k, v);
+    }
+    localStorage.setItem(WHATIF_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function getCachedWhatIfBranch(fenBefore: string, triggerUci: string): WhatIfBranch | null {
+  hydrateWhatIfCache();
+  const key = buildWhatIfCacheKey(fenBefore, triggerUci);
+  const hit = memWhatIfCache.get(key);
+  if (!hit) return null;
+  hit.ts = Date.now();
+  return hit.branch;
+}
+
+export function saveCachedWhatIfBranch(branch: WhatIfBranch): void {
+  hydrateWhatIfCache();
+  const key = buildWhatIfCacheKey(branch.triggerFenBefore, branch.triggerUci);
+  memWhatIfCache.set(key, { branch, ts: Date.now() });
+  persistWhatIfCache();
+}
+
+export function clearWhatIfBranchCache(): void {
+  memWhatIfCache.clear();
+  memWhatIfLoaded = true;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(WHATIF_CACHE_KEY);
+    }
+  } catch {
+    // ignore
+  }
 }
 
 export interface WhatIfBranch {
@@ -696,6 +777,7 @@ export function buildWhatIfBranchFromPv(params: {
       uci: item.uci,
       from: item.from,
       to: item.to,
+      captured: item.captured,
       fenBefore: item.fenBefore,
       fenAfter: item.fenAfter,
       explanation: built.explanation,
@@ -755,6 +837,16 @@ export async function analyzeWhatIfMove(params: {
   }
   if (!mv) return null;
 
+  const uci = `${mv.from}${mv.to}${mv.promotion ?? ''}`;
+  const cached = getCachedWhatIfBranch(params.fenBefore, uci);
+  if (cached) {
+    return {
+      ...cached,
+      parentBranchId: params.parentBranchId ?? cached.parentBranchId,
+      anchorLabel: params.anchorLabel ?? cached.anchorLabel,
+    };
+  }
+
   const fenAfter = probe.fen();
   const targetDepth = Math.min(15, Math.max(13, params.depth ?? 14));
   const res = await stockfish.analyzePosition(fenAfter, {
@@ -764,7 +856,7 @@ export async function analyzeWhatIfMove(params: {
   });
 
   const pvUcis = res.lines[0]?.pv ?? (res.bestMove ? [res.bestMove] : []);
-  return buildWhatIfBranchFromPv({
+  const built = buildWhatIfBranchFromPv({
     fenBefore: params.fenBefore,
     playedFrom: params.from,
     playedTo: params.to,
@@ -777,4 +869,6 @@ export async function analyzeWhatIfMove(params: {
     parentBranchId: params.parentBranchId ?? null,
     anchorLabel: params.anchorLabel ?? `${formatMoveNumber(getTurnFromFen(params.fenBefore) === 'w' ? (getFullMoveFromFen(params.fenBefore) - 1) * 2 : (getFullMoveFromFen(params.fenBefore) - 1) * 2 + 1)} ${toSpanishSan(mv.san)}`,
   });
+  if (built) saveCachedWhatIfBranch(built);
+  return built;
 }

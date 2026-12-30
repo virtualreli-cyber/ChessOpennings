@@ -1,7 +1,7 @@
 import { Chess, type Square } from 'chess.js';
 import { sanitizeBoardArrows } from '../engine/boardArrows';
 import { formatEval, formatMoveNumber } from '../engine/chessNotation';
-import type { WhatIfBranch } from '../engine/whatIfEngine';
+import { buildWhatIfCacheKey, type WhatIfBranch } from '../engine/whatIfEngine';
 import type { CoachArrow, ZoneSquare } from '../types/chess';
 
 export interface GroqModelOption {
@@ -44,8 +44,8 @@ export interface GroqNarrationResult {
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS_ENDPOINT = 'https://api.groq.com/openai/v1/models';
-const CACHE_KEY = 'chessopennings_groq_cache_v2';
-const MAX_CACHE_ENTRIES = 150;
+const CACHE_KEY = 'chessopennings_groq_cache_v3';
+const MAX_CACHE_ENTRIES = 250;
 const MODEL_DISCOVERY_TTL_MS = 10 * 60 * 1000;
 const NON_CHAT_MODEL_RE = /whisper|orpheus|guard|safeguard|tts|embed|audio|speech|vision/i;
 const SQ_RE = /^[a-h][1-8]$/;
@@ -88,9 +88,16 @@ function saveCache(cache: Record<string, CachedEntry>): void {
   }
 }
 
+const CAPTURED_PIECE_ES: Record<string, string> = {
+  p: 'peón',
+  n: 'caballo',
+  b: 'alfil',
+  r: 'torre',
+  q: 'dama',
+};
+
 function buildBranchCacheKey(branch: WhatIfBranch): string {
-  const pv = branch.steps.map((s) => s.uci).join(',');
-  return `${branch.triggerFenBefore}|${branch.triggerUci}|${pv}`;
+  return buildWhatIfCacheKey(branch.triggerFenBefore, branch.triggerUci);
 }
 
 function orderedModels(preferredModel?: string): string[] {
@@ -262,8 +269,8 @@ async function callGroqJson(
   try {
     const payload: Record<string, unknown> = {
       model,
-      temperature: 0.35,
-      max_tokens: 1800,
+      temperature: 0.3,
+      max_tokens: 2200,
       messages: [
         {
           role: 'system',
@@ -340,13 +347,18 @@ export async function enhanceWhatIfWithGroq(
   const linesSummary = branch.steps
     .map((s, idx) => {
       const label = `${formatMoveNumber(s.plyIndex)} ${s.sanEs} (${s.from}->${s.to})`;
+      const capStr = s.captured ? ` | Captura: ${CAPTURED_PIECE_ES[s.captured] ?? 'pieza'} en ${s.to}` : '';
+      const nextStep = branch.steps[idx + 1];
+      const nextStr = nextStep
+        ? ` | Siguiente jugada exacta del motor: ${formatMoveNumber(nextStep.plyIndex)} ${nextStep.sanEs}`
+        : '';
       const factsStr = s.facts.length > 0 ? s.facts.join('; ') : 'continuación del motor';
-      return `${idx}. ${label} | FEN tras jugar: ${s.fenAfter} | Hechos verificados: ${factsStr}`;
+      return `${idx}. ${label}${capStr}${nextStr} | FEN tras jugar: ${s.fenAfter} | Hechos verificados: ${factsStr}`;
     })
     .join('\n');
 
   const prompt = [
-    `Eres un maestro de ajedrez español muy claro y cercano (estilo clase práctica para amateurs).`,
+    `Eres un entrenador de ajedrez español muy claro, didáctico y concreto (hablas a jugadores amateurs).`,
     openingName ? `Apertura en estudio: ${openingName}.` : '',
     `El usuario probó una jugada fuera de la línea: ${branch.triggerSanEs} (${branch.deviator === 'w' ? 'Blancas' : 'Negras'}).`,
     `Veredicto EXACTO de Stockfish 19 (prof. ${branch.depth}): ${branch.verdictLabel}. Evaluación antes: ${formatEval(branch.baselineEvalCp)}. Evaluación después: ${formatEval(branch.evalAfterCp, branch.mateAfter)}.`,
@@ -354,8 +366,15 @@ export async function enhanceWhatIfWithGroq(
     linesSummary,
     ``,
     `Devuelve ÚNICAMENTE un JSON válido con este formato exacto:`,
-    `{"summary":"frase breve (1-2 frases) resumiendo por qué es buena/igual/error","steps":[${branch.steps.map((_, i) => `{"text":"explicación jugada ${i} (1-2 frases claras, por qué funciona o falla, sin repetir lo obvio)","arrows":[{"from":"e4","to":"f5","brush":"red"}],"highlights":[{"square":"f7","brush":"yellow"}],"zones":[{"square":"d5","tone":"green"}]}`).join(',')}]}`,
-    `Reglas de texto: usa notación española (C, A, D, T, R). Exactamente ${branch.steps.length} elementos en "steps". Sin markdown, solo JSON.`,
+    `{"summary":"resumen concreto (1-2 frases) nombrando jugada, respuesta del rival, pieza perdida/amenazada y ventaja objetiva","steps":[${branch.steps.map((_, i) => `{"text":"explicación explícita y detallada del paso ${i} (2 frases claras para amateur)","arrows":[{"from":"e4","to":"f5","brush":"red"}],"highlights":[{"square":"f7","brush":"yellow"}],"zones":[{"square":"d5","tone":"green"}]}`).join(',')}]}`,
+    `REGLAS OBLIGATORIAS DE CALIDAD PEDAGÓGICA:`,
+    `- PROHIBIDO usar frases vagas o genéricas como "cae en la trampa", "estaba defendido de forma táctica", "pierde material", "queda clavado" o "tiene un fuerte contragolpe" SIN decir exactamente qué piezas concretas intervienen.`,
+    `- Paso 0 (jugada del alumno):`,
+    `  1) Nombra explícitamente la jugada hecha (ej. ${branch.triggerSanEs}) y qué pieza mueve o qué pieza/peón captura y en qué casilla.`,
+    `  2) Si es error, grave error o imprecisión: nombra la respuesta exacta que castiga (la jugada del paso 1), indica QUÉ pieza concreta queda indefensa, es capturada o queda clavada (y contra qué otra pieza o rey), y explica la ventaja objetiva que obtiene el rival (pieza de más, calidad, peón de más, rey expuesto, con la evaluación ${formatEval(branch.evalAfterCp, branch.mateAfter)}).`,
+    `  3) Si es buena o igualdad: explica exactamente qué casillas controla, qué amenaza crea o cómo mantiene la seguridad y coordinación.`,
+    `- Pasos 1..${branch.steps.length - 1}: explica cada jugada en 2 frases claras para un amateur, nombrando siempre piezas y casillas concretas (ej. "el alfil de c4 ataca f7", "la dama de d1 apunta al caballo de e4", "el caballo no puede moverse porque deja al rey en jaque").`,
+    `- Usa notación española (C, A, D, T, R). Exactamente ${branch.steps.length} elementos en "steps". Sin markdown, solo JSON.`,
     `Reglas de marcas visuales (en cada paso, sobre el "FEN tras jugar"):`,
     `- "arrows" (máx. 2): solo desde una casilla donde HAYA una pieza real en ese FEN y con movimiento geométrico real de esa pieza. Colores: "red" (amenaza/pieza colgada/ataque), "green" (castigo/plan/buena jugada), "yellow" (casilla clave/vigilancia), "blue" (defensa/ruptura/control).`,
     `- "highlights" (máx. 2): círculos en casillas críticas ("red", "green", "yellow", "blue").`,

@@ -12,6 +12,17 @@ import {
   type SolvedPuzzleRecord,
 } from '../types/chess';
 
+import type { MyGameReport } from '../engine/myGameAnalyzer';
+
+export interface CachedMyGameSnapshot {
+  key: 'mygame-v1';
+  computedAt: number;
+  totalGames: number;
+  analyzedCount: number;
+  countsByColor: Record<'all' | 'w' | 'b', { combined: number; lichess: number; chesscom: number }>;
+  reports: Record<string, MyGameReport>;
+}
+
 class ChessOpenningsDB extends Dexie {
   settings!: Table<AppSettings, 'singleton'>;
   chunkProgress!: Table<ChunkProgress, string>;
@@ -21,6 +32,7 @@ class ChessOpenningsDB extends Dexie {
   importedGames!: Table<ImportedGameRecord, string>;
   gameSyncState!: Table<GameSyncState, string>;
   savedQuizSessions!: Table<SavedQuizSession, string>;
+  cachedReports!: Table<CachedMyGameSnapshot, string>;
 
   constructor() {
     super('ChessOpenningsDB_v1');
@@ -45,6 +57,17 @@ class ChessOpenningsDB extends Dexie {
       importedGames: 'id, source, username, createdAt, [source+username], openingEco, result',
       gameSyncState: 'key, source',
       savedQuizSessions: 'scopeKey, updatedAt',
+    });
+    this.version(4).stores({
+      settings: 'id',
+      chunkProgress: 'chunkId, lineId, repertoireId, nextReviewAt, mastery',
+      mistakes: 'id, lineId, chunkId, resolved, updatedAt',
+      analyzedGames: 'id, source, analyzedAt',
+      solvedPuzzles: 'puzzleId, solvedAt',
+      importedGames: 'id, source, username, createdAt, [source+username], openingEco, result',
+      gameSyncState: 'key, source',
+      savedQuizSessions: 'scopeKey, updatedAt',
+      cachedReports: 'key',
     });
   }
 }
@@ -234,6 +257,18 @@ export async function saveGameSyncState(state: GameSyncState): Promise<void> {
 // ============================================================================
 // PERSISTENT IN-PROGRESS FLASHCARD QUIZ SESSIONS ("Mejora tu dominio")
 // ============================================================================
+
+export async function loadCachedMyGameSnapshot(): Promise<CachedMyGameSnapshot | undefined> {
+  return db.cachedReports.get('mygame-v1');
+}
+
+export async function saveCachedMyGameSnapshot(snapshot: CachedMyGameSnapshot): Promise<void> {
+  await db.cachedReports.put(snapshot);
+}
+
+export async function clearCachedMyGameSnapshot(): Promise<void> {
+  await db.cachedReports.delete('mygame-v1');
+}
 
 export async function loadSavedQuizSession(
   scopeKey: string,

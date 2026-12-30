@@ -15,9 +15,13 @@ import {
   TrendingDown,
   Trophy,
 } from 'lucide-react';
-import { listAnalyzedGames, listImportedGames } from '../db/database';
+import type { CachedMyGameSnapshot } from '../db/database';
 import {
-  buildMyGameReport,
+  getCachedMyGameSnapshotSync,
+  loadOrBuildMyGameSnapshot,
+  subscribeLibraryUpdated,
+} from '../services/gameLibraryCache';
+import {
   type DiagnosticScope,
   type OpeningFamilyStat,
   type OpeningLineStat,
@@ -27,12 +31,9 @@ import {
   getSentRequestIds,
   submitOpeningRequest,
 } from '../services/openingRequestService';
-import { subscribeBackgroundGamesUpdated } from '../services/backgroundGameSync';
 import type {
-  AnalyzedGameRecord,
   AppSettings,
   ChunkProgress,
-  ImportedGameRecord,
   PieceColor,
 } from '../types/chess';
 
@@ -85,9 +86,9 @@ export function MyGameView({
   onOpenLine,
   onGoToLinkAccounts,
 }: MyGameViewProps) {
-  const [games, setGames] = useState<ImportedGameRecord[]>([]);
-  const [analyzedMap, setAnalyzedMap] = useState<Map<string, AnalyzedGameRecord>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const initialCache = useMemo(() => getCachedMyGameSnapshotSync(), []);
+  const [snapshot, setSnapshot] = useState<CachedMyGameSnapshot | null>(initialCache.snapshot);
+  const [loading, setLoading] = useState(!initialCache.hydrated);
 
   const [scope, setScope] = useState<DiagnosticScope>('combined');
   const [colorFilter, setColorFilter] = useState<'all' | PieceColor>('all');
@@ -103,50 +104,38 @@ export function MyGameView({
     mailtoUrl?: string;
   } | null>(null);
 
-  const loadLocalData = useCallback(async () => {
-    setLoading(true);
+  const loadSnapshot = useCallback(async () => {
     try {
-      const [imported, analyzed] = await Promise.all([
-        listImportedGames(),
-        listAnalyzedGames(500),
-      ]);
-      setGames(imported);
-      const map = new Map<string, AnalyzedGameRecord>();
-      for (const a of analyzed) map.set(a.id, a);
-      setAnalyzedMap(map);
+      const snap = await loadOrBuildMyGameSnapshot(progressMap);
+      setSnapshot(snap);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [progressMap]);
 
   useEffect(() => {
-    void loadLocalData();
-    return subscribeBackgroundGamesUpdated(() => {
-      void loadLocalData();
-    });
-  }, [loadLocalData]);
-
-  const counts = useMemo(() => {
-    let lichess = 0;
-    let chesscom = 0;
-    for (const g of games) {
-      if (colorFilter !== 'all' && g.userColor !== colorFilter) continue;
-      if (g.source === 'lichess') lichess += 1;
-      else if (g.source === 'chesscom') chesscom += 1;
+    if (!getCachedMyGameSnapshotSync().hydrated) {
+      void loadSnapshot();
     }
-    return { combined: lichess + chesscom, lichess, chesscom };
-  }, [games, colorFilter]);
+    return subscribeLibraryUpdated(() => {
+      const latest = getCachedMyGameSnapshotSync().snapshot;
+      if (latest) {
+        setSnapshot(latest);
+        setLoading(false);
+      } else {
+        void loadSnapshot();
+      }
+    });
+  }, [loadSnapshot]);
+
+  const counts = useMemo(
+    () => snapshot?.countsByColor[colorFilter] ?? { combined: 0, lichess: 0, chesscom: 0 },
+    [snapshot, colorFilter],
+  );
 
   const report = useMemo(
-    () =>
-      buildMyGameReport({
-        games,
-        analyzedMap,
-        progressMap,
-        scope,
-        colorFilter,
-      }),
-    [games, analyzedMap, progressMap, scope, colorFilter],
+    () => snapshot?.reports[`${scope}:${colorFilter}`] ?? null,
+    [snapshot, scope, colorFilter],
   );
 
   const showToast = (kind: 'ok' | 'warn', text: string, mailtoUrl?: string) => {
@@ -522,18 +511,18 @@ export function MyGameView({
     );
   };
 
-  if (loading) {
+  if (loading || !snapshot || !report) {
     return (
       <div className="w-full max-w-[680px] mx-auto px-3 pt-6 pb-24">
         <div className="lotus-card rounded-2xl p-6 text-center text-xs text-[var(--ink-50)]">
-          Analizando tus partidas guardadas...
+          Cargando tus estadísticas guardadas...
         </div>
       </div>
     );
   }
 
   // Empty state if neither Lichess nor Chess.com games have been imported yet
-  if (games.length === 0) {
+  if (snapshot.totalGames === 0) {
     return (
       <div className="w-full max-w-[680px] mx-auto px-3 pt-4 pb-24">
         <div className="lotus-card rounded-3xl p-6 text-center space-y-4">
