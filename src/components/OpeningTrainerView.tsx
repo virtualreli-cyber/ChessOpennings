@@ -7,6 +7,7 @@ import {
   BookOpen,
   Check,
   GitBranch,
+  Loader2,
   RefreshCw,
   RotateCcw,
   Search,
@@ -744,9 +745,14 @@ export function OpeningTrainerView({
                     wrongFeedback.isReasonableAlt ? 'text-[#FF6600]' : 'text-[#E53935]'
                   }`}
                 >
-                  {wrongFeedback.wrongEvalCp !== null
-                    ? formatEval(wrongFeedback.wrongEvalCp)
-                    : '...'}
+                  {wrongFeedback.wrongEvalCp !== null ? (
+                    formatEval(wrongFeedback.wrongEvalCp)
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[var(--ink-50)]">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Analizando…
+                    </span>
+                  )}
                 </strong>
               </span>
             </>
@@ -819,7 +825,12 @@ export function OpeningTrainerView({
               Error anterior
             </span>
           ) : status === 'wrong' && wrongFeedback ? (
-            wrongFeedback.matchedCatalogLine ? (
+            wrongFeedback.wrongEvalCp === null && !wrongFeedback.matchedCatalogLine ? (
+              <span className="inline-flex items-center gap-1.5 text-[#2563EB] font-black">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                Analizando tu jugada ({toSpanishSan(wrongFeedback.wrongSan)}) con Stockfish 19…
+              </span>
+            ) : wrongFeedback.matchedCatalogLine ? (
               <span>
                 <strong className="text-[#2563EB]">{toSpanishSan(wrongFeedback.wrongSan)}</strong> pertenece a otra línea existente:{' '}
                 <strong>{wrongFeedback.matchedCatalogLine.line.shortName}</strong>.

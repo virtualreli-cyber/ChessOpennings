@@ -74,6 +74,9 @@ const OpeningsPathView = lazy(() =>
 const OpeningTrainerView = lazy(() =>
   import('./components/OpeningTrainerView').then((m) => ({ default: m.OpeningTrainerView })),
 );
+const OpeningTreeHubView = lazy(() =>
+  import('./components/OpeningTreeHubView').then((m) => ({ default: m.OpeningTreeHubView })),
+);
 const PawnStructuresView = lazy(() =>
   import('./components/PawnStructuresView').then((m) => ({ default: m.PawnStructuresView })),
 );
@@ -109,7 +112,7 @@ function ViewFallback() {
 }
 
 type MainTab = 'learn' | 'mygame' | 'analyze' | 'puzzles';
-type LearnSubTab = 'fundamentals' | 'openings' | 'pawns' | 'endgames' | 'workout';
+type LearnSubTab = 'fundamentals' | 'openings' | 'tree' | 'pawns' | 'endgames' | 'workout';
 
 export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('learn');
@@ -736,6 +739,7 @@ export function App() {
               [
                 { id: 'fundamentals', label: 'Fundamentos' },
                 { id: 'openings', label: 'Aperturas' },
+                { id: 'tree', label: 'Árbol' },
                 { id: 'pawns', label: 'Peones' },
                 { id: 'endgames', label: 'Finales' },
                 { id: 'workout', label: 'Diario' },
@@ -827,6 +831,12 @@ export function App() {
               }}
               onGoToPawns={() => setLearnSubTab('pawns')}
               onGoToEndgames={() => setLearnSubTab('endgames')}
+            />
+          ) : learnSubTab === 'tree' ? (
+            <OpeningTreeHubView
+              settings={settings}
+              onPracticeLine={(line) => handleOpenTrainer(line, line.chunks[0], false)}
+              onOpenSettings={() => setSettingsOpen(true)}
             />
           ) : learnSubTab === 'openings' ? (
             activeRepertoire ? (

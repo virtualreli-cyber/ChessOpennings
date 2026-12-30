@@ -84,6 +84,9 @@ import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyz
 import { parseInfoLine } from '../engine/stockfishService';
 import { isSingleStepPieceGeometry, sanitizeBoardArrows } from '../engine/boardArrows';
 import { loadOpeningEnrichment } from './openings/enrichmentLoader';
+import { buildOpeningTree } from '../engine/openingTree';
+import { buildWhatIfBranchFromPv } from '../engine/whatIfEngine';
+import { enhanceWhatIfWithGroq } from '../services/groqNarratorService';
 
 describe('32 Complete Openings (17 White, 15 Black) = 216 Verified Lines', () => {
   it('exposes 32 general openings (17 White, 15 Black) with 216 unique named variations', () => {
@@ -1428,4 +1431,87 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
       }
     }
   });
+
+  it('builds valid Opening Trees for ALL 32 openings (216 lines), handles recursive What-If Stockfish PVs, and degrades gracefully without Groq key', async () => {
+    let totalAttachedSidelines = 0;
+    let totalEndingNodes = 0;
+
+    for (const rep of ALL_REPERTOIRES) {
+      const enrich = await loadOpeningEnrichment(rep.id);
+      const tree = buildOpeningTree(rep, enrich);
+      expect(tree.totalLines, `Tree line count mismatch for ${rep.id}`).toBe(rep.lines.length);
+      expect(tree.trunkPathNodeIds.length, `Missing trunk for ${rep.id}`).toBeGreaterThanOrEqual(1);
+
+      const endingCount = Object.values(tree.nodes).filter((n) => Boolean(n.endingLine)).length;
+      expect(endingCount, `Missing ending nodes for ${rep.id}`).toBeGreaterThanOrEqual(1);
+      totalEndingNodes += endingCount;
+
+      for (const node of Object.values(tree.nodes)) {
+        for (const slRef of node.sidelines) {
+          const probe = new Chess(node.fen);
+          const mv = probe.move(slRef.sideline.triggerSan);
+          expect(
+            mv,
+            `Illegal attached sideline ${slRef.id} (${slRef.sideline.triggerSan}) on node ${node.id} of ${rep.id}`,
+          ).not.toBeNull();
+          totalAttachedSidelines += 1;
+        }
+      }
+    }
+
+    expect(totalEndingNodes).toBeGreaterThanOrEqual(180);
+    expect(totalAttachedSidelines).toBeGreaterThanOrEqual(350);
+
+    // Verify French Defense trunk & main forks (1.e4 e6 2.d4 d5 -> multiple branches)
+    const french = findRepertoireById('french')!;
+    const frenchTree = buildOpeningTree(french, await loadOpeningEnrichment('french'));
+    const d5Node = frenchTree.nodes['e4/e6/d4/d5'];
+    expect(d5Node).toBeDefined();
+    expect(d5Node.children.length).toBeGreaterThanOrEqual(3);
+
+    // Verify What-If deterministic builder: Scholar's mate blunder after 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6?? 4.Qxf7#
+    const wiMate = buildWhatIfBranchFromPv({
+      fenBefore: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3',
+      playedFrom: 'g8',
+      playedTo: 'f6',
+      baselineEvalCp: 20,
+      pvUcis: ['h5f7'],
+      evalAfterCp: 9990,
+      mateAfter: 1,
+      depth: 14,
+    });
+    expect(wiMate).not.toBeNull();
+    expect(wiMate?.verdict).toBe('grave_error');
+    expect(wiMate?.steps.length).toBe(2);
+    expect(wiMate?.steps[1].explanation.toLowerCase()).toContain('mate');
+
+    // Verify What-If poisoned pawn / legal 5-ply continuation + arrow sanitization
+    const wiBranch = buildWhatIfBranchFromPv({
+      fenBefore: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+      playedFrom: 'f3',
+      playedTo: 'e5',
+      baselineEvalCp: 30,
+      pvUcis: ['c6e5', 'd2d4', 'e5g6', 'b1c3', 'f8b4'],
+      evalAfterCp: -320,
+      mateAfter: null,
+      depth: 14,
+    });
+    expect(wiBranch).not.toBeNull();
+    expect(wiBranch?.verdict).toBe('grave_error');
+    expect(wiBranch?.steps.length).toBe(6);
+    expect(wiBranch?.steps[0].explanation.toLowerCase()).toContain('peón');
+    for (const st of wiBranch!.steps) {
+      const ch = new Chess(st.fenAfter);
+      for (const a of st.arrows) {
+        const pc = ch.get(a.from as never);
+        if (pc) {
+          expect(isSingleStepPieceGeometry(pc.type, pc.color, a.from, a.to)).toBe(true);
+        }
+      }
+    }
+
+    // Verify Groq service degrades cleanly to null without API key (zero throw)
+    const noKeyResult = await enhanceWhatIfWithGroq(wiBranch!, '');
+    expect(noKeyResult).toBeNull();
+  }, 30_000);
 });

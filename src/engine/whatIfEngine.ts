@@ -1,0 +1,671 @@
+import { Chess, type Square } from 'chess.js';
+import { sanitizeBoardArrows } from './boardArrows';
+import { formatEval, formatMoveNumber, toSpanishSan } from './chessNotation';
+import { stockfish } from './stockfishService';
+import type { CoachArrow, PieceColor } from '../types/chess';
+
+export type WhatIfVerdict = 'buena' | 'igualdad' | 'imprecisa' | 'error' | 'grave_error';
+
+export interface WhatIfStep {
+  index: number; // 0 = deviated move, 1..N = Stockfish PV replies
+  plyIndex: number; // estimated half-move number for move label
+  color: PieceColor;
+  san: string;
+  sanEs: string;
+  uci: string;
+  from: string;
+  to: string;
+  fenBefore: string;
+  fenAfter: string;
+  explanation: string;
+  facts: string[];
+  arrows: CoachArrow[];
+  highlightSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+}
+
+export interface WhatIfBranch {
+  id: string;
+  parentBranchId: string | null;
+  anchorLabel: string;
+  triggerFenBefore: string;
+  triggerUci: string;
+  triggerSan: string;
+  triggerSanEs: string;
+  deviator: PieceColor;
+  baselineEvalCp: number;
+  evalAfterCp: number;
+  mateAfter: number | null;
+  evalDeltaMoverCp: number; // positive = better for deviator, negative = worse for deviator
+  verdict: WhatIfVerdict;
+  verdictLabel: string;
+  summary: string;
+  steps: WhatIfStep[];
+  depth: number;
+  aiEnhanced?: {
+    modelUsed: string;
+    fromCache: boolean;
+  };
+}
+
+const PIECE_VALUE: Record<string, number> = {
+  p: 1,
+  n: 3,
+  b: 3,
+  r: 5,
+  q: 9,
+  k: 0,
+};
+
+const PIECE_NAME_ES: Record<string, string> = {
+  p: 'peón',
+  n: 'caballo',
+  b: 'alfil',
+  r: 'torre',
+  q: 'dama',
+  k: 'rey',
+};
+
+function computeMaterial(chess: Chess, color: PieceColor): number {
+  let sum = 0;
+  for (const row of chess.board()) {
+    for (const sq of row) {
+      if (sq && sq.color === color) sum += PIECE_VALUE[sq.type] ?? 0;
+    }
+  }
+  return sum;
+}
+
+function getTurnFromFen(fen: string): PieceColor {
+  return fen.split(' ')[1] === 'b' ? 'b' : 'w';
+}
+
+function getFullMoveFromFen(fen: string): number {
+  const n = Number(fen.split(' ')[5] ?? '1');
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+}
+
+function countDoubledPawns(chess: Chess, color: PieceColor): number {
+  const files = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (const row of chess.board()) {
+    for (const sq of row) {
+      if (sq && sq.color === color && sq.type === 'p') {
+        files[sq.square.charCodeAt(0) - 97] += 1;
+      }
+    }
+  }
+  return files.reduce((acc, c) => acc + (c > 1 ? c - 1 : 0), 0);
+}
+
+function findAttackedValuableTargets(
+  chessAfter: Chess,
+  moverColor: PieceColor,
+  fromSq: string,
+): Array<{ square: string; type: string; defended: boolean }> {
+  const opp: PieceColor = moverColor === 'w' ? 'b' : 'w';
+  const piece = chessAfter.get(fromSq as Square);
+  if (!piece) return [];
+
+  // Probe legal pseudo-attacks by inspecting verbose moves when it's mover's turn
+  const parts = chessAfter.fen().split(' ');
+  const targets: Array<{ square: string; type: string; defended: boolean }> = [];
+  if (parts[1] === moverColor) return targets;
+
+  // Flip turn temporarily (safe only when opponent king isn't in check; ignore if invalid)
+  const flipped = new Chess(chessAfter.fen());
+  parts[1] = moverColor;
+  parts[3] = '-';
+  try {
+    flipped.load(parts.join(' '));
+  } catch {
+    return targets;
+  }
+
+  const moves = flipped.moves({ square: fromSq as Square, verbose: true });
+  const seen = new Set<string>();
+  for (const m of moves) {
+    if (!m.captured || seen.has(m.to)) continue;
+    const victim = chessAfter.get(m.to as Square);
+    if (!victim || victim.color !== opp) continue;
+    seen.add(m.to);
+    const defended = chessAfter.isAttacked(m.to as Square, opp);
+    targets.push({ square: m.to, type: victim.type, defended });
+  }
+  return targets.sort((a, b) => (PIECE_VALUE[b.type] ?? 0) - (PIECE_VALUE[a.type] ?? 0));
+}
+
+function classifyWhatIfVerdict(
+  evalDeltaMoverCp: number,
+  evalAfterCp: number,
+  mateAfter: number | null,
+  deviator: PieceColor,
+): { verdict: WhatIfVerdict; label: string } {
+  const moverSign = deviator === 'w' ? 1 : -1;
+  const evalMover = evalAfterCp * moverSign;
+
+  if (mateAfter !== null) {
+    const mateForMover = mateAfter * moverSign > 0;
+    const movesToMate = Math.abs(mateAfter);
+    if (mateForMover) {
+      return { verdict: 'buena', label: `Mate a favor en ${movesToMate}` };
+    }
+    return { verdict: 'grave_error', label: `Permite mate en ${movesToMate}` };
+  }
+
+  if (evalDeltaMoverCp <= -280) {
+    return { verdict: 'grave_error', label: `Grave error (${formatEval(evalAfterCp)})` };
+  }
+  if (evalDeltaMoverCp <= -130) {
+    return { verdict: 'error', label: `Error táctico (${formatEval(evalAfterCp)})` };
+  }
+  if (evalDeltaMoverCp <= -60) {
+    return { verdict: 'imprecisa', label: `Imprecisa (${formatEval(evalAfterCp)})` };
+  }
+  if (Math.abs(evalMover) <= 45) {
+    return { verdict: 'igualdad', label: `Igualdad (${formatEval(evalAfterCp)})` };
+  }
+  if (evalDeltaMoverCp >= 35 || evalMover >= 80) {
+    return { verdict: 'buena', label: `Buena jugada (${formatEval(evalAfterCp)})` };
+  }
+  return { verdict: 'igualdad', label: `Jugable (${formatEval(evalAfterCp)})` };
+}
+
+function buildStepExplanationAndVisuals(params: {
+  isTrigger: boolean;
+  san: string;
+  sanEs: string;
+  from: string;
+  to: string;
+  pieceType: string;
+  capturedType?: string;
+  promotion?: string;
+  isCheck: boolean;
+  isCheckmate: boolean;
+  isCastling: boolean;
+  moverColor: PieceColor;
+  fenBefore: string;
+  fenAfter: string;
+  verdict?: WhatIfVerdict;
+  evalAfterCp?: number;
+  evalDeltaMoverCp?: number;
+  mateAfter?: number | null;
+  nextReplySanEs?: string;
+  netMaterialChangeForDeviator?: number;
+  doubledDeltaOpp?: number;
+  isStep1Punishment?: boolean;
+}): {
+  explanation: string;
+  facts: string[];
+  arrows: CoachArrow[];
+  highlightSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+} {
+  const {
+    isTrigger,
+    sanEs,
+    from,
+    to,
+    pieceType,
+    capturedType,
+    promotion,
+    isCheck,
+    isCheckmate,
+    isCastling,
+    moverColor,
+    fenAfter,
+    verdict,
+    evalDeltaMoverCp = 0,
+    nextReplySanEs,
+    netMaterialChangeForDeviator = 0,
+    doubledDeltaOpp = 0,
+    isStep1Punishment = false,
+  } = params;
+
+  const opp: PieceColor = moverColor === 'w' ? 'b' : 'w';
+  const chessAfter = new Chess(fenAfter);
+  const rawArrows: CoachArrow[] = [];
+  const highlights: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }> = [];
+  const facts: string[] = [];
+  const sentences: string[] = [];
+
+  const movedPieceName = PIECE_NAME_ES[pieceType] ?? 'pieza';
+  const capturedName = capturedType ? PIECE_NAME_ES[capturedType] ?? 'pieza' : null;
+  const targets = findAttackedValuableTargets(chessAfter, moverColor, to);
+  const undefendedTargets = targets.filter((t) => !t.defended && t.type !== 'k');
+  const heavyTargets = targets.filter(
+    (t) => ['q', 'r', 'b', 'n'].includes(t.type) && (!t.defended || PIECE_VALUE[t.type] > PIECE_VALUE[pieceType]),
+  );
+
+  // Check if moved piece itself is left hanging (attacked and poorly defended or attacked by lower-value piece)
+  const movedHanging = chessAfter.isAttacked(to as Square, opp) && !chessAfter.isAttacked(to as Square, moverColor);
+
+  if (isCheckmate) {
+    facts.push(`Jaque mate inmediato con ${sanEs}`);
+    sentences.push(`${sanEs} es jaque mate: el rey rival no tiene escape ni bloqueo posible.`);
+    highlights.push({ square: to, brush: 'green' });
+    return { explanation: sentences.join(' '), facts, arrows: [], highlightSquares: highlights };
+  }
+
+  if (isTrigger) {
+    // 1. Capture / Poisoned pawn check
+    if (capturedType === 'p' && evalDeltaMoverCp <= -120) {
+      facts.push(`Captura de peón envenenado en ${to}`);
+      sentences.push(
+        `Comer el peón de ${to} con ${sanEs} parece gratis, pero resulta envenenado${nextReplySanEs ? `: el rival castiga de inmediato con ${nextReplySanEs}` : ''}.`,
+      );
+      highlights.push({ square: to, brush: 'red' });
+    } else if (capturedName && (verdict === 'error' || verdict === 'grave_error')) {
+      facts.push(`Captura arriesgada de ${capturedName} en ${to}`);
+      sentences.push(
+        `${sanEs} captura un ${capturedName} en ${to}, pero concede un fuerte contragolpe${nextReplySanEs ? ` empezando por ${nextReplySanEs}` : ''}.`,
+      );
+      highlights.push({ square: to, brush: 'red' });
+    } else if (capturedName) {
+      facts.push(`Captura ${capturedName} en ${to}`);
+      sentences.push(`${sanEs} captura el ${capturedName} en ${to}.`);
+      highlights.push({ square: to, brush: verdict === 'buena' ? 'green' : 'yellow' });
+    } else if (isCastling) {
+      facts.push('Enroque para asegurar el rey y activar la torre');
+      sentences.push(`${sanEs} pone al rey a salvo y conecta las torres hacia las columnas centrales.`);
+      highlights.push({ square: to, brush: 'green' });
+    } else if (promotion) {
+      facts.push(`Coronación a ${PIECE_NAME_ES[promotion] ?? 'dama'}`);
+      sentences.push(`${sanEs} corona una pieza nueva aumentando de golpe la ventaja material.`);
+      highlights.push({ square: to, brush: 'green' });
+    } else {
+      sentences.push(
+        verdict === 'grave_error' || verdict === 'error'
+          ? `${sanEs} se sale de la teoría y debilita tu posición.`
+          : verdict === 'imprecisa'
+            ? `${sanEs} es algo imprecisa respecto a la línea principal.`
+            : `${sanEs} mantiene una estructura razonable fuera de la línea teórica.`,
+      );
+      highlights.push({
+        square: to,
+        brush:
+          verdict === 'buena'
+            ? 'green'
+            : verdict === 'igualdad'
+              ? 'blue'
+              : verdict === 'imprecisa'
+                ? 'yellow'
+                : 'red',
+      });
+    }
+
+    // 2. Concrete tactical reasons for the drop/gain
+    if (movedHanging && (verdict === 'error' || verdict === 'grave_error')) {
+      facts.push(`${movedPieceName} queda indefenso/a en ${to}`);
+      sentences.push(`Además, tu ${movedPieceName} queda sin defensa en ${to}.`);
+    }
+    if (isCheck) {
+      facts.push('Jaque al rey rival');
+      sentences.push('Da jaque, obligando al rival a responder antes de continuar su plan.');
+    }
+    if (netMaterialChangeForDeviator <= -1 && (verdict === 'error' || verdict === 'grave_error')) {
+      facts.push(`Pierde ~${Math.abs(netMaterialChangeForDeviator)} punto(s) de material en la secuencia`);
+      sentences.push(
+        `Al final de la secuencia forzada cedes alrededor de ${Math.abs(netMaterialChangeForDeviator)} ${Math.abs(netMaterialChangeForDeviator) === 1 ? 'peón' : 'puntos de material'}.`,
+      );
+    } else if (netMaterialChangeForDeviator >= 1 && verdict === 'buena') {
+      facts.push(`Gana ~${netMaterialChangeForDeviator} punto(s) de material`);
+      sentences.push(
+        `Esta jugada presiona de forma directa y te permite ganar material (${netMaterialChangeForDeviator} ${netMaterialChangeForDeviator === 1 ? 'peón' : 'puntos'}) si el rival no halla la única defensa.`,
+      );
+    } else if (verdict === 'error' || verdict === 'grave_error') {
+      if (nextReplySanEs) {
+        facts.push(`Refutación exacta: ${nextReplySanEs}`);
+        sentences.push(`El rival conserva ventaja clara siguiendo con ${nextReplySanEs} (pulsa Siguiente para verlo paso a paso).`);
+      }
+    } else if (verdict === 'igualdad') {
+      facts.push('Posición equilibrada según Stockfish 19');
+      sentences.push(
+        nextReplySanEs
+          ? `Si el rival responde ${nextReplySanEs}, la partida sigue equilibrada. Pulsa Siguiente para ver la continuación modelo.`
+          : 'La evaluación apenas cambia: puedes jugar esta variante si prefieres salir de lo memorizado.',
+      );
+    }
+  } else {
+    // Stockfish continuation move (step 1..N)
+    if (isCheck && heavyTargets.length >= 1) {
+      const target = heavyTargets[0];
+      facts.push(`Jaque doble / ataque al rey y a ${PIECE_NAME_ES[target.type]} en ${target.square}`);
+      sentences.push(
+        `${sanEs} da jaque y además ataca ${target.defended ? 'al' : 'sin defensa al'} ${PIECE_NAME_ES[target.type]} en ${target.square}.`,
+      );
+      rawArrows.push({ from: to, to: target.square, brush: 'red' });
+      highlights.push({ square: to, brush: 'green' }, { square: target.square, brush: 'red' });
+    } else if (heavyTargets.length >= 2) {
+      const [t1, t2] = heavyTargets;
+      facts.push(`Ataque doble (horquilla) a ${t1.square} y ${t2.square}`);
+      sentences.push(
+        `${sanEs} crea un ataque doble sobre el ${PIECE_NAME_ES[t1.type]} de ${t1.square} y el ${PIECE_NAME_ES[t2.type]} de ${t2.square}.`,
+      );
+      rawArrows.push({ from: to, to: t1.square, brush: 'red' }, { from: to, to: t2.square, brush: 'red' });
+      highlights.push({ square: to, brush: 'green' }, { square: t1.square, brush: 'red' }, { square: t2.square, brush: 'red' });
+    } else if (capturedName && undefendedTargets.length === 0) {
+      facts.push(`Captura ${capturedName} en ${to}`);
+      sentences.push(
+        isStep1Punishment
+          ? `${sanEs} castiga al instante capturando el ${capturedName} en ${to}.`
+          : `${sanEs} elimina el ${capturedName} en ${to} consolidando la mejor evaluación del motor.`,
+      );
+      highlights.push({ square: to, brush: isStep1Punishment ? 'green' : 'yellow' });
+    } else if (isCheck) {
+      facts.push('Jaque forzando respuesta del rey');
+      sentences.push(
+        `${sanEs} da jaque y gana un tiempo clave para mantener la iniciativa sobre el rey rival.`,
+      );
+      highlights.push({ square: to, brush: 'green' });
+    } else if (isCastling) {
+      facts.push('Asegura el rey y activa la torre');
+      sentences.push(`${sanEs} resguarda al rey y suma la torre a la lucha central.`);
+      highlights.push({ square: to, brush: 'green' });
+    } else if (undefendedTargets.length >= 1) {
+      const t = undefendedTargets[0];
+      facts.push(`Ataca ${PIECE_NAME_ES[t.type]} sin defensa en ${t.square}`);
+      sentences.push(
+        `${sanEs} apunta directamente al ${PIECE_NAME_ES[t.type]} sin defensa en ${t.square}, obligando al rival a reaccionar.`,
+      );
+      rawArrows.push({ from: to, to: t.square, brush: 'red' });
+      highlights.push({ square: to, brush: 'green' }, { square: t.square, brush: 'red' });
+    } else if (doubledDeltaOpp > 0) {
+      facts.push('Dobla los peones del rival');
+      sentences.push(`${sanEs} deteriora la estructura rival doblando peones para el medio juego y final.`);
+      highlights.push({ square: to, brush: 'green' });
+    } else if (movedPieceName === 'peón') {
+      const centerPush = ['d4', 'd5', 'e4', 'e5', 'c4', 'c5'].includes(to);
+      facts.push(centerPush ? `Lucha por el centro en ${to}` : `Avance posicional en ${to}`);
+      sentences.push(
+        centerPush
+          ? `${sanEs} reclama espacio en el centro y limita la coordinación de las piezas contrarias.`
+          : `${sanEs} prepara espacio o abre líneas manteniendo la mejor estructura según Stockfish 19.`,
+      );
+      highlights.push({ square: to, brush: 'blue' });
+    } else {
+      const beforeStartRank =
+        (moverColor === 'w' && from.endsWith('1')) || (moverColor === 'b' && from.endsWith('8'));
+      facts.push(
+        beforeStartRank
+          ? `Desarrolla ${movedPieceName} hacia ${to}`
+          : `Mejora la coordinación llevando ${movedPieceName} a ${to}`,
+      );
+      sentences.push(
+        beforeStartRank
+          ? `${sanEs} activa el ${movedPieceName} hacia ${to} mejorando el desarrollo y el control central.`
+          : `${sanEs} recoloca el ${movedPieceName} en ${to}, donde presiona casillas críticas y coordina con el resto de piezas.`,
+      );
+      highlights.push({ square: to, brush: 'green' });
+    }
+  }
+
+  // Always add a subtle arrow showing the first attack vector if none was added yet
+  if (rawArrows.length === 0 && targets.length > 0 && !capturedName) {
+    rawArrows.push({ from: to, to: targets[0].square, brush: 'yellow' });
+  }
+  const arrows = sanitizeBoardArrows(fenAfter, rawArrows);
+
+  return {
+    explanation: sentences.join(' '),
+    facts,
+    arrows,
+    highlightSquares: highlights,
+  };
+}
+
+/**
+ * Pure deterministic builder converting a user-played move + Stockfish PV into a rich,
+ * step-by-step narrated WhatIfBranch (4-6 plies) with sanitized arrows.
+ */
+export function buildWhatIfBranchFromPv(params: {
+  fenBefore: string;
+  playedFrom: string;
+  playedTo: string;
+  promotion?: 'q' | 'r' | 'b' | 'n';
+  baselineEvalCp: number;
+  pvUcis: string[];
+  evalAfterCp: number;
+  mateAfter: number | null;
+  depth: number;
+  parentBranchId?: string | null;
+  anchorLabel?: string;
+}): WhatIfBranch | null {
+  const {
+    fenBefore,
+    playedFrom,
+    playedTo,
+    promotion,
+    baselineEvalCp,
+    pvUcis,
+    evalAfterCp,
+    mateAfter,
+    depth,
+    parentBranchId = null,
+    anchorLabel = 'Desvío',
+  } = params;
+
+  const chess = new Chess(fenBefore);
+  const deviator = chess.turn();
+  const baseFullMove = getFullMoveFromFen(fenBefore);
+  const basePlyIndex = (baseFullMove - 1) * 2 + (deviator === 'b' ? 1 : 0);
+  const startMatDiff =
+    computeMaterial(chess, deviator) - computeMaterial(chess, deviator === 'w' ? 'b' : 'w');
+
+  let trigMv;
+  try {
+    trigMv = chess.move({ from: playedFrom, to: playedTo, promotion });
+  } catch {
+    return null;
+  }
+  if (!trigMv) return null;
+
+  const fenAfterTrigger = chess.fen();
+  const moverSign = deviator === 'w' ? 1 : -1;
+  const evalDeltaMoverCp = (evalAfterCp - baselineEvalCp) * moverSign;
+  const { verdict, label: verdictLabel } = classifyWhatIfVerdict(
+    evalDeltaMoverCp,
+    evalAfterCp,
+    mateAfter,
+    deviator,
+  );
+
+  // Build raw played sequence (trigger + up to 5 Stockfish replies = up to 6 plies)
+  interface RawApplied {
+    from: string;
+    to: string;
+    uci: string;
+    san: string;
+    sanEs: string;
+    color: PieceColor;
+    piece: string;
+    captured?: string;
+    promotion?: string;
+    flags: string;
+    isCheck: boolean;
+    isCheckmate: boolean;
+    fenBefore: string;
+    fenAfter: string;
+    plyIndex: number;
+    doubledDeltaOpp: number;
+  }
+
+  const applied: RawApplied[] = [
+    {
+      from: trigMv.from,
+      to: trigMv.to,
+      uci: `${trigMv.from}${trigMv.to}${trigMv.promotion ?? ''}`,
+      san: trigMv.san,
+      sanEs: toSpanishSan(trigMv.san),
+      color: trigMv.color,
+      piece: trigMv.piece,
+      captured: trigMv.captured,
+      promotion: trigMv.promotion,
+      flags: trigMv.flags,
+      isCheck: chess.inCheck(),
+      isCheckmate: chess.isCheckmate(),
+      fenBefore,
+      fenAfter: fenAfterTrigger,
+      plyIndex: basePlyIndex,
+      doubledDeltaOpp: 0,
+    },
+  ];
+
+  const pvSlice = pvUcis.slice(0, 5);
+  for (let i = 0; i < pvSlice.length; i++) {
+    if (chess.isGameOver()) break;
+    const uci = pvSlice[i];
+    if (uci.length < 4) break;
+    const fBefore = chess.fen();
+    const oppColorBefore: PieceColor = chess.turn() === 'w' ? 'b' : 'w';
+    const doubledBefore = countDoubledPawns(chess, oppColorBefore);
+    let mv;
+    try {
+      mv = chess.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci.length === 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+      });
+    } catch {
+      break;
+    }
+    if (!mv) break;
+    const doubledAfter = countDoubledPawns(chess, oppColorBefore);
+    applied.push({
+      from: mv.from,
+      to: mv.to,
+      uci: `${mv.from}${mv.to}${mv.promotion ?? ''}`,
+      san: mv.san,
+      sanEs: toSpanishSan(mv.san),
+      color: mv.color,
+      piece: mv.piece,
+      captured: mv.captured,
+      promotion: mv.promotion,
+      flags: mv.flags,
+      isCheck: chess.inCheck(),
+      isCheckmate: chess.isCheckmate(),
+      fenBefore: fBefore,
+      fenAfter: chess.fen(),
+      plyIndex: basePlyIndex + i + 1,
+      doubledDeltaOpp: doubledAfter - doubledBefore,
+    });
+  }
+
+  const endMatDiff =
+    computeMaterial(chess, deviator) - computeMaterial(chess, deviator === 'w' ? 'b' : 'w');
+  const netMaterialChangeForDeviator = endMatDiff - startMatDiff;
+
+  const steps: WhatIfStep[] = applied.map((item, idx) => {
+    const next = applied[idx + 1];
+    const built = buildStepExplanationAndVisuals({
+      isTrigger: idx === 0,
+      san: item.san,
+      sanEs: item.sanEs,
+      from: item.from,
+      to: item.to,
+      pieceType: item.piece,
+      capturedType: item.captured,
+      promotion: item.promotion,
+      isCheck: item.isCheck,
+      isCheckmate: item.isCheckmate,
+      isCastling: item.flags.includes('k') || item.flags.includes('q'),
+      moverColor: item.color,
+      fenBefore: item.fenBefore,
+      fenAfter: item.fenAfter,
+      verdict: idx === 0 ? verdict : undefined,
+      evalAfterCp: idx === 0 ? evalAfterCp : undefined,
+      evalDeltaMoverCp: idx === 0 ? evalDeltaMoverCp : undefined,
+      mateAfter: idx === 0 ? mateAfter : undefined,
+      nextReplySanEs: next?.sanEs,
+      netMaterialChangeForDeviator,
+      doubledDeltaOpp: item.doubledDeltaOpp,
+      isStep1Punishment: idx === 1 && (verdict === 'error' || verdict === 'grave_error'),
+    });
+
+    return {
+      index: idx,
+      plyIndex: item.plyIndex,
+      color: item.color,
+      san: item.san,
+      sanEs: item.sanEs,
+      uci: item.uci,
+      from: item.from,
+      to: item.to,
+      fenBefore: item.fenBefore,
+      fenAfter: item.fenAfter,
+      explanation: built.explanation,
+      facts: built.facts,
+      arrows: built.arrows,
+      highlightSquares: built.highlightSquares,
+    };
+  });
+
+  const triggerMoveLabel = `${formatMoveNumber(basePlyIndex)} ${toSpanishSan(trigMv.san)}`;
+  const summary =
+    steps[0]?.explanation ??
+    `${triggerMoveLabel}: ${verdictLabel}.`;
+
+  return {
+    id: `wi:${basePlyIndex}:${trigMv.from}${trigMv.to}${trigMv.promotion ?? ''}:${Date.now()}`,
+    parentBranchId,
+    anchorLabel,
+    triggerFenBefore: fenBefore,
+    triggerUci: `${trigMv.from}${trigMv.to}${trigMv.promotion ?? ''}`,
+    triggerSan: trigMv.san,
+    triggerSanEs: toSpanishSan(trigMv.san),
+    deviator,
+    baselineEvalCp,
+    evalAfterCp,
+    mateAfter,
+    evalDeltaMoverCp,
+    verdict,
+    verdictLabel,
+    summary,
+    steps,
+    depth,
+  };
+}
+
+/**
+ * Runs Stockfish 19 from the position AFTER the user's deviated move and produces a
+ * recursively explorable 4-6 ply WhatIfBranch with deterministic tactical narration.
+ */
+export async function analyzeWhatIfMove(params: {
+  fenBefore: string;
+  from: string;
+  to: string;
+  promotion?: 'q' | 'r' | 'b' | 'n';
+  baselineEvalCp: number;
+  depth?: number;
+  parentBranchId?: string | null;
+  anchorLabel?: string;
+}): Promise<WhatIfBranch | null> {
+  const probe = new Chess(params.fenBefore);
+  let mv;
+  try {
+    mv = probe.move({ from: params.from, to: params.to, promotion: params.promotion });
+  } catch {
+    return null;
+  }
+  if (!mv) return null;
+
+  const fenAfter = probe.fen();
+  const targetDepth = Math.min(15, Math.max(13, params.depth ?? 14));
+  const res = await stockfish.analyzePosition(fenAfter, {
+    depth: targetDepth,
+    multiPv: 1,
+    movetimeMs: 1400,
+  });
+
+  const pvUcis = res.lines[0]?.pv ?? (res.bestMove ? [res.bestMove] : []);
+  return buildWhatIfBranchFromPv({
+    fenBefore: params.fenBefore,
+    playedFrom: params.from,
+    playedTo: params.to,
+    promotion: params.promotion,
+    baselineEvalCp: params.baselineEvalCp,
+    pvUcis,
+    evalAfterCp: res.scoreCp,
+    mateAfter: res.mate,
+    depth: res.depth,
+    parentBranchId: params.parentBranchId ?? null,
+    anchorLabel: params.anchorLabel ?? `${formatMoveNumber(getTurnFromFen(params.fenBefore) === 'w' ? (getFullMoveFromFen(params.fenBefore) - 1) * 2 : (getFullMoveFromFen(params.fenBefore) - 1) * 2 + 1)} ${toSpanishSan(mv.san)}`,
+  });
+}

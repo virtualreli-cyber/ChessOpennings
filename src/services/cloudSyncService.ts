@@ -40,6 +40,8 @@ export interface CloudUserProfileDoc {
   puzzleRating: number;
   puzzlesSolvedCount: number;
   activeRepertoireIds: string[];
+  groqApiKey?: string;
+  groqModel?: string;
   lichessProfile: AppSettings['lichessProfile'];
   chessComProfile: AppSettings['chessComProfile'];
   updatedAt: number;
@@ -184,6 +186,14 @@ export function mergeCloudAndLocalData(params: {
         ? (remoteProfile.puzzleRating ?? localSettings.puzzleRating)
         : localSettings.puzzleRating,
       activeRepertoireIds: Array.from(activeRepSet).slice(0, 50),
+      groqApiKey:
+        localSettings.groqApiKey?.trim() ||
+        (typeof remoteProfile.groqApiKey === 'string' ? remoteProfile.groqApiKey.trim() : '') ||
+        '',
+      groqModel:
+        localSettings.groqModel?.trim() ||
+        (typeof remoteProfile.groqModel === 'string' ? remoteProfile.groqModel.trim() : '') ||
+        'llama-3.3-70b-versatile',
       lichessProfile: pickProfile(
         localSettings.lichessProfile,
         (remoteProfile.lichessProfile as AppSettings['lichessProfile']) ?? null,
@@ -308,6 +318,11 @@ function buildProfileDoc(uid: string, s: AppSettings, now: number): CloudUserPro
           .filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64)
           .slice(0, 50)
       : [],
+    groqApiKey: typeof s.groqApiKey === 'string' ? s.groqApiKey.trim().slice(0, 200) : '',
+    groqModel:
+      typeof s.groqModel === 'string' && s.groqModel.trim().length > 0
+        ? s.groqModel.trim().slice(0, 80)
+        : 'llama-3.3-70b-versatile',
     lichessProfile: sanitizePlatformProfile(
       s.lichessProfile as unknown as Record<string, unknown> | null,
     ) as AppSettings['lichessProfile'],

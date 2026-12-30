@@ -381,6 +381,10 @@ export interface AppSettings {
   puzzlesSolvedCount: number;
   /** Repertoire IDs pinned in the user's active Blancas/Negras carousels (Lotus style) */
   activeRepertoireIds?: string[];
+  /** Optional user-supplied Groq API key for narrative AI What-If explanations (never committed) */
+  groqApiKey?: string;
+  /** Preferred Groq model ID (with automatic fallback) */
+  groqModel?: string;
   lichessProfile: LichessProfile | null;
   chessComProfile: ChessComProfile | null;
 }
@@ -408,6 +412,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   puzzleRating: 1500,
   puzzlesSolvedCount: 0,
   activeRepertoireIds: [],
+  groqApiKey: '',
+  groqModel: 'llama-3.3-70b-versatile',
   lichessProfile: null,
   chessComProfile: null,
 };
