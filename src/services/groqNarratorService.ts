@@ -9,19 +9,19 @@ export interface GroqModelOption {
 
 export const GROQ_MODELS: GroqModelOption[] = [
   {
-    id: 'llama-3.3-70b-versatile',
-    label: 'Llama 3.3 70B',
-    note: 'Recomendado · Mejor análisis en español',
+    id: 'openai/gpt-oss-120b',
+    label: 'GPT-OSS 120B',
+    note: 'Recomendado · Máxima precisión en español',
   },
   {
-    id: 'meta-llama/llama-4-scout-17b-16e-instruct',
-    label: 'Llama 4 Scout',
-    note: 'Rápido · Muy buen equilibrio',
+    id: 'qwen/qwen3.8-27b',
+    label: 'Qwen 3.8 27B',
+    note: 'Rápido · Muy natural en español',
   },
   {
-    id: 'llama-3.1-8b-instant',
-    label: 'Llama 3.1 8B',
-    note: 'Ultra-rápido · Límite diario alto',
+    id: 'openai/gpt-oss-20b',
+    label: 'GPT-OSS 20B',
+    note: 'Ligero · Respuesta rápida',
   },
 ];
 
@@ -33,8 +33,13 @@ export interface GroqNarrationResult {
 }
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODELS_ENDPOINT = 'https://api.groq.com/openai/v1/models';
 const CACHE_KEY = 'chessopennings_groq_cache_v1';
 const MAX_CACHE_ENTRIES = 150;
+const MODEL_DISCOVERY_TTL_MS = 10 * 60 * 1000;
+const NON_CHAT_MODEL_RE = /whisper|orpheus|guard|safeguard|tts|embed|audio|speech|vision/i;
+
+let discoveredModelsCache: { keyPrefix: string; models: string[]; fetchedAt: number } | null = null;
 
 interface CachedEntry {
   summary: string;
@@ -76,16 +81,143 @@ function buildBranchCacheKey(branch: WhatIfBranch): string {
 
 function orderedModels(preferredModel?: string): string[] {
   const base = GROQ_MODELS.map((m) => m.id);
-  if (preferredModel && preferredModel.trim()) {
-    return [preferredModel.trim(), ...base.filter((id) => id !== preferredModel.trim())];
+  const pref = preferredModel?.trim();
+  if (pref && base.includes(pref)) {
+    return [pref, ...base.filter((id) => id !== pref)];
   }
   return base;
+}
+
+function extractJsonObject(raw: string): { summary?: string; steps?: string[] } | null {
+  const cleaned = raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/```json/gi, '')
+    .replace(/```/g, '')
+    .trim();
+
+  const tryParse = (s: string) => {
+    try {
+      return JSON.parse(s) as { summary?: string; steps?: string[] };
+    } catch {
+      return null;
+    }
+  };
+
+  const direct = tryParse(cleaned);
+  if (direct) return direct;
+
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    return tryParse(cleaned.slice(firstBrace, lastBrace + 1));
+  }
+  return null;
+}
+
+function rankDiscoveredModel(id: string): number {
+  if (/120b/i.test(id)) return 10;
+  if (/qwen.*(27b|32b|72b)/i.test(id)) return 20;
+  if (/70b/i.test(id)) return 25;
+  if (/20b|17b/i.test(id)) return 30;
+  if (/llama|qwen|gpt-oss/i.test(id)) return 40;
+  return 60;
+}
+
+export async function discoverActiveGroqChatModels(apiKey: string): Promise<string[]> {
+  const key = apiKey.trim();
+  if (!key) return [];
+  const keyPrefix = key.slice(0, 12);
+  if (
+    discoveredModelsCache &&
+    discoveredModelsCache.keyPrefix === keyPrefix &&
+    Date.now() - discoveredModelsCache.fetchedAt < MODEL_DISCOVERY_TTL_MS
+  ) {
+    return discoveredModelsCache.models;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7000);
+  try {
+    const res = await fetch(GROQ_MODELS_ENDPOINT, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${key}` },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const data = (await res.json()) as { data?: Array<{ id?: string }> };
+    const list = (data.data ?? [])
+      .map((m) => m.id)
+      .filter((id): id is string => typeof id === 'string' && !NON_CHAT_MODEL_RE.test(id))
+      .sort((a, b) => rankDiscoveredModel(a) - rankDiscoveredModel(b) || a.localeCompare(b));
+    discoveredModelsCache = { keyPrefix, models: list, fetchedAt: Date.now() };
+    return list;
+  } catch {
+    clearTimeout(timer);
+    return [];
+  }
+}
+
+async function callGroqJson(
+  key: string,
+  model: string,
+  prompt: string,
+  useJsonFormat: boolean,
+): Promise<{ ok: boolean; authError?: boolean; content?: string; status?: number }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const payload: Record<string, unknown> = {
+      model,
+      temperature: 0.35,
+      max_tokens: 1400,
+      messages: [
+        {
+          role: 'system',
+          content:
+            'Respondes siempre con JSON estricto en español pedagógico de ajedrez. Jamás contradices los datos del motor Stockfish.',
+        },
+        { role: 'user', content: prompt },
+      ],
+    };
+    if (useJsonFormat) {
+      payload.response_format = { type: 'json_object' };
+    }
+
+    const res = await fetch(GROQ_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, authError: true, status: res.status };
+    }
+    if (!res.ok) {
+      return { ok: false, status: res.status };
+    }
+
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = data.choices?.[0]?.message?.content;
+    return content ? { ok: true, content } : { ok: false, status: res.status };
+  } catch {
+    clearTimeout(timer);
+    return { ok: false };
+  }
 }
 
 /**
  * Optional Groq AI narrator for Stockfish-verified «¿Y si...?» deviations.
  * Stockfish 19 ALWAYS computes the legal moves and evaluations first; Groq only
  * translates those verified facts into crisp, amateur-friendly Spanish prose.
+ * Automatically falls back to live-discovered active Groq models if defaults change.
  * Returns `null` cleanly when no API key is configured, offline, or rate-limited.
  */
 export async function enhanceWhatIfWithGroq(
@@ -134,50 +266,25 @@ export async function enhanceWhatIfWithGroq(
     .filter(Boolean)
     .join('\n');
 
-  for (const model of orderedModels(preferredModel)) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    try {
-      const res = await fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${key}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.35,
-          max_tokens: 700,
-          response_format: { type: 'json_object' },
-          messages: [
-            {
-              role: 'system',
-              content:
-                'Respondes siempre con JSON estricto en español pedagógico de ajedrez. Jamás contradices los datos del motor Stockfish.',
-            },
-            { role: 'user', content: prompt },
-          ],
-        }),
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
+  const tried = new Set<string>();
+  const tryModels = async (models: string[]): Promise<GroqNarrationResult | null> => {
+    for (const model of models) {
+      if (tried.has(model)) continue;
+      tried.add(model);
 
-      if (!res.ok) {
-        if (res.status === 401 || res.status === 403) return null; // invalid key, don't spam models
-        continue; // try fallback model on 404/429/5xx
+      let resp = await callGroqJson(key, model, prompt, true);
+      if (resp.authError) return null;
+
+      // Some reasoning models return 400 on strict json_object validation; retry without response_format
+      if (!resp.ok && resp.status === 400) {
+        resp = await callGroqJson(key, model, prompt, false);
+        if (resp.authError) return null;
       }
+      if (!resp.ok || !resp.content) continue;
 
-      const data = (await res.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      const rawContent = data.choices?.[0]?.message?.content;
-      if (!rawContent) continue;
-
-      const parsed = JSON.parse(rawContent) as {
-        summary?: string;
-        steps?: string[];
-      };
+      const parsed = extractJsonObject(resp.content);
       if (
+        parsed &&
         typeof parsed.summary === 'string' &&
         Array.isArray(parsed.steps) &&
         parsed.steps.length === branch.steps.length &&
@@ -193,13 +300,17 @@ export async function enhanceWhatIfWithGroq(
         saveCache(cache);
         return { ...result, fromCache: false };
       }
-    } catch {
-      clearTimeout(timer);
-      continue;
     }
-  }
+    return null;
+  };
 
-  return null;
+  const primaryResult = await tryModels(orderedModels(preferredModel));
+  if (primaryResult) return primaryResult;
+
+  // Auto-discover currently active models on the user's Groq account as fallback
+  const discovered = await discoverActiveGroqChatModels(key);
+  if (discovered.length === 0) return null;
+  return tryModels(discovered);
 }
 
 export async function testGroqConnection(
@@ -209,37 +320,66 @@ export async function testGroqConnection(
   const key = apiKey.trim();
   if (!key) return { ok: false, error: 'Introduce una clave API de Groq (gsk_…).' };
   const started = Date.now();
+  const tried = new Set<string>();
 
-  for (const model of orderedModels(preferredModel)) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    try {
-      const res = await fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${key}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 24,
-          messages: [{ role: 'user', content: 'Responde solo: OK' }],
-        }),
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
+  const tryTestModels = async (
+    models: string[],
+  ): Promise<{ ok: boolean; authError?: boolean; model?: string; latencyMs?: number }> => {
+    for (const model of models) {
+      if (tried.has(model)) continue;
+      tried.add(model);
 
-      if (res.status === 401 || res.status === 403) {
-        return { ok: false, error: 'Clave API inválida o revocada en Groq.' };
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      try {
+        const res = await fetch(GROQ_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${key}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 180,
+            messages: [{ role: 'user', content: 'Responde solo: OK' }],
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+
+        if (res.status === 401 || res.status === 403) {
+          return { ok: false, authError: true };
+        }
+        if (!res.ok) continue;
+
+        return { ok: true, model, latencyMs: Date.now() - started };
+      } catch {
+        clearTimeout(timer);
+        continue;
       }
-      if (!res.ok) continue;
+    }
+    return { ok: false };
+  };
 
-      return { ok: true, model, latencyMs: Date.now() - started };
-    } catch {
-      clearTimeout(timer);
-      continue;
+  const primary = await tryTestModels(orderedModels(preferredModel));
+  if (primary.authError) {
+    return { ok: false, error: 'Clave API inválida o revocada en Groq.' };
+  }
+  if (primary.ok) {
+    return { ok: true, model: primary.model, latencyMs: primary.latencyMs };
+  }
+
+  // Fallback to live discovery of active chat models
+  const discovered = await discoverActiveGroqChatModels(key);
+  if (discovered.length > 0) {
+    const fallback = await tryTestModels(discovered);
+    if (fallback.authError) {
+      return { ok: false, error: 'Clave API inválida o revocada en Groq.' };
+    }
+    if (fallback.ok) {
+      return { ok: true, model: fallback.model, latencyMs: fallback.latencyMs };
     }
   }
 
-  return { ok: false, error: 'No se pudo conectar con ningún modelo gratuito de Groq.' };
+  return { ok: false, error: 'No se pudo conectar con ningún modelo gratuito activo en Groq.' };
 }

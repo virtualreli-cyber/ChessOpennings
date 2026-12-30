@@ -665,7 +665,10 @@ export function SettingsView({
                       setGroqTestState({ loading: true });
                       const res = await testGroqConnection(groqDraft.trim(), settings.groqModel);
                       if (res.ok) {
-                        await onUpdateSettings({ groqApiKey: groqDraft.trim() });
+                        await onUpdateSettings({
+                          groqApiKey: groqDraft.trim(),
+                          groqModel: res.model ?? settings.groqModel,
+                        });
                         setGroqTestState({
                           loading: false,
                           ok: true,

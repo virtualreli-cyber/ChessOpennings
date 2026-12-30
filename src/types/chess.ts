@@ -413,7 +413,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   puzzlesSolvedCount: 0,
   activeRepertoireIds: [],
   groqApiKey: '',
-  groqModel: 'llama-3.3-70b-versatile',
+  groqModel: 'openai/gpt-oss-120b',
   lichessProfile: null,
   chessComProfile: null,
 };

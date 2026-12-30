@@ -193,7 +193,7 @@ export function mergeCloudAndLocalData(params: {
       groqModel:
         localSettings.groqModel?.trim() ||
         (typeof remoteProfile.groqModel === 'string' ? remoteProfile.groqModel.trim() : '') ||
-        'llama-3.3-70b-versatile',
+        'openai/gpt-oss-120b',
       lichessProfile: pickProfile(
         localSettings.lichessProfile,
         (remoteProfile.lichessProfile as AppSettings['lichessProfile']) ?? null,
@@ -322,7 +322,7 @@ function buildProfileDoc(uid: string, s: AppSettings, now: number): CloudUserPro
     groqModel:
       typeof s.groqModel === 'string' && s.groqModel.trim().length > 0
         ? s.groqModel.trim().slice(0, 80)
-        : 'llama-3.3-70b-versatile',
+        : 'openai/gpt-oss-120b',
     lichessProfile: sanitizePlatformProfile(
       s.lichessProfile as unknown as Record<string, unknown> | null,
     ) as AppSettings['lichessProfile'],
