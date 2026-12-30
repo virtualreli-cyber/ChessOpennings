@@ -49,7 +49,10 @@ import {
   loadOpeningEnrichment,
   type RepertoireEnrichmentMap,
 } from '../data/openings/enrichmentLoader';
-import { enhanceWhatIfWithGroq } from '../services/groqNarratorService';
+import {
+  enhanceWhatIfWithGroq,
+  filterVisualsToMentionedSquares,
+} from '../services/groqNarratorService';
 import { speechNarrator } from '../engine/speechNarrator';
 import { soundEngine } from '../engine/soundEngine';
 import { useBackHandler } from '../engine/backNavigation';
@@ -557,13 +560,14 @@ export function OpeningTreeClassModal({
         { branch, stepIdx: 0, originNodeId: params.originNodeId },
       ]);
 
-      // Optional non-blocking Groq AI narrative + synchronized visuals upgrade
+      // Optional non-blocking Groq AI narrative + synchronized 1:1 visuals upgrade
       if (shouldUpgradeWithGroq) {
         void enhanceWhatIfWithGroq(
           branch,
           settings.groqApiKey,
           settings.groqModel,
           repertoire.name,
+          repertoire.color,
         )
           .then((ai) => {
             if (!ai) return;
@@ -572,22 +576,18 @@ export function OpeningTreeClassModal({
               summary: ai.summary,
               aiEnhanced: { modelUsed: ai.modelUsed, fromCache: ai.fromCache },
               steps: branch.steps.map((st, idx) => {
-                const vis = ai.stepVisuals?.[idx];
+                const nextText = ai.stepExplanations[idx] ?? st.explanation;
+                const synced = filterVisualsToMentionedSquares(
+                  nextText,
+                  ai.stepVisuals?.[idx],
+                  st,
+                );
                 return {
                   ...st,
-                  explanation: ai.stepExplanations[idx] ?? st.explanation,
-                  arrows:
-                    vis && vis.arrows.length > 0
-                      ? sanitizeBoardArrows(st.fenAfter, vis.arrows)
-                      : st.arrows,
-                  highlightSquares:
-                    vis && vis.highlightSquares.length > 0
-                      ? vis.highlightSquares
-                      : st.highlightSquares,
-                  zoneSquares:
-                    vis && vis.zoneSquares.length > 0
-                      ? vis.zoneSquares
-                      : st.zoneSquares,
+                  explanation: nextText,
+                  arrows: synced.arrows,
+                  highlightSquares: synced.highlightSquares,
+                  zoneSquares: synced.zoneSquares,
                 };
               }),
             };

@@ -1,8 +1,8 @@
 import { Chess, type Square } from 'chess.js';
 import { sanitizeBoardArrows } from '../engine/boardArrows';
 import { formatEval, formatMoveNumber } from '../engine/chessNotation';
-import { buildWhatIfCacheKey, type WhatIfBranch } from '../engine/whatIfEngine';
-import type { CoachArrow, ZoneSquare } from '../types/chess';
+import { buildWhatIfCacheKey, type WhatIfBranch, type WhatIfStep } from '../engine/whatIfEngine';
+import type { CoachArrow, PieceColor, ZoneSquare } from '../types/chess';
 
 export interface GroqModelOption {
   id: string;
@@ -44,7 +44,7 @@ export interface GroqNarrationResult {
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS_ENDPOINT = 'https://api.groq.com/openai/v1/models';
-const CACHE_KEY = 'chessopennings_groq_cache_v3';
+const CACHE_KEY = 'chessopennings_groq_cache_v4';
 const MAX_CACHE_ENTRIES = 250;
 const MODEL_DISCOVERY_TTL_MS = 10 * 60 * 1000;
 const NON_CHAT_MODEL_RE = /whisper|orpheus|guard|safeguard|tts|embed|audio|speech|vision/i;
@@ -121,13 +121,107 @@ interface RawGroqPayload {
   steps?: unknown;
 }
 
-function sanitizeGroqStepVisuals(fenAfter: string, raw: RawGroqStepObject): GroqStepVisuals {
+/**
+ * Explicitly spells out the owner of the Stockfish score so LLMs NEVER invert '+' / '-'.
+ */
+export function describeEvalInSpanish(evalCp: number, mate: number | null): string {
+  if (mate !== null) {
+    const absM = Math.abs(mate);
+    if (mate > 0) {
+      return `M${absM} (MATE A FAVOR DE LAS BLANCAS en ${absM} jugadas; JAMÁS ventaja de negras)`;
+    }
+    return `-M${absM} (MATE A FAVOR DE LAS NEGRAS en ${absM} jugadas; JAMÁS ventaja de blancas)`;
+  }
+  const formatted = formatEval(evalCp, null);
+  if (evalCp >= 300) {
+    return `${formatted} (VENTAJA DECISIVA PARA LAS BLANCAS; '+' SIEMPRE favorece a BLANCAS, JAMÁS a negras)`;
+  }
+  if (evalCp >= 110) {
+    return `${formatted} (VENTAJA CLARA PARA LAS BLANCAS; '+' SIEMPRE favorece a BLANCAS, JAMÁS a negras)`;
+  }
+  if (evalCp >= 35) {
+    return `${formatted} (LIGERA VENTAJA PARA LAS BLANCAS; '+' SIEMPRE favorece a BLANCAS, JAMÁS a negras)`;
+  }
+  if (evalCp <= -300) {
+    return `${formatted} (VENTAJA DECISIVA PARA LAS NEGRAS; '-' SIEMPRE favorece a NEGRAS, JAMÁS a blancas)`;
+  }
+  if (evalCp <= -110) {
+    return `${formatted} (VENTAJA CLARA PARA LAS NEGRAS; '-' SIEMPRE favorece a NEGRAS, JAMÁS a blancas)`;
+  }
+  if (evalCp <= -35) {
+    return `${formatted} (LIGERA VENTAJA PARA LAS NEGRAS; '-' SIEMPRE favorece a NEGRAS, JAMÁS a blancas)`;
+  }
+  return `${formatted} (POSICIÓN EQUILIBRADA / IGUALDAD)`;
+}
+
+/**
+ * Strips accidental English chess terms (e.g. "Black", "White") that slip into Spanish prose.
+ */
+export function cleanSpanglish(text: string): string {
+  return text
+    .replace(/\bfor\s+Black\b/gi, 'para las negras')
+    .replace(/\bfor\s+White\b/gi, 'para las blancas')
+    .replace(/\bto\s+Black\b/gi, 'a las negras')
+    .replace(/\bto\s+White\b/gi, 'a las blancas')
+    .replace(/\bBlack\b/g, 'las negras')
+    .replace(/\bWhite\b/g, 'las blancas')
+    .replace(/\bblack\b/g, 'negras')
+    .replace(/\bwhite\b/g, 'blancas')
+    .replace(/\b(a|de|para|por|con|contra)\s+las\s+(negras|blancas)\b/gi, (_m, prep: string, color: string) => {
+      const p = prep.toLowerCase();
+      if (p === 'de') return `de las ${color.toLowerCase()}`;
+      return `${prep} las ${color.toLowerCase()}`;
+    })
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * Detects blatant sign inversion in LLM narration vs Stockfish score (e.g. saying "+0.60, ventaja para negras").
+ */
+export function hasEvalSignInversion(
+  text: string,
+  evalAfterCp: number,
+  mateAfter: number | null,
+): boolean {
+  const whiteAhead = (mateAfter !== null && mateAfter > 0) || (mateAfter === null && evalAfterCp >= 35);
+  const blackAhead = (mateAfter !== null && mateAfter < 0) || (mateAfter === null && evalAfterCp <= -35);
+
+  if (whiteAhead) {
+    return (
+      /(ventaja|a\s+favor|favorece|favoreciendo|mejor\s+para|superioridad)[^.]{0,35}\b(negras|negro)\b/i.test(text) ||
+      /\b(negras|negro)\s+(quedan|est[aá]n|salen|se\s+quedan|tienen)\s+(?:claramente\s+|ligeramente\s+|mucho\s+)?(mejor|con\s+ventaja|por\s+delante)\b/i.test(text)
+    );
+  }
+  if (blackAhead) {
+    return (
+      /(ventaja|a\s+favor|favorece|favoreciendo|mejor\s+para|superioridad)[^.]{0,35}\b(blancas|blanco)\b/i.test(text) ||
+      /\b(blancas|blanco)\s+(quedan|est[aá]n|salen|se\s+quedan|tienen)\s+(?:claramente\s+|ligeramente\s+|mucho\s+)?(mejor|con\s+ventaja|por\s+delante)\b/i.test(text)
+    );
+  }
+  return false;
+}
+
+function isSquareMentioned(text: string, square: string): boolean {
+  return new RegExp(`${square}(?![0-9])`, 'i').test(text);
+}
+
+/**
+ * Validates AI-suggested arrows/circles/zones against BOTH chess.js piece geometry
+ * AND the actual text of that step so no unexplained orphan arrow ever appears!
+ */
+export function sanitizeGroqStepVisuals(
+  fenAfter: string,
+  raw: RawGroqStepObject,
+  stepText = '',
+): GroqStepVisuals {
   let chess: Chess | null = null;
   try {
     chess = new Chess(fenAfter);
   } catch {
     chess = null;
   }
+  const checkMention = stepText.trim().length > 0;
 
   const rawArrows: CoachArrow[] = [];
   if (Array.isArray(raw.arrows)) {
@@ -138,6 +232,9 @@ function sanitizeGroqStepVisuals(fenAfter: string, raw: RawGroqStepObject): Groq
       const from = obj.from.trim().toLowerCase();
       const to = obj.to.trim().toLowerCase();
       if (!SQ_RE.test(from) || !SQ_RE.test(to) || from === to) continue;
+      if (checkMention && !isSquareMentioned(stepText, to) && !isSquareMentioned(stepText, from)) {
+        continue;
+      }
       const brush =
         typeof obj.brush === 'string' && VALID_BRUSHES.has(obj.brush)
           ? (obj.brush as CoachArrow['brush'])
@@ -157,6 +254,7 @@ function sanitizeGroqStepVisuals(fenAfter: string, raw: RawGroqStepObject): Groq
       if (typeof obj.square !== 'string') continue;
       const square = obj.square.trim().toLowerCase();
       if (!SQ_RE.test(square)) continue;
+      if (checkMention && !isSquareMentioned(stepText, square)) continue;
       if (highlightSquares.some((x) => x.square === square)) continue;
       const brush =
         typeof obj.brush === 'string' && VALID_BRUSHES.has(obj.brush)
@@ -175,6 +273,7 @@ function sanitizeGroqStepVisuals(fenAfter: string, raw: RawGroqStepObject): Groq
       if (typeof obj.square !== 'string') continue;
       const square = obj.square.trim().toLowerCase();
       if (!SQ_RE.test(square)) continue;
+      if (checkMention && !isSquareMentioned(stepText, square)) continue;
       if (zoneSquares.some((x) => x.square === square)) continue;
       const tone =
         typeof obj.tone === 'string' && VALID_TONES.has(obj.tone)
@@ -184,6 +283,42 @@ function sanitizeGroqStepVisuals(fenAfter: string, raw: RawGroqStepObject): Groq
       if (zoneSquares.length >= 3) break;
     }
   }
+
+  return { arrows, highlightSquares, zoneSquares };
+}
+
+/**
+ * Guarantees 1:1 visual<->text coherence on a step after Groq rewrites its explanation:
+ * keeps AI visuals already verified against `stepText`, and when falling back to Stockfish
+ * deterministic visuals, retains only landing square highlights + arrows/zones whose target
+ * square is actually mentioned in `stepText`.
+ */
+export function filterVisualsToMentionedSquares(
+  stepText: string,
+  aiVisuals: GroqStepVisuals | undefined,
+  fallbackStep: Pick<WhatIfStep, 'fenAfter' | 'to' | 'arrows' | 'highlightSquares' | 'zoneSquares'>,
+): GroqStepVisuals {
+  const arrows =
+    aiVisuals && aiVisuals.arrows.length > 0
+      ? sanitizeBoardArrows(fallbackStep.fenAfter, aiVisuals.arrows)
+      : sanitizeBoardArrows(
+          fallbackStep.fenAfter,
+          fallbackStep.arrows.filter((a) => isSquareMentioned(stepText, a.to)),
+        );
+
+  const highlightSquares =
+    aiVisuals && aiVisuals.highlightSquares.length > 0
+      ? aiVisuals.highlightSquares
+      : fallbackStep.highlightSquares.filter(
+          (h) => h.square === fallbackStep.to || isSquareMentioned(stepText, h.square),
+        );
+
+  const zoneSquares =
+    aiVisuals && aiVisuals.zoneSquares.length > 0
+      ? aiVisuals.zoneSquares
+      : fallbackStep.zoneSquares.filter(
+          (z) => z.square === fallbackStep.to || isSquareMentioned(stepText, z.square),
+        );
 
   return { arrows, highlightSquares, zoneSquares };
 }
@@ -265,7 +400,7 @@ async function callGroqJson(
   useJsonFormat: boolean,
 ): Promise<{ ok: boolean; authError?: boolean; content?: string; status?: number }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const payload: Record<string, unknown> = {
       model,
@@ -325,6 +460,7 @@ export async function enhanceWhatIfWithGroq(
   apiKey?: string,
   preferredModel?: string,
   openingName?: string,
+  repertoireColor?: PieceColor,
 ): Promise<GroqNarrationResult | null> {
   const key = apiKey?.trim();
   if (!key) return null;
@@ -336,13 +472,19 @@ export async function enhanceWhatIfWithGroq(
   const cached = cache[cacheKey];
   if (cached && cached.stepExplanations.length === branch.steps.length) {
     return {
-      summary: cached.summary,
-      stepExplanations: cached.stepExplanations,
+      summary: cleanSpanglish(cached.summary),
+      stepExplanations: cached.stepExplanations.map(cleanSpanglish),
       stepVisuals: cached.stepVisuals,
       modelUsed: cached.modelUsed,
       fromCache: true,
     };
   }
+
+  const deviatorLabel = branch.deviator === 'w' ? 'Blancas' : 'Negras';
+  const studentTestingOpponent = Boolean(repertoireColor && repertoireColor !== branch.deviator);
+  const perspectiveRule = studentTestingOpponent
+    ? `Perspectiva OBLIGATORIA: el alumno estudia esta apertura con ${repertoireColor === 'w' ? 'BLANCAS' : 'NEGRAS'} y está probando qué pasa si su RIVAL (${deviatorLabel}) hace ${branch.triggerSanEs}. Di "Si las ${deviatorLabel.toLowerCase()} juegan ${branch.triggerSanEs}…". NUNCA digas "Jugaste ${branch.triggerSanEs}".`
+    : `Perspectiva: el alumno juega con ${deviatorLabel} y prueba la jugada ${branch.triggerSanEs}. Di "Al jugar ${branch.triggerSanEs}…" o "Si juegas ${branch.triggerSanEs}…".`;
 
   const linesSummary = branch.steps
     .map((s, idx) => {
@@ -352,33 +494,31 @@ export async function enhanceWhatIfWithGroq(
       const nextStr = nextStep
         ? ` | Siguiente jugada exacta del motor: ${formatMoveNumber(nextStep.plyIndex)} ${nextStep.sanEs}`
         : '';
+      const cueStr = s.boardVisualCue ? ` | Flecha en tablero: ${s.boardVisualCue}` : '';
       const factsStr = s.facts.length > 0 ? s.facts.join('; ') : 'continuación del motor';
-      return `${idx}. ${label}${capStr}${nextStr} | FEN tras jugar: ${s.fenAfter} | Hechos verificados: ${factsStr}`;
+      return `${idx}. ${label}${capStr}${nextStr}${cueStr} | FEN tras jugar: ${s.fenAfter} | Hechos verificados: ${factsStr}`;
     })
     .join('\n');
 
   const prompt = [
-    `Eres un entrenador de ajedrez español muy claro, didáctico y concreto (hablas a jugadores amateurs).`,
+    `Eres un entrenador de ajedrez español MUY preciso y didáctico (explicas a jugadores amateurs).`,
     openingName ? `Apertura en estudio: ${openingName}.` : '',
-    `El usuario probó una jugada fuera de la línea: ${branch.triggerSanEs} (${branch.deviator === 'w' ? 'Blancas' : 'Negras'}).`,
-    `Veredicto EXACTO de Stockfish 19 (prof. ${branch.depth}): ${branch.verdictLabel}. Evaluación antes: ${formatEval(branch.baselineEvalCp)}. Evaluación después: ${formatEval(branch.evalAfterCp, branch.mateAfter)}.`,
-    `Secuencia EXACTA calculada por Stockfish 19 (NO inventes otras jugadas ni cambies el veredicto):`,
+    perspectiveRule,
+    `Veredicto EXACTO de Stockfish 19 (prof. ${branch.depth}): ${branch.verdictLabel}.`,
+    `Evaluación ANTES: ${describeEvalInSpanish(branch.baselineEvalCp, null)}.`,
+    `Evaluación DESPUÉS: ${describeEvalInSpanish(branch.evalAfterCp, branch.mateAfter)}.`,
+    `Secuencia EXACTA verificada por Stockfish 19 y hechos reales de chess.js (NO inventes hechos ni planes fuera de esta lista):`,
     linesSummary,
     ``,
     `Devuelve ÚNICAMENTE un JSON válido con este formato exacto:`,
-    `{"summary":"resumen concreto (1-2 frases) nombrando jugada, respuesta del rival, pieza perdida/amenazada y ventaja objetiva","steps":[${branch.steps.map((_, i) => `{"text":"explicación explícita y detallada del paso ${i} (2 frases claras para amateur)","arrows":[{"from":"e4","to":"f5","brush":"red"}],"highlights":[{"square":"f7","brush":"yellow"}],"zones":[{"square":"d5","tone":"green"}]}`).join(',')}]}`,
-    `REGLAS OBLIGATORIAS DE CALIDAD PEDAGÓGICA:`,
-    `- PROHIBIDO usar frases vagas o genéricas como "cae en la trampa", "estaba defendido de forma táctica", "pierde material", "queda clavado" o "tiene un fuerte contragolpe" SIN decir exactamente qué piezas concretas intervienen.`,
-    `- Paso 0 (jugada del alumno):`,
-    `  1) Nombra explícitamente la jugada hecha (ej. ${branch.triggerSanEs}) y qué pieza mueve o qué pieza/peón captura y en qué casilla.`,
-    `  2) Si es error, grave error o imprecisión: nombra la respuesta exacta que castiga (la jugada del paso 1), indica QUÉ pieza concreta queda indefensa, es capturada o queda clavada (y contra qué otra pieza o rey), y explica la ventaja objetiva que obtiene el rival (pieza de más, calidad, peón de más, rey expuesto, con la evaluación ${formatEval(branch.evalAfterCp, branch.mateAfter)}).`,
-    `  3) Si es buena o igualdad: explica exactamente qué casillas controla, qué amenaza crea o cómo mantiene la seguridad y coordinación.`,
-    `- Pasos 1..${branch.steps.length - 1}: explica cada jugada en 2 frases claras para un amateur, nombrando siempre piezas y casillas concretas (ej. "el alfil de c4 ataca f7", "la dama de d1 apunta al caballo de e4", "el caballo no puede moverse porque deja al rey en jaque").`,
-    `- Usa notación española (C, A, D, T, R). Exactamente ${branch.steps.length} elementos en "steps". Sin markdown, solo JSON.`,
-    `Reglas de marcas visuales (en cada paso, sobre el "FEN tras jugar"):`,
-    `- "arrows" (máx. 2): solo desde una casilla donde HAYA una pieza real en ese FEN y con movimiento geométrico real de esa pieza. Colores: "red" (amenaza/pieza colgada/ataque), "green" (castigo/plan/buena jugada), "yellow" (casilla clave/vigilancia), "blue" (defensa/ruptura/control).`,
-    `- "highlights" (máx. 2): círculos en casillas críticas ("red", "green", "yellow", "blue").`,
-    `- "zones" (máx. 2): cuadrados coloreados para debilidades, ataques o casillas fuertes ("red", "green", "yellow", "blue", "purple").`,
+    `{"summary":"resumen concreto (1-2 frases) nombrando jugada, respuesta del rival, pieza/peón afectado y ventaja objetiva con el signo correcto","steps":[${branch.steps.map((_, i) => `{"text":"explicación explícita y exacta del paso ${i} (2 frases claras para amateur)","arrows":[{"from":"e4","to":"f5","brush":"red"}],"highlights":[{"square":"f7","brush":"yellow"}],"zones":[{"square":"d5","tone":"green"}]}`).join(',')}]}`,
+    `REGLAS INQUEBRANTABLES:`,
+    `1. IDIOMA 100% ESPAÑOL: JAMÁS uses palabras en inglés como "Black", "White", "check", "pin" o "fork". Usa siempre "las negras", "las blancas", notación española (C, A, D, T, R).`,
+    `2. SIGNO DE EVALUACIÓN: '+' es SIEMPRE ventaja para las BLANCAS. '-' es SIEMPRE ventaja para las NEGRAS. JAMÁS digas "+0.60 ventaja para negras".`,
+    `3. HECHOS CERRADOS (CERO ALUCINACIONES): apóyate ÚNICAMENTE en los "Hechos verificados" y la secuencia exacta de Stockfish. PROHIBIDO inventar planes futuros que no aparecen en la secuencia (ej. no digas "prepara ...b6" ni "libera la torre de h8" si hay piezas bloqueándola). PROHIBIDO decir que existe un peón en una casilla donde los hechos indiquen "NO hay peón en ...". PROHIBIDO decir que tras recapturar un peón ese peón queda "sin defensa" (ya fue capturado).`,
+    `4. SINCRONIZACIÓN 1:1 CON FLECHAS: si un paso incluye "Flecha en tablero: ...", menciona explícitamente esa jugada/casilla en tu explicación de ese paso. Si sugieres flechas/casillas en el JSON, deben aparecer literalmente mencionadas en el "text" de ese mismo paso.`,
+    `5. SIN FRASES VAGAS: prohibido decir "cae en la trampa" o "estaba defendido de forma táctica" sin nombrar exactamente qué pieza captura, defiende o ataca a cuál.`,
+    `6. Exactamente ${branch.steps.length} elementos en "steps". Sin markdown, solo JSON.`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -409,6 +549,7 @@ export async function enhanceWhatIfWithGroq(
         continue;
       }
 
+      const cleanedSummary = cleanSpanglish(parsed.summary);
       const stepExplanations: string[] = [];
       const stepVisuals: GroqStepVisuals[] = [];
       let valid = true;
@@ -416,7 +557,8 @@ export async function enhanceWhatIfWithGroq(
       for (let i = 0; i < parsed.steps.length; i++) {
         const entry = parsed.steps[i] as unknown;
         if (typeof entry === 'string' && entry.trim().length > 5) {
-          stepExplanations.push(entry.trim());
+          const text = cleanSpanglish(entry);
+          stepExplanations.push(text);
           stepVisuals.push({ arrows: [], highlightSquares: [], zoneSquares: [] });
         } else if (entry && typeof entry === 'object') {
           const obj = entry as RawGroqStepObject;
@@ -424,17 +566,27 @@ export async function enhanceWhatIfWithGroq(
             valid = false;
             break;
           }
-          stepExplanations.push(obj.text.trim());
-          stepVisuals.push(sanitizeGroqStepVisuals(branch.steps[i].fenAfter, obj));
+          const text = cleanSpanglish(obj.text);
+          stepExplanations.push(text);
+          stepVisuals.push(sanitizeGroqStepVisuals(branch.steps[i].fenAfter, obj, text));
         } else {
           valid = false;
           break;
         }
       }
 
+      // Reject response if model blatantly inverted the evaluation sign ('+' vs '-')
+      if (
+        valid &&
+        (hasEvalSignInversion(cleanedSummary, branch.evalAfterCp, branch.mateAfter) ||
+          hasEvalSignInversion(stepExplanations[0], branch.evalAfterCp, branch.mateAfter))
+      ) {
+        continue;
+      }
+
       if (valid) {
         const result: CachedEntry = {
-          summary: parsed.summary.trim(),
+          summary: cleanedSummary,
           stepExplanations,
           stepVisuals,
           modelUsed: model,

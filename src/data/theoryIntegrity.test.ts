@@ -1559,6 +1559,66 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(hit?.aiEnhanced?.modelUsed).toBe('openai/gpt-oss-120b');
     clearWhatIfBranchCache();
 
+    // Verify sign-inversion guard, Spanglish cleaner, 1:1 arrow<->text filter & closed-world chess.js facts
+    const {
+      cleanSpanglish,
+      hasEvalSignInversion,
+      sanitizeGroqStepVisuals,
+      describeEvalInSpanish,
+    } = await import('../services/groqNarratorService');
+
+    expect(describeEvalInSpanish(60, null)).toContain('BLANCAS');
+    expect(describeEvalInSpanish(-60, null)).toContain('NEGRAS');
+    expect(cleanSpanglish('Permite a Black responder Axc5 y da ventaja a White')).toBe(
+      'Permite a las negras responder Axc5 y da ventaja a las blancas',
+    );
+    expect(hasEvalSignInversion('Stockfish valora +0.60, ligera ventaja para negras.', 60, null)).toBe(true);
+    expect(hasEvalSignInversion('Stockfish valora +0.60, ligera ventaja para las blancas.', 60, null)).toBe(false);
+    expect(hasEvalSignInversion('Las blancas quedan mejor (-1.40).', -140, null)).toBe(true);
+
+    // Arrow f8->c5 is kept ONLY when text mentions c5; orphan c5->b4 is dropped when b4 isn't mentioned
+    const ckAfterDxc5Fen = 'rn1qkb1r/pp3ppp/4p3/2PpPb2/8/5N2/PP2BPPP/RNBQK2R b KQkq - 0 6';
+    const visKept = sanitizeGroqStepVisuals(
+      ckAfterDxc5Fen,
+      {
+        arrows: [
+          { from: 'f8', to: 'c5', brush: 'red' },
+          { from: 'c5', to: 'b4', brush: 'red' },
+        ],
+      },
+      'Las negras recuperan con Axc5.',
+    );
+    expect(visKept.arrows.some((a) => a.to === 'c5')).toBe(true);
+    expect(visKept.arrows.some((a) => a.to === 'b4')).toBe(false);
+
+    // Closed-world facts: Caro-Kann 6.dxc5 explicitly notes d4 is empty & abandoned the center
+    const ckDxc5 = buildWhatIfBranchFromPv({
+      fenBefore: 'rn1qkb1r/pp3ppp/4p3/2ppPb2/3P4/5N2/PP2BPPP/RNBQK2R w KQkq - 0 6',
+      playedFrom: 'd4',
+      playedTo: 'c5',
+      baselineEvalCp: 26,
+      pvUcis: ['f8c5', 'c2c4'],
+      evalAfterCp: -36,
+      mateAfter: null,
+      depth: 16,
+    });
+    expect(ckDxc5?.steps[0].facts.join(' ')).toContain('NO hay peón en d4');
+    expect(ckDxc5?.steps[0].facts.join(' ')).toContain('abandona el centro');
+
+    // Closed-world facts: French 5...Cec6 notes piece moved twice & blocks b8 knight
+    const frCec6 = buildWhatIfBranchFromPv({
+      fenBefore: 'rnbqkb1r/pp2nppp/4p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R b KQkq - 2 5',
+      playedFrom: 'e7',
+      playedTo: 'c6',
+      baselineEvalCp: 42,
+      pvUcis: ['f1d3'],
+      evalAfterCp: 60,
+      mateAfter: null,
+      depth: 16,
+    });
+    expect(frCec6?.steps[0].facts.join(' ')).toContain('dos veces');
+    expect(frCec6?.steps[0].facts.join(' ')).toContain('caballo de b8');
+
     // Verify Groq service degrades cleanly to null without API key (zero throw)
     const noKeyResult = await enhanceWhatIfWithGroq(wiBranch!, '');
     expect(noKeyResult).toBeNull();
