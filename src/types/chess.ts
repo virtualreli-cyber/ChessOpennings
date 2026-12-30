@@ -17,6 +17,52 @@ export interface CoachArrow {
   brush: 'green' | 'red' | 'blue' | 'yellow';
 }
 
+export interface ZoneSquare {
+  square: string;
+  tone: 'green' | 'red' | 'blue' | 'yellow' | 'purple';
+}
+
+export interface PlySidelineStep {
+  /** Exact legal SAN move from previous position in this sideline */
+  san: string;
+  /** Clear, concrete Spanish explanation of WHY this move punishes, threatens, or defends */
+  explanation: string;
+  arrows?: CoachArrow[];
+  highlightSquares?: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  zoneSquares?: ZoneSquare[];
+}
+
+export interface PlySideline {
+  id: string;
+  /** trap_avoid = trampa en la que NO caer; trap_punish = celada para castigar al rival; rival_alt = desvío típico rival; own_alt = alternativa propia */
+  kind: 'trap_avoid' | 'trap_punish' | 'rival_alt' | 'own_alt';
+  title: string;
+  deviator: PieceColor;
+  /** Exact move SAN played from the position BEFORE this ply (replacing the main ply) or AT this ply */
+  triggerSan: string;
+  /** If true, triggerSan replaces the move AT `plyIndex` (starting from fenBefore); if false, plays AFTER the move at `plyIndex` (starting from fenAfter) */
+  replacesMainPly?: boolean;
+  verdict: 'buena' | 'imprecisa' | 'mala' | 'trampa';
+  whyTempting: string;
+  steps: PlySidelineStep[];
+  memoryRule: string;
+  transposesToLineId?: string;
+}
+
+export interface OpeningPlanVisuals {
+  structureHighlights?: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  structureZones?: ZoneSquare[];
+  structureArrows?: CoachArrow[];
+  whiteArrows?: CoachArrow[];
+  whiteHighlights?: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  whiteZones?: ZoneSquare[];
+  blackArrows?: CoachArrow[];
+  blackHighlights?: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  blackZones?: ZoneSquare[];
+  linkedPawnStructureLabel?: string;
+  rememberSummary?: string;
+}
+
 export interface MultiPvLine {
   multipv: number;
   depth: number;
@@ -44,6 +90,12 @@ export interface AnnotatedPly {
   /** Optional concrete tactical threat ONLY when the move genuinely attacks/checks/pins something */
   realThreat?: string;
   keySquares?: string[];
+  /** Curated arrows & colored marks synchronized 1:1 with `narracion` (shown ONLY in Explanations mode) */
+  visualArrows?: CoachArrow[];
+  visualSquares?: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  zoneSquares?: ZoneSquare[];
+  /** Inline traps & typical club alternatives anchored to this exact move */
+  sidelines?: PlySideline[];
 }
 
 export interface StrategicPlans {
@@ -78,6 +130,7 @@ export interface OpeningLine {
   tagline: string;
   theoryEndLabel: string;
   plans: StrategicPlans;
+  planVisuals?: OpeningPlanVisuals;
   /** Lightweight raw SAN + evalCp list used for indexing/previews without eagerly generating narration */
   rawMoves?: Array<{ san: string; evalCp: number }>;
   plies: AnnotatedPly[];

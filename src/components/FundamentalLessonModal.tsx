@@ -10,6 +10,7 @@ import {
   Lightbulb,
   Play,
   RotateCcw,
+  RefreshCw,
   Sparkles,
   Trophy,
   Volume2,
@@ -78,6 +79,7 @@ export function FundamentalLessonModal({
   // Theory stepper state (with animated multi-move demoMoves sub-step!)
   const [theoryIdx, setTheoryIdx] = useState(0);
   const [demoIdx, setDemoIdx] = useState(0);
+  const [skeletonFlipped, setSkeletonFlipped] = useState(false);
 
   // Guided practice state
   const [exIdx, setExIdx] = useState(0);
@@ -89,6 +91,10 @@ export function FundamentalLessonModal({
   const [practiceState, setPracticeState] = useState<'ask' | 'wrong' | 'step_ok' | 'ex_done'>('ask');
   const [feedbackTitle, setFeedbackTitle] = useState<string>('');
   const [feedbackText, setFeedbackText] = useState<string>('');
+  const [prevStepSummary, setPrevStepSummary] = useState<{
+    praise: string;
+    oppReplySan?: string;
+  } | null>(null);
   const [wrongBadgeSq, setWrongBadgeSq] = useState<string | null>(null);
   const [goodBadgeSq, setGoodBadgeSq] = useState<string | null>(null);
   const [wrongArrow, setWrongArrow] = useState<CoachArrow | null>(null);
@@ -124,6 +130,7 @@ export function FundamentalLessonModal({
         lastMove: currentTheory.lastMove,
         arrows: currentTheory.arrows ?? [],
         highlightSquares: currentTheory.highlightSquares ?? [],
+        zoneSquares: currentTheory.zoneSquares ?? [],
         activeDemoMove: null as null | { sanEs: string; caption: string; stepNum: number; total: number },
         totalDemos: demos.length,
         demoIdx: 0,
@@ -178,6 +185,7 @@ export function FundamentalLessonModal({
         activeDemo?.highlightSquares && activeDemo.highlightSquares.length > 0
           ? activeDemo.highlightSquares
           : autoVisuals?.highlightSquares ?? [],
+      zoneSquares: activeDemo?.zoneSquares ?? currentTheory.zoneSquares ?? [],
       activeDemoMove: activeDemo
         ? {
             sanEs: lastSanEs,
@@ -276,6 +284,7 @@ export function FundamentalLessonModal({
     setPracticeState('ask');
     setFeedbackTitle('');
     setFeedbackText('');
+    setPrevStepSummary(null);
     setWrongBadgeSq(null);
     setGoodBadgeSq(null);
     setWrongArrow(null);
@@ -381,6 +390,12 @@ export function FundamentalLessonModal({
           });
           setFen(oppChess.fen());
           setLastMove([oppMv.from, oppMv.to]);
+          setPrevStepSummary({
+            praise: currentPracticeStep.praise,
+            oppReplySan: toSpanishSan(oppMv.san),
+          });
+        } else {
+          setPrevStepSummary({ praise: currentPracticeStep.praise });
         }
         setGoodBadgeSq(null);
         setStepIdx((s) => s + 1);
@@ -390,6 +405,7 @@ export function FundamentalLessonModal({
       setPracticeState('step_ok');
       clearTimer();
       timerRef.current = window.setTimeout(() => {
+        setPrevStepSummary({ praise: currentPracticeStep.praise });
         setGoodBadgeSq(null);
         setStepIdx((s) => s + 1);
         setPracticeState('ask');
@@ -630,22 +646,52 @@ export function FundamentalLessonModal({
       <div className="flex-1 min-h-0 flex flex-col max-w-[540px] w-full mx-auto px-2 py-2 gap-2 overflow-hidden">
         {isTheory && currentTheory && theoryDemoState ? (
           <>
-            {/* Interactive Animated Theory Board (supports multi-move demoMoves on the same board!) */}
+            {/* Interactive Animated Theory Board — pixel-locked vertical position across all slides! */}
             <div className="shrink-0">
               <ChessBoard
                 fen={theoryDemoState.fen}
-                orientation={currentTheory.orientation}
+                orientation={
+                  currentTheory.isSkeletonSlide && skeletonFlipped
+                    ? currentTheory.orientation === 'w'
+                      ? 'b'
+                      : 'w'
+                    : currentTheory.orientation
+                }
                 interactive={false}
                 lastMove={theoryDemoState.lastMove}
                 arrows={theoryDemoState.arrows}
                 highlightSquares={theoryDemoState.highlightSquares}
+                zoneSquares={theoryDemoState.zoneSquares}
                 onMove={() => {}}
                 maxWidthClass="max-w-[min(100%,43dvh)]"
               />
             </div>
 
-            {/* Inner-Scrollable Didactic Explanation Box */}
+            {/* Inner-Scrollable Didactic Explanation Box (Skeleton controls & legend live INSIDE so board NEVER jumps!) */}
             <div className="flex-1 min-h-0 rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 overflow-y-auto overscroll-contain touch-pan-y space-y-2 select-text">
+              {currentTheory.isSkeletonSlide && (
+                <div className="rounded-xl bg-[var(--orange-soft)]/70 border border-[#FF6600]/25 px-2.5 py-1.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-[#B45309] dark:text-amber-400">
+                      Esqueleto ({(skeletonFlipped ? (currentTheory.orientation === 'w' ? 'b' : 'w') : currentTheory.orientation) === 'w' ? '♔ Blancas' : '♚ Negras'})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSkeletonFlipped((v) => !v)}
+                      className="px-2.5 py-0.5 rounded-full bg-[#FF6600] text-white text-[11px] font-black inline-flex items-center gap-1 active:scale-95 transition"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      Girar tablero
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2.5 flex-wrap text-[10px] font-bold text-[var(--ink-70)]">
+                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-amber-500" />Peones clave</span>
+                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#2563EB]" />Ruptura / col.</span>
+                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#38BA3C]" />Casilla fuerte</span>
+                    <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-[#E53935]" />Agujero</span>
+                  </div>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h3 className="text-[15px] sm:text-base font-black leading-snug" style={{ color: accentColor }}>
                   {currentTheory.headline}
@@ -761,10 +807,27 @@ export function FundamentalLessonModal({
                       </span>
                     )}
                   </div>
-                  <p className="text-[15px] font-bold text-[var(--ink)] leading-relaxed">
-                    {currentExercise.prompt}
-                  </p>
-                  <GlossaryChips text={currentExercise.prompt} />
+                  {stepIdx > 0 && prevStepSummary ? (
+                    <div className="space-y-1.5">
+                      <div className="rounded-xl bg-[#38BA3C]/10 border border-[#38BA3C]/30 px-2.5 py-1.5 text-[13.5px] leading-relaxed text-[var(--ink)]">
+                        <strong className="text-[#2F8D1B]">✓ Jugada anterior: </strong>
+                        {prevStepSummary.praise}
+                      </div>
+                      <p className="text-[15px] font-bold text-[var(--ink)] leading-relaxed">
+                        {prevStepSummary.oppReplySan
+                          ? `El rival responde ${prevStepSummary.oppReplySan}. Ahora completa la idea encontrando la continuación precisa:`
+                          : 'Ahora remata el plan con la siguiente jugada precisa:'}
+                      </p>
+                      <GlossaryChips text={prevStepSummary.praise} />
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-[15px] font-bold text-[var(--ink)] leading-relaxed">
+                        {currentExercise.prompt}
+                      </p>
+                      <GlossaryChips text={currentExercise.prompt} />
+                    </>
+                  )}
                 </>
               )}
             </div>

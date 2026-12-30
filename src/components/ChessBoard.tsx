@@ -7,7 +7,7 @@ import type { Key } from 'chessground/types';
 import type { DrawShape } from 'chessground/draw';
 import { BookOpen, Check, X } from 'lucide-react';
 import { sanitizeBoardArrows } from '../engine/boardArrows';
-import type { CoachArrow, PieceColor } from '../types/chess';
+import type { CoachArrow, PieceColor, ZoneSquare } from '../types/chess';
 
 export type BoardSquareBadgeKind =
   | 'book'
@@ -29,6 +29,8 @@ interface ChessBoardProps {
   hintSquare?: string | null;
   highlightRingSquare?: string | null;
   highlightSquares?: Array<{ square: string; brush: 'green' | 'red' | 'blue' | 'yellow' }>;
+  /** Soft translucent square fills for expansion zones, open files, and structural bases */
+  zoneSquares?: ZoneSquare[];
   boardResetKey?: number;
   squareBadge?: { square: string; kind: BoardSquareBadgeKind } | null;
   onMove: (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => void;
@@ -76,6 +78,23 @@ function squareToPercent(square: string, orientation: PieceColor): { left: numbe
   };
 }
 
+const ZONE_FILL: Record<ZoneSquare['tone'], { bg: string; ring: string }> = {
+  green: { bg: 'rgba(56, 186, 60, 0.24)', ring: 'rgba(47, 141, 27, 0.55)' },
+  red: { bg: 'rgba(229, 57, 53, 0.24)', ring: 'rgba(198, 40, 59, 0.6)' },
+  blue: { bg: 'rgba(37, 99, 235, 0.22)', ring: 'rgba(37, 99, 235, 0.5)' },
+  yellow: { bg: 'rgba(255, 160, 0, 0.26)', ring: 'rgba(217, 119, 6, 0.65)' },
+  purple: { bg: 'rgba(147, 51, 234, 0.22)', ring: 'rgba(126, 34, 206, 0.55)' },
+};
+
+function squareBoxPercent(square: string, orientation: PieceColor): { left: number; top: number } | null {
+  if (!/^[a-h][1-8]$/.test(square)) return null;
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const col = orientation === 'w' ? file : 7 - file;
+  const row = orientation === 'w' ? 7 - rank : rank;
+  return { left: col * 12.5, top: row * 12.5 };
+}
+
 export function ChessBoard({
   fen,
   orientation,
@@ -85,6 +104,7 @@ export function ChessBoard({
   hintSquare = null,
   highlightRingSquare = null,
   highlightSquares = [],
+  zoneSquares = [],
   boardResetKey = 0,
   squareBadge = null,
   onMove,
@@ -235,6 +255,30 @@ export function ChessBoard({
   return (
     <div className={`relative w-full ${maxWidthClass} mx-auto aspect-square select-none touch-none overflow-hidden shadow-md rounded-xl`}>
       <div ref={containerRef} className="w-full h-full cg-wrap lotus-board" />
+
+      {zoneSquares.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-[5]">
+          {zoneSquares.map((z, idx) => {
+            const box = squareBoxPercent(z.square, orientation);
+            if (!box) return null;
+            const style = ZONE_FILL[z.tone] ?? ZONE_FILL.blue;
+            return (
+              <div
+                key={`${z.square}-${z.tone}-${idx}`}
+                className="absolute"
+                style={{
+                  left: `${box.left}%`,
+                  top: `${box.top}%`,
+                  width: '12.5%',
+                  height: '12.5%',
+                  backgroundColor: style.bg,
+                  boxShadow: `inset 0 0 0 2px ${style.ring}`,
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
 
       {squareBadge && badgePos && (
         <div

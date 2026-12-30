@@ -44,6 +44,12 @@ const COVER_PLY_BY_OPENING: Record<string, number> = {
   dutch: 2,
   alekhine: 4,
   benoni: 6,
+  bird: 3,
+  colle: 5,
+  larsen: 3,
+  'kings-indian-attack': 5,
+  'queens-indian': 6,
+  modern: 4,
 };
 
 function formatShortTitle(name: string): string {

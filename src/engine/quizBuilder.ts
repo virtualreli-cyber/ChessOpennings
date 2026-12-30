@@ -48,9 +48,42 @@ export function hydrateQuizItemFromRef(
   };
 }
 
+const RECENT_QUIZ_KEY = 'chessopennings_recent_mastery_ids_v1';
+
+export function loadRecentMasteryPositionIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(RECENT_QUIZ_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw) as string[];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function recordRecentMasteryPositionIds(ids: string[]): void {
+  try {
+    const prev = Array.from(loadRecentMasteryPositionIds());
+    const merged = [...prev.filter((id) => !ids.includes(id)), ...ids].slice(-120);
+    localStorage.setItem(RECENT_QUIZ_KEY, JSON.stringify(merged));
+  } catch {
+    // ignore storage edge cases
+  }
+}
+
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export function buildRandomQuizItems(
   sources: Array<{ line: OpeningLine; startPly: number; endPly: number }>,
   maxCount: number,
+  avoidRecentIds?: Set<string>,
 ): QuizPositionItem[] {
   const pool: QuizPositionItem[] = [];
   const seenPositionKeys = new Set<string>();
@@ -88,10 +121,13 @@ export function buildRandomQuizItems(
       });
     }
   }
-  const shuffled = [...pool];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+
+  const target = Math.max(1, Math.min(maxCount, pool.length));
+  if (avoidRecentIds && avoidRecentIds.size > 0) {
+    const fresh = shuffleArray(pool.filter((item) => !avoidRecentIds.has(item.id)));
+    const seen = shuffleArray(pool.filter((item) => avoidRecentIds.has(item.id)));
+    return [...fresh, ...seen].slice(0, target);
   }
-  return shuffled.slice(0, Math.max(1, Math.min(maxCount, shuffled.length)));
+
+  return shuffleArray(pool).slice(0, target);
 }

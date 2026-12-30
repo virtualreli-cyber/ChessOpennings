@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Chess } from 'chess.js';
 import {
+  AlertTriangle,
   ArrowLeft,
   ChevronRight,
+  CornerUpLeft,
+  GitBranch,
+  ShieldAlert,
   Sparkles,
   Volume2,
   VolumeX,
@@ -24,10 +29,20 @@ import {
   buildAmateurPlanDiagnostics,
   buildOpeningMoveVisuals,
 } from '../engine/moveVisuals';
-import { findRepertoireById } from '../data/openings/repertoires';
+import { findOpeningLineById, findRepertoireById } from '../data/openings/repertoires';
+import {
+  loadOpeningEnrichment,
+  type CuratedLineEnrichment,
+} from '../data/openings/enrichmentLoader';
 import { speechNarrator } from '../engine/speechNarrator';
 import { useBackHandler } from '../engine/backNavigation';
-import type { AppSettings, CoachArrow, OpeningLine } from '../types/chess';
+import type {
+  AppSettings,
+  CoachArrow,
+  OpeningLine,
+  PlySideline,
+  ZoneSquare,
+} from '../types/chess';
 import type { BoardSquareHighlight } from '../types/fundamentals';
 
 interface ExplanationsModalProps {
@@ -59,9 +74,28 @@ export function ExplanationsModal({
     Math.max(0, Math.min(totalSteps - 1, initialPlyIndex)),
   );
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [enrichment, setEnrichment] = useState<CuratedLineEnrichment | null>(null);
+  // Inline Detour / Sideline viewer state (stays anchored to exact main-line ply!)
+  const [activeSideline, setActiveSideline] = useState<PlySideline | null>(null);
+  const [sidelineStepIdx, setSidelineStepIdx] = useState<number>(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadOpeningEnrichment(line.repertoireId).then((map) => {
+      if (!cancelled) setEnrichment(map[line.id] ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [line.id, line.repertoireId]);
 
   useBackHandler(true, () => {
     speechNarrator.stop();
+    if (activeSideline) {
+      setActiveSideline(null);
+      setSidelineStepIdx(0);
+      return;
+    }
     onClose();
   });
 
@@ -104,14 +138,106 @@ export function ExplanationsModal({
     return buildLineTaxonomy(line, siblings);
   }, [line]);
 
-  const currentPly = !isPlanSlide ? line.plies[step] : null;
+  const rawCurrentPly = !isPlanSlide ? line.plies[step] : null;
+  const plyOverride = !isPlanSlide ? enrichment?.plies?.[step] : undefined;
+  const currentPly = useMemo(() => {
+    if (!rawCurrentPly) return null;
+    if (!plyOverride) return rawCurrentPly;
+    return {
+      ...rawCurrentPly,
+      narracion: plyOverride.narracion ?? rawCurrentPly.narracion,
+      realThreat: plyOverride.realThreat ?? rawCurrentPly.realThreat,
+      visualArrows: plyOverride.visualArrows ?? rawCurrentPly.visualArrows,
+      visualSquares: plyOverride.visualSquares ?? rawCurrentPly.visualSquares,
+      zoneSquares: plyOverride.zoneSquares ?? rawCurrentPly.zoneSquares,
+      sidelines: plyOverride.sidelines ?? rawCurrentPly.sidelines,
+    };
+  }, [rawCurrentPly, plyOverride]);
+
+  const effectivePlans = useMemo(
+    () => ({
+      ...line.plans,
+      ...(enrichment?.plans ?? {}),
+    }),
+    [line.plans, enrichment?.plans],
+  );
+  const planVisuals = enrichment?.planVisuals ?? line.planVisuals;
+
+  // Build step-by-step frames when inspecting an inline Sideline / Trap detour
+  const sidelineFrames = useMemo(() => {
+    if (!activeSideline || isPlanSlide) return null;
+    const startFen = activeSideline.replacesMainPly ? prevBoardPos.fen : boardPos.fen;
+    const basePlyNumber = activeSideline.replacesMainPly ? step : step + 1;
+    const chess = new Chess(startFen);
+    const frames: Array<{
+      fen: string;
+      lastMove?: [string, string];
+      moveLabel: string;
+      explanation: string;
+      arrows: CoachArrow[];
+      highlights: BoardSquareHighlight[];
+      zones: ZoneSquare[];
+      isTrigger: boolean;
+    }> = [];
+
+    try {
+      const trig = chess.move(activeSideline.triggerSan);
+      if (!trig) return null;
+      const trigBrush: CoachArrow['brush'] =
+        activeSideline.verdict === 'mala' || activeSideline.verdict === 'trampa'
+          ? 'red'
+          : activeSideline.verdict === 'imprecisa'
+            ? 'yellow'
+            : 'blue';
+      frames.push({
+        fen: chess.fen(),
+        lastMove: [trig.from, trig.to],
+        moveLabel: `${formatMoveNumber(basePlyNumber)} ${toSpanishSan(trig.san)}`,
+        explanation: activeSideline.whyTempting,
+        arrows: [{ from: trig.from, to: trig.to, brush: trigBrush }],
+        highlights: [{ square: trig.to, brush: trigBrush }],
+        zones: [],
+        isTrigger: true,
+      });
+
+      let curPly = basePlyNumber + 1;
+      for (const st of activeSideline.steps) {
+        const mv = chess.move(st.san);
+        if (!mv) break;
+        const autoArrows: CoachArrow[] =
+          st.arrows && st.arrows.length > 0
+            ? st.arrows
+            : [{ from: mv.from, to: mv.to, brush: mv.color === line.color ? 'green' : 'yellow' }];
+        frames.push({
+          fen: chess.fen(),
+          lastMove: [mv.from, mv.to],
+          moveLabel: `${formatMoveNumber(curPly)} ${toSpanishSan(mv.san)}`,
+          explanation: st.explanation,
+          arrows: autoArrows,
+          highlights: st.highlightSquares ?? [{ square: mv.to, brush: mv.color === line.color ? 'green' : 'yellow' }],
+          zones: st.zoneSquares ?? [],
+          isTrigger: false,
+        });
+        curPly += 1;
+      }
+    } catch {
+      return null;
+    }
+    return frames;
+  }, [activeSideline, isPlanSlide, prevBoardPos.fen, boardPos.fen, step, line.color]);
+
+  const activeSidelineFrame =
+    sidelineFrames && sidelineFrames.length > 0
+      ? sidelineFrames[Math.min(sidelineStepIdx, sidelineFrames.length - 1)]
+      : null;
+
   const activeMilestone = !isPlanSlide
     ? taxonomy.milestones.find((m) => m.plyIndex === step) ?? null
     : null;
   const progressPct = Math.round(((step + 1) / totalSteps) * 100);
 
   const presentStructureText = useMemo(() => {
-    const raw = line.plans.estructuraPeones.trim();
+    const raw = effectivePlans.estructuraPeones.trim();
     const cleaned = raw.replace(/^Tras\s+[^,.;]+(?:,\s*|\s+(?:queda|surgen|se\s+forma|las\s+Blancas|las\s+Negras)\s+)/i, (match) => {
       if (/queda/i.test(match)) return 'En el tablero queda ';
       if (/surgen/i.test(match)) return 'En el tablero surgen ';
@@ -119,47 +245,77 @@ export function ExplanationsModal({
       return '';
     });
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  }, [line.plans.estructuraPeones]);
+  }, [effectivePlans.estructuraPeones]);
 
-  const { arrows, highlightSquares } = useMemo<{
+  const { arrows, highlightSquares, zoneSquares } = useMemo<{
     arrows: CoachArrow[];
     highlightSquares: BoardSquareHighlight[];
+    zoneSquares: ZoneSquare[];
   }>(() => {
+    if (activeSidelineFrame) {
+      return {
+        arrows: activeSidelineFrame.arrows,
+        highlightSquares: activeSidelineFrame.highlights,
+        zoneSquares: activeSidelineFrame.zones,
+      };
+    }
     if (isStructureSlide) {
       return {
-        arrows: [],
-        highlightSquares: [
-          ...planDiagnostics.structureSquares,
-          ...planDiagnostics.whitePlanHighlights,
-          ...planDiagnostics.blackPlanHighlights,
-        ].slice(0, 8),
+        arrows: planVisuals?.structureArrows ?? [],
+        highlightSquares:
+          planVisuals?.structureHighlights ??
+          [
+            ...planDiagnostics.structureSquares,
+            ...planDiagnostics.whitePlanHighlights,
+            ...planDiagnostics.blackPlanHighlights,
+          ].slice(0, 8),
+        zoneSquares: planVisuals?.structureZones ?? [],
       };
     }
     if (isPlanWhite) {
       return {
-        arrows: planDiagnostics.whitePlanArrows,
-        highlightSquares: planDiagnostics.whitePlanHighlights,
+        arrows: planVisuals?.whiteArrows ?? planDiagnostics.whitePlanArrows,
+        highlightSquares: planVisuals?.whiteHighlights ?? planDiagnostics.whitePlanHighlights,
+        zoneSquares: planVisuals?.whiteZones ?? [],
       };
     }
     if (isPlanBlack) {
       return {
-        arrows: planDiagnostics.blackPlanArrows,
-        highlightSquares: planDiagnostics.blackPlanHighlights,
+        arrows: planVisuals?.blackArrows ?? planDiagnostics.blackPlanArrows,
+        highlightSquares: planVisuals?.blackHighlights ?? planDiagnostics.blackPlanHighlights,
+        zoneSquares: planVisuals?.blackZones ?? [],
       };
     }
-    if (!boardPos.lastMove) return { arrows: [], highlightSquares: [] };
-    return buildOpeningMoveVisuals({
+    // Prefer curated visuals synchronized 1:1 with the explanation text!
+    if (
+      currentPly &&
+      ((currentPly.visualArrows && currentPly.visualArrows.length > 0) ||
+        (currentPly.visualSquares && currentPly.visualSquares.length > 0) ||
+        (currentPly.zoneSquares && currentPly.zoneSquares.length > 0))
+    ) {
+      return {
+        arrows: currentPly.visualArrows ?? [],
+        highlightSquares: currentPly.visualSquares ?? [],
+        zoneSquares: currentPly.zoneSquares ?? [],
+      };
+    }
+    if (!boardPos.lastMove) return { arrows: [], highlightSquares: [], zoneSquares: [] };
+    const fallback = buildOpeningMoveVisuals({
       fenBefore: prevBoardPos.fen,
       fenAfter: boardPos.fen,
       from: boardPos.lastMove[0],
       to: boardPos.lastMove[1],
       moverColor: step % 2 === 0 ? 'w' : 'b',
     });
+    return { ...fallback, zoneSquares: [] };
   }, [
+    activeSidelineFrame,
     isStructureSlide,
     isPlanWhite,
     isPlanBlack,
+    planVisuals,
     planDiagnostics,
+    currentPly,
     boardPos.lastMove,
     boardPos.fen,
     prevBoardPos.fen,
@@ -307,46 +463,128 @@ export function ExplanationsModal({
         </div>
       </header>
 
-      {/* Static Board + Inner-Scrollable Glued Text Card */}
+      {/* Static Board + Inner-Scrollable Glued Text Card (Board stays pixel-locked even inside detours!) */}
       <div className="flex-1 min-h-0 flex flex-col max-w-[540px] w-full mx-auto overflow-hidden">
         <div className="px-1 sm:px-2 shrink-0 flex justify-center">
           <ChessBoard
-            fen={boardPos.fen}
+            fen={activeSidelineFrame ? activeSidelineFrame.fen : boardPos.fen}
             orientation={line.color}
             interactive={false}
-            lastMove={isPlanSlide ? undefined : boardPos.lastMove}
+            lastMove={
+              activeSidelineFrame
+                ? activeSidelineFrame.lastMove
+                : isPlanSlide
+                  ? undefined
+                  : boardPos.lastMove
+            }
             arrows={arrows}
             highlightSquares={highlightSquares}
+            zoneSquares={zoneSquares}
             onMove={() => {}}
             maxWidthClass="max-w-[min(100%,42dvh)]"
           />
         </div>
 
         {/* Compact Amateur Visual Color Legend */}
-        <div className="shrink-0 mx-2 mt-1 flex items-center justify-center gap-3 text-[10px] font-bold text-[var(--ink-50)]">
+        <div className="shrink-0 mx-2 mt-1 flex items-center justify-center gap-3 flex-wrap text-[10px] font-bold text-[var(--ink-50)]">
           <span className="inline-flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-[#3b9a3e]" />
-            {isPlanSlide ? 'Plan / centro' : 'Jugada'}
+            {isPlanSlide ? 'Plan / expansión' : 'Jugada / idea'}
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-[#d63333]" />
-            {isPlanSlide ? 'Debilidad a atacar' : 'Ataque / clavada'}
+            {isPlanSlide ? 'Debilidad / objetivo' : 'Ataque / trampa'}
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-[#2563eb]" />
-            Defensa / línea
+            Ruptura / línea
           </span>
         </div>
 
         {/* ONLY THIS INNER BOX SCROLLS when explanation text is long! */}
         <div
           className={`flex-1 min-h-0 mt-1.5 mx-1 sm:mx-2 rounded-2xl overflow-y-auto overscroll-contain touch-pan-y px-3.5 py-2.5 transition-colors ${
-            isPlanSlide
-              ? 'bg-[#38BA3C] text-white shadow-inner'
-              : 'bg-[var(--banner)] text-[var(--ink)]'
+            activeSideline
+              ? 'bg-[#7C3AED]/10 border border-[#7C3AED]/35 text-[var(--ink)]'
+              : isPlanSlide
+                ? 'bg-[#38BA3C] text-white shadow-inner'
+                : 'bg-[var(--banner)] text-[var(--ink)]'
           }`}
         >
-          {currentPly ? (
+          {activeSideline && activeSidelineFrame && sidelineFrames ? (
+            <div className="space-y-2.5 select-text">
+              <div className="px-2.5 py-1.5 rounded-xl bg-[#7C3AED] text-white flex items-center justify-between gap-2 shadow-2xs">
+                <div className="min-w-0 flex items-center gap-1.5">
+                  {activeSideline.kind === 'trap_avoid' || activeSideline.kind === 'trap_punish' ? (
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+                  ) : (
+                    <GitBranch className="w-3.5 h-3.5 shrink-0 text-purple-200" />
+                  )}
+                  <span className="text-xs font-black leading-tight break-words">
+                    Desvío · {activeSideline.title}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    speechNarrator.stop();
+                    setActiveSideline(null);
+                    setSidelineStepIdx(0);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-white text-[#6D28D9] text-[11px] font-black inline-flex items-center gap-1 shrink-0 active:scale-95 transition"
+                >
+                  <CornerUpLeft className="w-3 h-3" />
+                  Volver a la línea
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-md bg-[#7C3AED] text-white text-xs font-black num-t">
+                    {activeSidelineFrame.moveLabel}
+                  </span>
+                  <span className="text-xs font-black text-[#6D28D9] dark:text-purple-300">
+                    Paso {sidelineStepIdx + 1} de {sidelineFrames.length}
+                  </span>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10.5px] font-black uppercase ${
+                    activeSideline.verdict === 'mala' || activeSideline.verdict === 'trampa'
+                      ? 'bg-[#E53935]/15 text-[#C6283B]'
+                      : activeSideline.verdict === 'imprecisa'
+                        ? 'bg-amber-500/18 text-amber-700 dark:text-amber-300'
+                        : 'bg-[#38BA3C]/15 text-[#2F8D1B]'
+                  }`}
+                >
+                  {activeSideline.verdict === 'trampa'
+                    ? 'Celada táctica'
+                    : activeSideline.verdict === 'mala'
+                      ? 'Error castigado'
+                      : activeSideline.verdict === 'imprecisa'
+                        ? 'Imprecisa'
+                        : 'Alternativa jugable'}
+                </span>
+              </div>
+
+              <p className="text-[15px] font-medium leading-relaxed text-[var(--ink)]">
+                {activeSidelineFrame.explanation}
+              </p>
+
+              {activeSideline.transposesToLineId && (() => {
+                const target = findOpeningLineById(activeSideline.transposesToLineId);
+                return target ? (
+                  <div className="rounded-xl bg-[#2563EB]/10 border border-[#2563EB]/30 px-3 py-2 text-[13px] font-bold text-[#1E62D0] dark:text-blue-300">
+                    🔀 Esta alternativa transpone a la línea <strong>{target.shortName}</strong> ({target.eco}).
+                  </div>
+                ) : null;
+              })()}
+
+              <div className="rounded-xl bg-[var(--orange-soft)] border border-[#FF6600]/30 px-3 py-2 text-[13.5px] leading-relaxed">
+                <strong className="text-[#FF6600]">Qué recordar:</strong> {activeSideline.memoryRule}
+              </div>
+
+              <GlossaryChips text={`${activeSidelineFrame.explanation} ${activeSideline.memoryRule}`} />
+            </div>
+          ) : currentPly ? (
             <div className="space-y-2 select-text">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
@@ -409,6 +647,55 @@ export function ExplanationsModal({
                 </div>
               )}
 
+              {/* Inline Sidelines & Traps chips (explore without EVER losing your place in the main line!) */}
+              {currentPly.sidelines && currentPly.sidelines.length > 0 && (
+                <div className="pt-1 space-y-1.5">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-[var(--ink-50)]">
+                    Celadas y alternativas en este punto (toca para ver sin salirte de la línea)
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    {currentPly.sidelines.map((sl) => {
+                      const isTrap = sl.kind === 'trap_avoid' || sl.kind === 'trap_punish';
+                      return (
+                        <button
+                          key={sl.id}
+                          type="button"
+                          onClick={() => {
+                            speechNarrator.stop();
+                            setActiveSideline(sl);
+                            setSidelineStepIdx(0);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-xl border transition active:scale-99 flex items-center justify-between gap-2 ${
+                            sl.kind === 'trap_avoid'
+                              ? 'bg-[#E53935]/10 border-[#E53935]/35 text-[#B91C1C] dark:text-red-300'
+                              : sl.kind === 'trap_punish'
+                                ? 'bg-[#FF6600]/12 border-[#FF6600]/35 text-[#C2410C] dark:text-orange-300'
+                                : 'bg-[#7C3AED]/10 border-[#7C3AED]/30 text-[#6D28D9] dark:text-purple-300'
+                          }`}
+                        >
+                          <div className="min-w-0 flex items-center gap-2">
+                            {sl.kind === 'trap_avoid' ? (
+                              <ShieldAlert className="w-4 h-4 shrink-0" />
+                            ) : isTrap ? (
+                              <AlertTriangle className="w-4 h-4 shrink-0" />
+                            ) : (
+                              <GitBranch className="w-4 h-4 shrink-0" />
+                            )}
+                            <span className="text-xs sm:text-[13px] font-black leading-snug break-words">
+                              {sl.title}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-black shrink-0 inline-flex items-center gap-0.5 opacity-90">
+                            Ver ({sl.steps.length + 1} jug.)
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Tappable Amateur Glossary Chips ("¿Qué es clavada / fianchetto...?") */}
               <GlossaryChips
                 text={`${activeMilestone?.description ?? ''} ${currentPly.narracion} ${currentPly.realThreat ?? ''}`}
@@ -416,10 +703,15 @@ export function ExplanationsModal({
             </div>
           ) : isStructureSlide ? (
             <div className="space-y-2.5 text-white select-text">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
                   El plan · 1/3 · Qué hay ahora en el tablero
                 </span>
+                {planVisuals?.linkedPawnStructureLabel && (
+                  <span className="text-[11px] font-black bg-black/22 px-2.5 py-0.5 rounded-full">
+                    🧱 {planVisuals.linkedPawnStructureLabel}
+                  </span>
+                )}
               </div>
               <p className="text-[14.5px] font-bold leading-relaxed">{presentStructureText}</p>
               <ul className="space-y-1.5 text-[14px] leading-relaxed text-white/95 pt-1 border-t border-white/25">
@@ -434,6 +726,11 @@ export function ExplanationsModal({
                   </li>
                 ))}
               </ul>
+              {planVisuals?.rememberSummary && (
+                <div className="bg-black/25 border border-white/30 rounded-xl px-3 py-2 text-[14px] leading-relaxed">
+                  ⭐ <strong>Qué recordar:</strong> {planVisuals.rememberSummary}
+                </div>
+              )}
               <GlossaryChips
                 variant="onGreen"
                 text={`${presentStructureText} ${presentSnapshot.summaryBullets.join(' ')} ${planDiagnostics.amateurWeaknesses.join(' ')}`}
@@ -450,7 +747,7 @@ export function ExplanationsModal({
                 🧭 {planDiagnostics.whiteExpansionHint}
               </div>
               <ul className="space-y-2 text-[14.5px] leading-relaxed font-medium">
-                {line.plans.planesBlancas.map((p, i) => (
+                {effectivePlans.planesBlancas.map((p, i) => (
                   <li key={i} className="bg-black/12 rounded-xl px-3 py-2">
                     <strong>{i + 1}.</strong> {p}
                   </li>
@@ -458,7 +755,7 @@ export function ExplanationsModal({
               </ul>
               <GlossaryChips
                 variant="onGreen"
-                text={`${planDiagnostics.whiteExpansionHint} ${line.plans.planesBlancas.join(' ')}`}
+                text={`${planDiagnostics.whiteExpansionHint} ${effectivePlans.planesBlancas.join(' ')}`}
               />
             </div>
           ) : (
@@ -472,50 +769,87 @@ export function ExplanationsModal({
                 🧭 {planDiagnostics.blackExpansionHint}
               </div>
               <ul className="space-y-2 text-[14.5px] leading-relaxed font-medium">
-                {line.plans.planesNegras.map((p, i) => (
+                {effectivePlans.planesNegras.map((p, i) => (
                   <li key={i} className="bg-black/12 rounded-xl px-3 py-2">
                     <strong>{i + 1}.</strong> {p}
                   </li>
                 ))}
               </ul>
+              {planVisuals?.rememberSummary && (
+                <div className="bg-black/25 border border-white/30 rounded-xl px-3 py-2 text-[14px] leading-relaxed">
+                  ⭐ <strong>Qué recordar:</strong> {planVisuals.rememberSummary}
+                </div>
+              )}
               <GlossaryChips
                 variant="onGreen"
-                text={`${planDiagnostics.blackExpansionHint} ${line.plans.planesNegras.join(' ')}`}
+                text={`${planDiagnostics.blackExpansionHint} ${effectivePlans.planesNegras.join(' ')}`}
               />
             </div>
           )}
         </div>
       </div>
 
-      {/* Static Pinned Bottom Bar: ← Back + Wide Orange Continuar */}
+      {/* Static Pinned Bottom Bar: steps inside active detour OR main line */}
       <footer className="max-w-[540px] w-full mx-auto px-3 py-2.5 pb-safe shrink-0 flex items-center gap-2.5">
-        <button
-          type="button"
-          onClick={() => setStep((s) => Math.max(0, s - 1))}
-          disabled={step === 0}
-          className="w-12 h-11 rounded-2xl bg-[var(--inset)] flex items-center justify-center text-[var(--ink)] disabled:opacity-35 transition active:scale-95 shrink-0"
-          aria-label="Anterior"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        {activeSideline && sidelineFrames ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setSidelineStepIdx((s) => Math.max(0, s - 1))}
+              disabled={sidelineStepIdx === 0}
+              className="w-12 h-11 rounded-2xl bg-[var(--inset)] flex items-center justify-center text-[var(--ink)] disabled:opacity-35 transition active:scale-95 shrink-0"
+              aria-label="Paso anterior del desvío"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (sidelineStepIdx < sidelineFrames.length - 1) {
+                  setSidelineStepIdx((s) => s + 1);
+                } else {
+                  setActiveSideline(null);
+                  setSidelineStepIdx(0);
+                }
+              }}
+              className="flex-1 h-11 rounded-2xl bg-[#7C3AED] text-white text-sm font-black shadow-md transition active:scale-98"
+            >
+              {sidelineStepIdx < sidelineFrames.length - 1
+                ? `Siguiente jugada del desvío (${sidelineStepIdx + 2}/${sidelineFrames.length})`
+                : '↩ Volver a la línea principal'}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.max(0, s - 1))}
+              disabled={step === 0}
+              className="w-12 h-11 rounded-2xl bg-[var(--inset)] flex items-center justify-center text-[var(--ink)] disabled:opacity-35 transition active:scale-95 shrink-0"
+              aria-label="Anterior"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (step < totalSteps - 1) setStep((s) => s + 1);
-            else {
-              speechNarrator.stop();
-              onClose();
-            }
-          }}
-          className={`flex-1 h-11 rounded-2xl text-sm font-black transition active:scale-98 ${
-            step === totalSteps - 1
-              ? 'bg-[#38BA3C] text-white shadow-md'
-              : 'lotus-btn-orange'
-          }`}
-        >
-          {step === totalSteps - 1 ? 'Terminar' : 'Continuar'}
-        </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (step < totalSteps - 1) setStep((s) => s + 1);
+                else {
+                  speechNarrator.stop();
+                  onClose();
+                }
+              }}
+              className={`flex-1 h-11 rounded-2xl text-sm font-black transition active:scale-98 ${
+                step === totalSteps - 1
+                  ? 'bg-[#38BA3C] text-white shadow-md'
+                  : 'lotus-btn-orange'
+              }`}
+            >
+              {step === totalSteps - 1 ? 'Terminar' : 'Continuar'}
+            </button>
+          </>
+        )}
       </footer>
     </div>
   );

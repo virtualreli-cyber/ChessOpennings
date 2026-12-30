@@ -244,7 +244,7 @@ export function DailyWorkoutView({
                 </div>
                 <div className="text-sm font-black mt-1 leading-snug break-words">{item.line.shortName}</div>
                 <div className="text-xs text-[var(--ink-70)] leading-snug">
-                  {item.chunk.title}
+                  Línea completa · {Math.ceil((item.line.rawMoves ?? item.line.plies).length / 2)} jugadas
                 </div>
               </div>
 

@@ -515,10 +515,8 @@ export function computeLineMastery(
 }
 
 /**
- * Builds the Lotus-style Daily Workout queue prioritizing:
- * 1) Decayed / overdue SRS chunks ("Mejora tu dominio")
- * 2) Low-mastery practiced chunks ready for a new day's step-up
- * 3) Next unlearned chunk in difficulty order
+ * Builds the Lotus-style Daily Workout queue grouped strictly BY COMPLETE LINE (never split into
+ * individual block cards!). Studying any line from the Daily queue always practices the whole line.
  */
 export function buildDailyWorkoutQueue(
   lines: OpeningLine[],
@@ -559,40 +557,62 @@ export function buildDailyWorkoutQueue(
   }> = [];
 
   for (const line of lines) {
-    for (const chunk of line.chunks) {
-      const prog = progressMap.get(chunk.id);
-      if (!prog) {
-        if (nextNew.length < 3) {
-          nextNew.push({ line, chunk, reason: 'next', effectiveSteps: 0 });
-        }
-        continue;
+    const fullChunk = line.chunks.find((c) => c.isFullLine) ?? line.chunks[0];
+    if (!fullChunk) continue;
+
+    const practicedProgs = line.chunks
+      .map((c) => progressMap.get(c.id))
+      .filter((p): p is ChunkProgress => Boolean(p && p.repetitions > 0));
+
+    if (practicedProgs.length === 0) {
+      if (nextNew.length < 3) {
+        nextNew.push({ line, chunk: fullChunk, reason: 'next', effectiveSteps: 0 });
       }
+      continue;
+    }
+
+    const lineMastery = computeLineMastery(line, progressMap, nowMs);
+    let maxOverdue = 0;
+    let earliestReview = Number.POSITIVE_INFINITY;
+    let anyUncapped = false;
+
+    for (const prog of practicedProgs) {
       const eff = computeEffectiveMastery(prog, nowMs);
-      if (eff.decayedSteps > 0) {
-        decayed.push({
-          line,
-          chunk,
-          reason: 'decayed',
-          effectiveSteps: eff.steps,
-          sortKey: -eff.daysOverdue,
-        });
-      } else if (eff.needsReview) {
-        due.push({
-          line,
-          chunk,
-          reason: 'due',
-          effectiveSteps: eff.steps,
-          sortKey: prog.nextReviewAt,
-        });
-      } else if (eff.steps < 10 && !eff.cappedToday) {
-        reinforce.push({
-          line,
-          chunk,
-          reason: 'reinforce',
-          effectiveSteps: eff.steps,
-          sortKey: eff.steps,
-        });
+      if (eff.decayedSteps > 0 && eff.daysOverdue > maxOverdue) {
+        maxOverdue = eff.daysOverdue;
       }
+      if (eff.needsReview && prog.nextReviewAt < earliestReview) {
+        earliestReview = prog.nextReviewAt;
+      }
+      if (eff.steps < 10 && !eff.cappedToday) {
+        anyUncapped = true;
+      }
+    }
+
+    if (lineMastery.decayedAny) {
+      decayed.push({
+        line,
+        chunk: fullChunk,
+        reason: 'decayed',
+        effectiveSteps: lineMastery.stepsOutOf10,
+        sortKey: -maxOverdue,
+      });
+    } else if (lineMastery.needsReview) {
+      due.push({
+        line,
+        chunk: fullChunk,
+        reason: 'due',
+        effectiveSteps: lineMastery.stepsOutOf10,
+        sortKey: earliestReview,
+      });
+    } else if (lineMastery.stepsOutOf10 < 10 && anyUncapped) {
+      reinforce.push({
+        line,
+        chunk: fullChunk,
+        reason: 'reinforce',
+        effectiveSteps: lineMastery.stepsOutOf10,
+        sortKey: lineMastery.stepsOutOf10,
+      });
     }
   }
 

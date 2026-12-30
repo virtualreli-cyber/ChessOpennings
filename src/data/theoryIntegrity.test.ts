@@ -83,15 +83,16 @@ import { DEFAULT_SETTINGS, type ImportedGameRecord } from '../types/chess';
 import { classifyAnalyzedMove, moveAccuracyFromLoss } from '../engine/gameAnalyzer';
 import { parseInfoLine } from '../engine/stockfishService';
 import { isSingleStepPieceGeometry, sanitizeBoardArrows } from '../engine/boardArrows';
+import { loadOpeningEnrichment } from './openings/enrichmentLoader';
 
-describe('26 Complete Openings (13 White, 13 Black) = 180 Verified Lines', () => {
-  it('exposes 26 general openings (13 White, 13 Black) with 180 unique named variations', () => {
-    expect(ALL_REPERTOIRES).toHaveLength(26);
-    expect(WHITE_REPERTOIRES).toHaveLength(13);
-    expect(BLACK_REPERTOIRES).toHaveLength(13);
+describe('32 Complete Openings (17 White, 15 Black) = 216 Verified Lines', () => {
+  it('exposes 32 general openings (17 White, 15 Black) with 216 unique named variations', () => {
+    expect(ALL_REPERTOIRES).toHaveLength(32);
+    expect(WHITE_REPERTOIRES).toHaveLength(17);
+    expect(BLACK_REPERTOIRES).toHaveLength(15);
     expect(WHITE_REPERTOIRES.slice(0, 3).map((r) => r.id)).toEqual(['italian', 'spanish', 'london']);
     expect(BLACK_REPERTOIRES.slice(0, 3).map((r) => r.id)).toEqual(['caro-kann', 'sicilian', 'french']);
-    expect(ALL_OPENING_LINES).toHaveLength(180);
+    expect(ALL_OPENING_LINES).toHaveLength(216);
 
     const seenLineIds = new Set<string>();
     const seenChunkIds = new Set<string>();
@@ -376,8 +377,23 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(decayed.needsReview).toBe(true);
     expect(decayed.decayedSteps).toBeGreaterThan(0);
 
-    const queue = buildDailyWorkoutQueue(CARO_KANN_LINES, new Map([[p2.chunkId, p2]]), day12);
-    expect(queue[0].reason).toBe('decayed');
+    // Verify DailyWorkout groups strictly by complete line (no duplicate line.id!)
+    const multiChunkMap = new Map();
+    for (const chunk of CARO_KANN_LINES[0].chunks) {
+      multiChunkMap.set(
+        chunk.id,
+        computeNextSm2Progress({
+          chunkId: chunk.id,
+          lineId: CARO_KANN_LINES[0].id,
+          repertoireId: 'caro-kann',
+          mistakesInSession: 0,
+          nowMs: day1,
+        }),
+      );
+    }
+    const groupedQueue = buildDailyWorkoutQueue(CARO_KANN_LINES, multiChunkMap, day12);
+    const seenLineIds = new Set(groupedQueue.map((item) => item.line.id));
+    expect(seenLineIds.size).toBe(groupedQueue.length);
   });
 
   it('classifies game moves, accuracy, notation, and Stockfish UCI lines deterministically', () => {
@@ -494,6 +510,21 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
         expect(item.lastMove).toHaveLength(2);
       }
     }
+
+    // Verify avoidRecentIds strictly prioritizes unseen positions
+    const lineC = italianRep.lines[4];
+    const avoidIds = new Set(quizItems.map((q) => q.id));
+    const variedItems = buildRandomQuizItems(
+      [
+        { line: lineA, startPly: 0, endPly: lineA.plies.length },
+        { line: lineB, startPly: 0, endPly: lineB.plies.length },
+        { line: lineC, startPly: 0, endPly: lineC.plies.length },
+      ],
+      6,
+      avoidIds,
+    );
+    expect(variedItems.length).toBe(6);
+    expect(variedItems.every((item) => !avoidIds.has(item.id))).toBe(true);
 
     // Verify deterministic restoration of saved quiz item ref
     const restored = hydrateQuizItemFromRef(lineA, 4);
@@ -1118,15 +1149,16 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(totalMultiMove).toBeGreaterThanOrEqual(60);
   });
 
-  it('verifies 100% deterministic chess.js legality and ZERO theory/practice FEN overlaps across ALL 6 Chapters / 12 Sections / 48 Lessons of Pawn Structures Course', () => {
-    expect(PAWN_STRUCTURE_CHAPTERS).toHaveLength(6);
-    expect(ALL_PAWN_SECTIONS).toHaveLength(12);
-    expect(ALL_PAWN_LESSONS).toHaveLength(48);
+  it('verifies 100% deterministic chess.js legality and ZERO theory/practice FEN overlaps across ALL 5 Chapters / 22 Sections / 44 Lessons of Upgraded Pawn Structures Course', () => {
+    expect(PAWN_STRUCTURE_CHAPTERS).toHaveLength(5);
+    expect(ALL_PAWN_SECTIONS).toHaveLength(22);
+    expect(ALL_PAWN_LESSONS).toHaveLength(44);
 
     const sqRegex = /^[a-h][1-8]$/;
     const theoryNormFens = new Set<string>();
     const exerciseNormFens = new Set<string>();
     let totalTheorySlides = 0;
+    let totalSkeletonSlides = 0;
     let totalDemoSequences = 0;
     let totalDemoPlies = 0;
     let totalExercises = 0;
@@ -1139,14 +1171,15 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     for (let sIdx = 0; sIdx < ALL_PAWN_SECTIONS.length; sIdx++) {
       const sec = ALL_PAWN_SECTIONS[sIdx];
       expect(sec.number).toBe(sIdx + 1);
-      expect(sec.lessons).toHaveLength(4);
+      expect(sec.lessons).toHaveLength(2);
 
       for (const lesson of sec.lessons) {
         if (lesson.kind === 'theory') {
-          expect(lesson.theorySteps && lesson.theorySteps.length).toBeGreaterThanOrEqual(3);
+          expect(lesson.theorySteps && lesson.theorySteps.length).toBeGreaterThanOrEqual(2);
           for (const step of lesson.theorySteps ?? []) {
             const c = new Chess(step.fen);
             expect(c.fen()).toBeTruthy();
+            if (step.isSkeletonSlide) totalSkeletonSlides += 1;
             theoryNormFens.add(step.fen.split(' ').slice(0, 4).join(' '));
             expect(step.arrows && step.arrows.length).toBeGreaterThanOrEqual(1);
             expect(step.highlightSquares && step.highlightSquares.length).toBeGreaterThanOrEqual(1);
@@ -1242,12 +1275,96 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
       }
     }
 
-    expect(totalTheorySlides).toBeGreaterThanOrEqual(72);
-    expect(totalDemoSequences).toBeGreaterThanOrEqual(48);
-    expect(totalDemoPlies).toBeGreaterThanOrEqual(140);
-    expect(totalExercises).toBeGreaterThanOrEqual(72);
-    expect(totalMultiMove).toBeGreaterThanOrEqual(48);
+    expect(totalTheorySlides).toBeGreaterThanOrEqual(52);
+    expect(totalSkeletonSlides).toBeGreaterThanOrEqual(22);
+    expect(totalDemoSequences).toBeGreaterThanOrEqual(30);
+    expect(totalDemoPlies).toBeGreaterThanOrEqual(120);
+    expect(totalExercises).toBeGreaterThanOrEqual(66);
+    expect(totalMultiMove).toBeGreaterThanOrEqual(50);
   });
+
+  it('verifies 100% chess.js legality across ALL 32 opening enrichments (216 lines), inline traps/sidelines, turn checks, and synchronized arrows', async () => {
+    let totalEnrichedLines = 0;
+    let totalSidelines = 0;
+    let totalSidelineSteps = 0;
+
+    for (const rep of ALL_REPERTOIRES) {
+      const map = await loadOpeningEnrichment(rep.id);
+      expect(
+        Object.keys(map).length,
+        `Line count mismatch in enrichment for ${rep.id}`,
+      ).toBe(rep.lines.length);
+
+      for (const line of rep.lines) {
+        const enrich = map[line.id];
+        expect(enrich, `Missing enrichment for line ${line.id}`).toBeDefined();
+        expect(enrich.planVisuals?.rememberSummary, `Missing rememberSummary for ${line.id}`).toBeTruthy();
+        totalEnrichedLines += 1;
+
+        const moves = line.rawMoves ?? line.plies;
+        let lineSidelines = 0;
+        const seenSidelineIds = new Set<string>();
+        for (const [plyStr, plyData] of Object.entries(enrich.plies ?? {})) {
+          const plyIdx = Number(plyStr);
+          expect(plyIdx).toBeGreaterThanOrEqual(0);
+          expect(plyIdx).toBeLessThan(moves.length);
+
+          const afterChess = new Chess(getPositionAtPly(moves, plyIdx + 1).fen);
+          for (const a of plyData.visualArrows ?? []) {
+            const pc = afterChess.get(a.from as never);
+            if (pc) {
+              expect(
+                isSingleStepPieceGeometry(pc.type, pc.color, a.from, a.to),
+                `Invalid visualArrow ${pc.color}${pc.type} ${a.from}->${a.to} in ${line.id} ply ${plyIdx}`,
+              ).toBe(true);
+            }
+          }
+
+          for (const sl of plyData.sidelines ?? []) {
+            expect(seenSidelineIds.has(sl.id), `Duplicate sideline id ${sl.id} in ${line.id}`).toBe(false);
+            seenSidelineIds.add(sl.id);
+            const baseCount = sl.replacesMainPly ? plyIdx : plyIdx + 1;
+            const basePos = getPositionAtPly(moves, baseCount);
+            const chess = new Chess(basePos.fen);
+            expect(
+              chess.turn(),
+              `Turn mismatch in ${line.id} ply ${plyIdx} sideline ${sl.id}`,
+            ).toBe(sl.deviator);
+            const trig = chess.move(sl.triggerSan);
+            expect(
+              trig,
+              `Illegal triggerSan "${sl.triggerSan}" in ${line.id} ply ${plyIdx} sideline ${sl.id}`,
+            ).not.toBeNull();
+            expect(sl.steps.length).toBeGreaterThanOrEqual(2);
+            for (const st of sl.steps) {
+              const mv = chess.move(st.san);
+              expect(
+                mv,
+                `Illegal sideline step "${st.san}" in ${line.id} ply ${plyIdx} sideline ${sl.id}`,
+              ).not.toBeNull();
+              for (const a of st.arrows ?? []) {
+                const pc = chess.get(a.from as never);
+                if (pc) {
+                  expect(
+                    isSingleStepPieceGeometry(pc.type, pc.color, a.from, a.to),
+                    `Invalid sideline arrow ${pc.color}${pc.type} ${a.from}->${a.to} in ${line.id} ${sl.id}`,
+                  ).toBe(true);
+                }
+              }
+              totalSidelineSteps += 1;
+            }
+            totalSidelines += 1;
+            lineSidelines += 1;
+          }
+        }
+        expect(lineSidelines, `Line ${line.id} has 0 sidelines`).toBeGreaterThanOrEqual(1);
+      }
+    }
+
+    expect(totalEnrichedLines).toBe(216);
+    expect(totalSidelines).toBeGreaterThanOrEqual(450);
+    expect(totalSidelineSteps).toBeGreaterThanOrEqual(1350);
+  }, 45_000);
 
   it('decomposes geometrically impossible piece arrows (e.g. Rh8->c7) into legal 2-move paths everywhere', () => {
     // Rook on h8 trying to point diagonally to c7 (clear 8th rank) -> Tc8 (h8->c8) and Tc7 (c8->c7)

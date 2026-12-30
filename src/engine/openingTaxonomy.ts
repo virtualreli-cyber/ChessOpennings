@@ -69,6 +69,24 @@ const TAXONOMY_RULES: TaxonomyRule[] = [
     name: 'Apertura Réti',
     description: 'Desarrollo flexible de flanco que controla e5 y d4 manteniendo abiertas múltiples transposiciones.',
   },
+  {
+    prefix: 'f4',
+    level: 'tronco',
+    name: 'Apertura Bird',
+    description: 'Disputa el control de e5 desde el flanco de rey buscando estructuras asimétricas y ataque.',
+  },
+  {
+    prefix: 'b3',
+    level: 'tronco',
+    name: 'Apertura Larsen (Nimzo-Larsen)',
+    description: 'Fianchetta el alfil en b2 para presionar el centro y el flanco de rey a distancia por la gran diagonal.',
+  },
+  {
+    prefix: 'g3',
+    level: 'tronco',
+    name: 'Ataque de Rey Indio',
+    description: 'Construye primero el fianchetto de rey y reserva la ruptura central e4 para el momento óptimo.',
+  },
 
   // =========================================================================
   // NIVEL 2 — FAMILIAS (GRAN RESPUESTA DE LAS NEGRAS)
@@ -114,6 +132,12 @@ const TAXONOMY_RULES: TaxonomyRule[] = [
     level: 'familia',
     name: 'Defensa Alekhine',
     description: 'Provoca el avance de los peones centrales blancos para atacarlos después como objetivos.',
+  },
+  {
+    prefix: 'e4 g6',
+    level: 'familia',
+    name: 'Defensa Moderna',
+    description: 'Fianchetta el alfil en g7 antes de definir los peones centrales, manteniendo máxima flexibilidad.',
   },
   {
     prefix: 'd4 d5',
@@ -262,6 +286,30 @@ const TAXONOMY_RULES: TaxonomyRule[] = [
     level: 'apertura',
     name: 'Defensa Nimzoindia',
     description: 'Clava el caballo de c3 para impedir e4 y luchar por el control de las casillas oscuras.',
+  },
+  {
+    prefix: 'd4 d5 Nf3 Nf6 e3',
+    level: 'apertura',
+    name: 'Sistema Colle',
+    description: 'Construye una pirámide sólida c3-d4-e3 con Ad3 para preparar la ruptura temática e4 hacia h7.',
+  },
+  {
+    prefix: 'd4 Nf6 Nf3 e6 e3',
+    level: 'apertura',
+    name: 'Sistema Colle',
+    description: 'Esquema flexible que apunta a la pirámide c3-d4-e3 y la ruptura central e4 (o fianchetto Zukertort).',
+  },
+  {
+    prefix: 'd4 Nf6 c4 e6 Nf3 b6',
+    level: 'apertura',
+    name: 'Defensa India de Dama',
+    description: 'Controla e4 a distancia mediante el alfil en b7 o incomoda c4 desde a6.',
+  },
+  {
+    prefix: 'Nf3 d5 g3',
+    level: 'apertura',
+    name: 'Ataque de Rey Indio',
+    description: 'Combina desarrollo flexible del flanco de rey con la futura ruptura central e4.',
   },
   {
     prefix: 'd4 Nf6 c4 c5 d5',
@@ -738,15 +786,137 @@ export function analyzeFinalBoardPresentState(fen: string): {
     summaryBullets.push('Desequilibrio activo: las Negras conservan la pareja de alfiles.');
   }
 
-  // 4. King positions right now
-  const describeKing = (sq: string, side: string) => {
-    if (sq === 'g1' || sq === 'h1' || sq === 'g8' || sq === 'h8') return `${side} enrocado en corto (${sq})`;
-    if (sq === 'c1' || sq === 'b1' || sq === 'c8' || sq === 'b8') return `${side} enrocado en largo (${sq})`;
-    return `${side} aún en el centro (${sq})`;
+  // 4. Nuanced King Safety assessment (pawn shield, color-complex weaknesses, defending pieces & relative comparison)
+  const evaluateKingSafety = (kingSq: string, color: 'w' | 'b') => {
+    const kFile = kingSq.charCodeAt(0) - 97;
+    const kRank = Number(kingSq[1]);
+    const isShort = (color === 'w' && (kingSq === 'g1' || kingSq === 'h1')) || (color === 'b' && (kingSq === 'g8' || kingSq === 'h8'));
+    const isLong = (color === 'w' && (kingSq === 'c1' || kingSq === 'b1')) || (color === 'b' && (kingSq === 'c8' || kingSq === 'b8'));
+
+    const enemy = color === 'w' ? 'b' : 'w';
+    const homePawnRank = color === 'w' ? 2 : 7;
+    const pushedPawnRank = color === 'w' ? 3 : 6;
+
+    // Inspect bishop color complexes on board
+    let ownLightB = false;
+    let ownDarkB = false;
+    let enemyLightB = false;
+    let enemyDarkB = false;
+    let defenders = 0;
+
+    for (let r = 0; r < 8; r++) {
+      for (let f = 0; f < 8; f++) {
+        const p = board[r][f];
+        if (!p) continue;
+        const sqRank = 8 - r;
+        const isLight = (f + sqRank) % 2 === 1;
+        if (p.type === 'b') {
+          if (p.color === color) {
+            if (isLight) ownLightB = true;
+            else ownDarkB = true;
+          } else {
+            if (isLight) enemyLightB = true;
+            else enemyDarkB = true;
+          }
+        }
+        // Count nearby defending minor pieces (N/B within 2 squares of the castled king)
+        if (p.color === color && (p.type === 'n' || p.type === 'b')) {
+          if (Math.abs(f - kFile) <= 2 && Math.abs(sqRank - kRank) <= 2) {
+            defenders += 1;
+          }
+        }
+      }
+    }
+
+    if (!isShort && !isLong) {
+      return {
+        score: -3,
+        text: `rey en el centro (${kingSq}) expuesto a apertura de columnas`,
+      };
+    }
+
+    const shieldFiles = isShort ? [5, 6, 7] : [0, 1, 2];
+    const pawnFilesSet = color === 'w' ? whitePawnFiles : blackPawnFiles;
+    let intact = 0;
+    let pushed = 0;
+    let missing = 0;
+    let fianchettoHole = false;
+
+    for (const sf of shieldFiles) {
+      const pHome = chess.get(`${fileLetter(sf)}${homePawnRank}` as never);
+      const pPush = chess.get(`${fileLetter(sf)}${pushedPawnRank}` as never);
+      if (pHome && pHome.type === 'p' && pHome.color === color) {
+        intact += 1;
+      } else if (pPush && pPush.type === 'p' && pPush.color === color) {
+        pushed += 1;
+        if (sf === 6 || sf === 1) fianchettoHole = true;
+      } else if (!pawnFilesSet.has(sf)) {
+        missing += 1;
+      } else {
+        pushed += 1;
+      }
+    }
+
+    let score = 4 - missing * 2.5 - Math.max(0, pushed - 1) * 1 + Math.min(2, defenders) * 0.8;
+    const notes: string[] = [];
+
+    if (missing > 0) {
+      notes.push('escudo incompleto con columna abierta cerca del rey');
+    } else if (fianchettoHole) {
+      // Check if fianchetto bishop is still defending those complex squares
+      const weakDark = color === 'w' ? isShort : isLong;
+      const ownHasMatchingB = weakDark ? ownDarkB : ownLightB;
+      const enemyHasMatchingB = weakDark ? enemyDarkB : enemyLightB;
+      if (!ownHasMatchingB && enemyHasMatchingB) {
+        score -= 1.8;
+        notes.push(
+          `casillas ${weakDark ? 'oscuras' : 'claras'} debilitadas sin su alfil defensor`,
+        );
+      } else if (ownHasMatchingB) {
+        notes.push('fianchetto cubriendo las casillas del enroque');
+      }
+    } else if (intact === 3) {
+      notes.push('escudo de peones intacto');
+    } else if (pushed >= 1) {
+      notes.push('peones adelantados que ofrecen ganchos si el rival ataca');
+    }
+
+    if (defenders >= 2) {
+      notes.push('bien arropado por piezas defensoras');
+    } else if (defenders === 0) {
+      score -= 1;
+      notes.push('pocas piezas menores defendiendo de cerca');
+    }
+
+    // Check if enemy rook/queen aims on an open/semi-open file adjacent to this king
+    const enemyOpenNear = shieldFiles.some((sf) => !pawnFilesSet.has(sf));
+    if (enemyOpenNear && enemy) {
+      score -= 0.7;
+    }
+
+    return {
+      score,
+      text: `${isShort ? 'enroque corto' : 'enroque largo'} (${notes.join(', ')})`,
+      isShort,
+      isLong,
+    };
   };
+
   if (whiteKingSq && blackKingSq) {
+    const wSafety = evaluateKingSafety(whiteKingSq, 'w');
+    const bSafety = evaluateKingSafety(blackKingSq, 'b');
+    const oppositeSides =
+      (wSafety.isShort && bSafety.isLong) || (wSafety.isLong && bSafety.isShort);
+    const verdict = oppositeSides
+      ? 'Enroques opuestos: carrera de ataques donde cada tiempo importa.'
+      : wSafety.score - bSafety.score >= 1.5
+        ? 'El rey blanco está más seguro ahora mismo.'
+        : bSafety.score - wSafety.score >= 1.5
+          ? 'El rey negro está más seguro ahora mismo.'
+          : 'Seguridad de reyes equilibrada por ahora.';
+
     summaryBullets.push(
-      `Seguridad real: ${describeKing(whiteKingSq, 'Rey blanco')} vs. ${describeKing(blackKingSq, 'Rey negro')}.`,
+      `Seguridad de reyes: ${verdict} Blancas: ${wSafety.text}. Negras: ${bSafety.text}.`,
     );
   }
 

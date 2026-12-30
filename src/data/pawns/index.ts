@@ -3,12 +3,12 @@ import type {
   FundamentalLesson,
   FundamentalSection,
 } from '../../types/fundamentals';
-import { PAWN_CHAPTERS_1_TO_3 } from './pawnChapters1to3';
-import { PAWN_CHAPTERS_4_TO_6 } from './pawnChapters4to6';
+import { PAWN_CHAPTERS_PART1 } from './pawnCoursePart1';
+import { PAWN_CHAPTERS_PART2 } from './pawnCoursePart2';
 
 export const PAWN_STRUCTURE_CHAPTERS: FundamentalChapter[] = [
-  ...PAWN_CHAPTERS_1_TO_3,
-  ...PAWN_CHAPTERS_4_TO_6,
+  ...PAWN_CHAPTERS_PART1,
+  ...PAWN_CHAPTERS_PART2,
 ];
 
 export const ALL_PAWN_SECTIONS: FundamentalSection[] = PAWN_STRUCTURE_CHAPTERS.flatMap(

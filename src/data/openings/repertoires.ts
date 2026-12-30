@@ -7,12 +7,14 @@ import { SICILIAN_REPERTOIRE } from './sicilian';
 import { FRENCH_REPERTOIRE } from './french';
 import { EXTRA_WHITE_REPERTOIRES } from './extraWhiteOpenings';
 import { EXTRA_BLACK_REPERTOIRES } from './extraBlackOpenings';
+import { NEW_WHITE_PDF_REPERTOIRES, NEW_BLACK_PDF_REPERTOIRES } from './newPdfOpenings';
 
 export const WHITE_REPERTOIRES: OpeningRepertoire[] = [
   ITALIAN_REPERTOIRE,
   SPANISH_REPERTOIRE,
   LONDON_REPERTOIRE,
   ...EXTRA_WHITE_REPERTOIRES,
+  ...NEW_WHITE_PDF_REPERTOIRES,
 ];
 
 export const BLACK_REPERTOIRES: OpeningRepertoire[] = [
@@ -20,6 +22,7 @@ export const BLACK_REPERTOIRES: OpeningRepertoire[] = [
   SICILIAN_REPERTOIRE,
   FRENCH_REPERTOIRE,
   ...EXTRA_BLACK_REPERTOIRES,
+  ...NEW_BLACK_PDF_REPERTOIRES,
 ];
 
 export const ALL_REPERTOIRES: OpeningRepertoire[] = [

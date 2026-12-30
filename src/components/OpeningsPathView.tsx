@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   BookOpen,
   Check,
   ChevronLeft,
@@ -13,6 +14,11 @@ import {
 } from 'lucide-react';
 import { MiniBoardPreview } from './MiniBoardPreview';
 import { MasteryInfoModal, type MasteryInfoTarget } from './MasteryInfoModal';
+import { TrapDrillModal, type TrapDrillItem } from './TrapDrillModal';
+import {
+  loadOpeningEnrichment,
+  type RepertoireEnrichmentMap,
+} from '../data/openings/enrichmentLoader';
 import { getPositionAtPly } from '../engine/chessNotation';
 import { buildLineTaxonomy } from '../engine/openingTaxonomy';
 import {
@@ -118,10 +124,19 @@ export function OpeningsPathView({
   const [subTab, setSubTab] = useState<'curso' | 'variantes' | 'planes'>('curso');
   const [selectedLineId, setSelectedLineId] = useState<string>(repertoire.lines[0].id);
   const [masteryTarget, setMasteryTarget] = useState<MasteryInfoTarget | null>(null);
+  const [enrichmentMap, setEnrichmentMap] = useState<RepertoireEnrichmentMap>({});
+  const [trapDrillItems, setTrapDrillItems] = useState<TrapDrillItem[] | null>(null);
   const carouselRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setSelectedLineId(repertoire.lines[0].id);
+    let cancelled = false;
+    void loadOpeningEnrichment(repertoire.id).then((map) => {
+      if (!cancelled) setEnrichmentMap(map);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [repertoire.id, repertoire.lines]);
 
   const scrollCarousel = (dir: -1 | 1) => {
@@ -139,7 +154,35 @@ export function OpeningsPathView({
     [selectedLine, repertoire.lines],
   );
 
-  const nowMs = Date.now();
+  const [nowMs] = useState(() => Date.now());
+
+  const lineTrapItems = useMemo<TrapDrillItem[]>(() => {
+    const lineEnrich = enrichmentMap[selectedLine.id];
+    if (!lineEnrich?.plies) return [];
+    const items: TrapDrillItem[] = [];
+    for (const [plyStr, plyData] of Object.entries(lineEnrich.plies)) {
+      const plyIndex = Number(plyStr);
+      for (const sl of plyData.sidelines ?? []) {
+        items.push({ id: `${selectedLine.id}:${plyIndex}:${sl.id}`, line: selectedLine, plyIndex, sideline: sl });
+      }
+    }
+    return items;
+  }, [enrichmentMap, selectedLine]);
+
+  const repertoireTrapItems = useMemo<TrapDrillItem[]>(() => {
+    const items: TrapDrillItem[] = [];
+    for (const line of repertoire.lines) {
+      const lineEnrich = enrichmentMap[line.id];
+      if (!lineEnrich?.plies) continue;
+      for (const [plyStr, plyData] of Object.entries(lineEnrich.plies)) {
+        const plyIndex = Number(plyStr);
+        for (const sl of plyData.sidelines ?? []) {
+          items.push({ id: `${line.id}:${plyIndex}:${sl.id}`, line, plyIndex, sideline: sl });
+        }
+      }
+    }
+    return items;
+  }, [enrichmentMap, repertoire.lines]);
 
   const positionStats = useMemo(
     () => computeRepertoirePositionStats(repertoire, progressMap, nowMs),
@@ -403,6 +446,32 @@ export function OpeningsPathView({
                 </button>
               </div>
             </div>
+
+            {/* Inline Traps & Deviations Drill Trigger when curated traps exist for this line/opening */}
+            {(lineTrapItems.length > 0 || repertoireTrapItems.length > 0) && (
+              <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                {lineTrapItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTrapDrillItems(lineTrapItems)}
+                    className="px-3 py-1.5 rounded-xl bg-[#7C3AED]/12 border border-[#7C3AED]/30 text-[#6D28D9] dark:text-purple-300 text-xs font-black inline-flex items-center gap-1.5 active:scale-98 transition"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    Celadas de esta línea ({lineTrapItems.length})
+                  </button>
+                )}
+                {repertoireTrapItems.length > lineTrapItems.length && (
+                  <button
+                    type="button"
+                    onClick={() => setTrapDrillItems(repertoireTrapItems)}
+                    className="px-3 py-1.5 rounded-xl bg-[var(--inset)] text-[var(--ink-70)] text-xs font-black inline-flex items-center gap-1.5 active:scale-98 transition"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#FF6600]" />
+                    Todas las celadas ({repertoireTrapItems.length})
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Hierarchical Taxonomy Breadcrumb (Broad -> Narrow -> ★ Exact Defining Move) */}
             {selectedTaxonomy.milestones.length > 0 && (
@@ -680,6 +749,14 @@ export function OpeningsPathView({
 
       {masteryTarget && (
         <MasteryInfoModal target={masteryTarget} onClose={() => setMasteryTarget(null)} />
+      )}
+
+      {trapDrillItems && trapDrillItems.length > 0 && (
+        <TrapDrillModal
+          openingName={repertoire.name}
+          items={trapDrillItems}
+          onClose={() => setTrapDrillItems(null)}
+        />
       )}
     </div>
   );

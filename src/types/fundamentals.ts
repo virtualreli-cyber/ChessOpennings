@@ -1,4 +1,4 @@
-import type { CoachArrow, PieceColor } from './chess';
+import type { CoachArrow, PieceColor, ZoneSquare } from './chess';
 
 export interface BoardSquareHighlight {
   square: string;
@@ -12,6 +12,7 @@ export interface TheoryDemoMove {
   caption: string;
   arrows?: CoachArrow[];
   highlightSquares?: BoardSquareHighlight[];
+  zoneSquares?: ZoneSquare[];
 }
 
 export interface FundamentalTheoryStep {
@@ -22,6 +23,9 @@ export interface FundamentalTheoryStep {
   tip?: string;
   arrows?: CoachArrow[];
   highlightSquares?: BoardSquareHighlight[];
+  zoneSquares?: ZoneSquare[];
+  /** Marks a pure pawn-skeleton slide with an interactive White/Black orientation flip button */
+  isSkeletonSlide?: boolean;
   lastMove?: [string, string];
   /** Optional multi-move animated sequence played step-by-step on the SAME chessboard! */
   demoMoves?: TheoryDemoMove[];

@@ -16,6 +16,8 @@ import { OpeningsHomeView } from './components/OpeningsHomeView';
 import {
   buildRandomQuizItems,
   hydrateQuizItemFromRef,
+  loadRecentMasteryPositionIds,
+  recordRecentMasteryPositionIds,
   type QuizPositionItem,
   type QuizProgressSnapshot,
 } from './engine/quizBuilder';
@@ -397,6 +399,7 @@ export function App() {
       const practiced = Array.from(progressMap.values())
         .filter(
           (p) =>
+            p.repetitions > 0 &&
             p.repertoireId !== 'fundamentals' &&
             p.repertoireId !== 'endgames' &&
             p.repertoireId !== 'pawn-structures' &&
@@ -437,7 +440,9 @@ export function App() {
 
       const maxCount =
         kind === 'rank_test' ? Math.max(12, dynamic.targetCount) : dynamic.targetCount;
-      const items = buildRandomQuizItems(sources, maxCount);
+      const recentIds = loadRecentMasteryPositionIds();
+      const items = buildRandomQuizItems(sources, maxCount, recentIds);
+      recordRecentMasteryPositionIds(items.map((it) => it.id));
       const openingLabel = targetRep?.name ?? 'Repertorio General';
       const subtitle =
         kind === 'rank_test'
@@ -984,34 +989,57 @@ export function App() {
         </Suspense>
       )}
 
-      {globalQuiz && (
-        <Suspense fallback={<ViewFallback />}>
-          <RandomQuizModal
-            key={`${globalQuiz.scopeKey}:${globalQuiz.sessionNonce}`}
-            openingName={globalQuiz.openingName}
-            title={globalQuiz.title}
-            subtitle={globalQuiz.subtitle}
-            items={globalQuiz.items}
-            isRankTest={globalQuiz.kind === 'rank_test'}
-            resumedFromSaved={globalQuiz.resumedFromSaved}
-            initialProgress={globalQuiz.initialProgress}
-            settings={settings}
-            onProgressChange={handleGlobalQuizProgressChange}
-            onRestartSession={() =>
-              void handleLaunchMasterySession(
-                globalQuiz.kind,
-                globalQuiz.filterRepertoireId,
-                true,
-              )
-            }
-            onFinish={handleGlobalQuizFinish}
-            onCancel={() => {
-              setGlobalQuiz(null);
-              void refreshData();
-            }}
-          />
-        </Suspense>
-      )}
+      {globalQuiz && (() => {
+        const now = Date.now();
+        let sumNext = 0;
+        let countNext = 0;
+        for (const cid of globalQuiz.involvedChunkIds) {
+          const found = findChunkById(cid);
+          if (!found) continue;
+          const proj = computeNextSm2Progress({
+            previous: progressMap.get(cid),
+            chunkId: cid,
+            lineId: found.line.id,
+            repertoireId: found.line.repertoireId,
+            mistakesInSession: 0,
+            nowMs: now,
+          });
+          sumNext += proj.baseMasterySteps ?? Math.round(proj.mastery / 10);
+          countNext += 1;
+        }
+        const projectedMasterySteps =
+          countNext > 0 ? Math.max(1, Math.min(10, Math.round(sumNext / countNext))) : 2;
+
+        return (
+          <Suspense fallback={<ViewFallback />}>
+            <RandomQuizModal
+              key={`${globalQuiz.scopeKey}:${globalQuiz.sessionNonce}`}
+              openingName={globalQuiz.openingName}
+              title={globalQuiz.title}
+              subtitle={globalQuiz.subtitle}
+              items={globalQuiz.items}
+              isRankTest={globalQuiz.kind === 'rank_test'}
+              resumedFromSaved={globalQuiz.resumedFromSaved}
+              initialProgress={globalQuiz.initialProgress}
+              masteryStepsAfter={projectedMasterySteps}
+              settings={settings}
+              onProgressChange={handleGlobalQuizProgressChange}
+              onRestartSession={() =>
+                void handleLaunchMasterySession(
+                  globalQuiz.kind,
+                  globalQuiz.filterRepertoireId,
+                  true,
+                )
+              }
+              onFinish={handleGlobalQuizFinish}
+              onCancel={() => {
+                setGlobalQuiz(null);
+                void refreshData();
+              }}
+            />
+          </Suspense>
+        );
+      })()}
 
       {backHomeToast && (
         <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#1C1B1A]/92 text-white text-xs font-bold shadow-lg pointer-events-none whitespace-nowrap">
