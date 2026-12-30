@@ -2,7 +2,7 @@ import { Chess, type Square } from 'chess.js';
 import { sanitizeBoardArrows } from './boardArrows';
 import { formatEval, formatMoveNumber, toSpanishSan } from './chessNotation';
 import { stockfish } from './stockfishService';
-import type { CoachArrow, PieceColor } from '../types/chess';
+import type { CoachArrow, PieceColor, ZoneSquare } from '../types/chess';
 
 export type WhatIfVerdict = 'buena' | 'igualdad' | 'imprecisa' | 'error' | 'grave_error';
 
@@ -21,6 +21,7 @@ export interface WhatIfStep {
   facts: string[];
   arrows: CoachArrow[];
   highlightSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  zoneSquares: ZoneSquare[];
 }
 
 export interface WhatIfBranch {
@@ -169,6 +170,55 @@ function classifyWhatIfVerdict(
   return { verdict: 'igualdad', label: `Jugable (${formatEval(evalAfterCp)})` };
 }
 
+function findKingSquare(chess: Chess, color: PieceColor): string | null {
+  const board = chess.board();
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const p = board[r][f];
+      if (p && p.type === 'k' && p.color === color) {
+        return `${String.fromCharCode(97 + f)}${8 - r}`;
+      }
+    }
+  }
+  return null;
+}
+
+function findDoubledPawnSquares(chess: Chess, color: PieceColor): string[] {
+  const byFile = new Map<number, string[]>();
+  const board = chess.board();
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const p = board[r][f];
+      if (p && p.type === 'p' && p.color === color) {
+        const list = byFile.get(f) ?? [];
+        list.push(`${String.fromCharCode(97 + f)}${8 - r}`);
+        byFile.set(f, list);
+      }
+    }
+  }
+  const doubled: string[] = [];
+  for (const list of byFile.values()) {
+    if (list.length > 1) doubled.push(...list);
+  }
+  return doubled;
+}
+
+function pushUniqueZone(list: ZoneSquare[], square: string, tone: ZoneSquare['tone']) {
+  if (!/^[a-h][1-8]$/.test(square)) return;
+  if (list.some((z) => z.square === square)) return;
+  if (list.length < 3) list.push({ square, tone });
+}
+
+function pushUniqueHighlight(
+  list: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>,
+  square: string,
+  brush: 'green' | 'yellow' | 'red' | 'blue',
+) {
+  if (!/^[a-h][1-8]$/.test(square)) return;
+  if (list.some((h) => h.square === square)) return;
+  if (list.length < 2) list.push({ square, brush });
+}
+
 function buildStepExplanationAndVisuals(params: {
   isTrigger: boolean;
   san: string;
@@ -189,6 +239,13 @@ function buildStepExplanationAndVisuals(params: {
   evalDeltaMoverCp?: number;
   mateAfter?: number | null;
   nextReplySanEs?: string;
+  nextReply?: {
+    from: string;
+    to: string;
+    color: PieceColor;
+    captured?: string;
+    isCheck: boolean;
+  };
   netMaterialChangeForDeviator?: number;
   doubledDeltaOpp?: number;
   isStep1Punishment?: boolean;
@@ -197,6 +254,7 @@ function buildStepExplanationAndVisuals(params: {
   facts: string[];
   arrows: CoachArrow[];
   highlightSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  zoneSquares: ZoneSquare[];
 } {
   const {
     isTrigger,
@@ -214,6 +272,7 @@ function buildStepExplanationAndVisuals(params: {
     verdict,
     evalDeltaMoverCp = 0,
     nextReplySanEs,
+    nextReply,
     netMaterialChangeForDeviator = 0,
     doubledDeltaOpp = 0,
     isStep1Punishment = false,
@@ -223,6 +282,7 @@ function buildStepExplanationAndVisuals(params: {
   const chessAfter = new Chess(fenAfter);
   const rawArrows: CoachArrow[] = [];
   const highlights: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }> = [];
+  const zoneSquares: ZoneSquare[] = [];
   const facts: string[] = [];
   const sentences: string[] = [];
 
@@ -236,12 +296,14 @@ function buildStepExplanationAndVisuals(params: {
 
   // Check if moved piece itself is left hanging (attacked and poorly defended or attacked by lower-value piece)
   const movedHanging = chessAfter.isAttacked(to as Square, opp) && !chessAfter.isAttacked(to as Square, moverColor);
+  const oppKingSq = findKingSquare(chessAfter, opp);
 
   if (isCheckmate) {
     facts.push(`Jaque mate inmediato con ${sanEs}`);
     sentences.push(`${sanEs} es jaque mate: el rey rival no tiene escape ni bloqueo posible.`);
-    highlights.push({ square: to, brush: 'green' });
-    return { explanation: sentences.join(' '), facts, arrows: [], highlightSquares: highlights };
+    pushUniqueHighlight(highlights, to, 'green');
+    if (oppKingSq) pushUniqueZone(zoneSquares, oppKingSq, 'red');
+    return { explanation: sentences.join(' '), facts, arrows: [], highlightSquares: highlights, zoneSquares };
   }
 
   if (isTrigger) {
@@ -251,25 +313,30 @@ function buildStepExplanationAndVisuals(params: {
       sentences.push(
         `Comer el peón de ${to} con ${sanEs} parece gratis, pero resulta envenenado${nextReplySanEs ? `: el rival castiga de inmediato con ${nextReplySanEs}` : ''}.`,
       );
-      highlights.push({ square: to, brush: 'red' });
+      pushUniqueHighlight(highlights, to, 'red');
+      pushUniqueZone(zoneSquares, to, 'red');
     } else if (capturedName && (verdict === 'error' || verdict === 'grave_error')) {
       facts.push(`Captura arriesgada de ${capturedName} en ${to}`);
       sentences.push(
         `${sanEs} captura un ${capturedName} en ${to}, pero concede un fuerte contragolpe${nextReplySanEs ? ` empezando por ${nextReplySanEs}` : ''}.`,
       );
-      highlights.push({ square: to, brush: 'red' });
+      pushUniqueHighlight(highlights, to, 'red');
+      pushUniqueZone(zoneSquares, to, 'red');
     } else if (capturedName) {
       facts.push(`Captura ${capturedName} en ${to}`);
       sentences.push(`${sanEs} captura el ${capturedName} en ${to}.`);
-      highlights.push({ square: to, brush: verdict === 'buena' ? 'green' : 'yellow' });
+      pushUniqueHighlight(highlights, to, verdict === 'buena' ? 'green' : 'yellow');
+      pushUniqueZone(zoneSquares, to, verdict === 'buena' ? 'green' : 'yellow');
     } else if (isCastling) {
       facts.push('Enroque para asegurar el rey y activar la torre');
       sentences.push(`${sanEs} pone al rey a salvo y conecta las torres hacia las columnas centrales.`);
-      highlights.push({ square: to, brush: 'green' });
+      pushUniqueHighlight(highlights, to, 'green');
+      pushUniqueZone(zoneSquares, to, 'green');
     } else if (promotion) {
       facts.push(`Coronación a ${PIECE_NAME_ES[promotion] ?? 'dama'}`);
       sentences.push(`${sanEs} corona una pieza nueva aumentando de golpe la ventaja material.`);
-      highlights.push({ square: to, brush: 'green' });
+      pushUniqueHighlight(highlights, to, 'green');
+      pushUniqueZone(zoneSquares, to, 'green');
     } else {
       sentences.push(
         verdict === 'grave_error' || verdict === 'error'
@@ -278,27 +345,38 @@ function buildStepExplanationAndVisuals(params: {
             ? `${sanEs} es algo imprecisa respecto a la línea principal.`
             : `${sanEs} mantiene una estructura razonable fuera de la línea teórica.`,
       );
-      highlights.push({
-        square: to,
-        brush:
-          verdict === 'buena'
-            ? 'green'
-            : verdict === 'igualdad'
-              ? 'blue'
-              : verdict === 'imprecisa'
-                ? 'yellow'
-                : 'red',
-      });
+      const tone =
+        verdict === 'buena'
+          ? 'green'
+          : verdict === 'igualdad'
+            ? 'blue'
+            : verdict === 'imprecisa'
+              ? 'yellow'
+              : 'red';
+      pushUniqueHighlight(highlights, to, tone);
+      if (tone === 'red' || tone === 'green') pushUniqueZone(zoneSquares, to, tone);
     }
 
     // 2. Concrete tactical reasons for the drop/gain
     if (movedHanging && (verdict === 'error' || verdict === 'grave_error')) {
       facts.push(`${movedPieceName} queda indefenso/a en ${to}`);
       sentences.push(`Además, tu ${movedPieceName} queda sin defensa en ${to}.`);
+      pushUniqueZone(zoneSquares, to, 'red');
     }
     if (isCheck) {
       facts.push('Jaque al rey rival');
       sentences.push('Da jaque, obligando al rival a responder antes de continuar su plan.');
+      if (oppKingSq) pushUniqueZone(zoneSquares, oppKingSq, 'red');
+    }
+    if (nextReply) {
+      if (verdict === 'error' || verdict === 'grave_error') {
+        rawArrows.push({ from: nextReply.from, to: nextReply.to, brush: 'red' });
+        pushUniqueZone(zoneSquares, nextReply.to, 'red');
+      } else if (verdict === 'imprecisa') {
+        rawArrows.push({ from: nextReply.from, to: nextReply.to, brush: 'yellow' });
+      } else if (verdict === 'buena' || verdict === 'igualdad') {
+        rawArrows.push({ from: nextReply.from, to: nextReply.to, brush: 'blue' });
+      }
     }
     if (netMaterialChangeForDeviator <= -1 && (verdict === 'error' || verdict === 'grave_error')) {
       facts.push(`Pierde ~${Math.abs(netMaterialChangeForDeviator)} punto(s) de material en la secuencia`);
@@ -332,7 +410,10 @@ function buildStepExplanationAndVisuals(params: {
         `${sanEs} da jaque y además ataca ${target.defended ? 'al' : 'sin defensa al'} ${PIECE_NAME_ES[target.type]} en ${target.square}.`,
       );
       rawArrows.push({ from: to, to: target.square, brush: 'red' });
-      highlights.push({ square: to, brush: 'green' }, { square: target.square, brush: 'red' });
+      pushUniqueHighlight(highlights, to, 'green');
+      pushUniqueHighlight(highlights, target.square, 'red');
+      pushUniqueZone(zoneSquares, target.square, 'red');
+      if (oppKingSq) pushUniqueZone(zoneSquares, oppKingSq, 'red');
     } else if (heavyTargets.length >= 2) {
       const [t1, t2] = heavyTargets;
       facts.push(`Ataque doble (horquilla) a ${t1.square} y ${t2.square}`);
@@ -340,7 +421,10 @@ function buildStepExplanationAndVisuals(params: {
         `${sanEs} crea un ataque doble sobre el ${PIECE_NAME_ES[t1.type]} de ${t1.square} y el ${PIECE_NAME_ES[t2.type]} de ${t2.square}.`,
       );
       rawArrows.push({ from: to, to: t1.square, brush: 'red' }, { from: to, to: t2.square, brush: 'red' });
-      highlights.push({ square: to, brush: 'green' }, { square: t1.square, brush: 'red' }, { square: t2.square, brush: 'red' });
+      pushUniqueHighlight(highlights, to, 'green');
+      pushUniqueHighlight(highlights, t1.square, 'red');
+      pushUniqueZone(zoneSquares, t1.square, 'red');
+      pushUniqueZone(zoneSquares, t2.square, 'red');
     } else if (capturedName && undefendedTargets.length === 0) {
       facts.push(`Captura ${capturedName} en ${to}`);
       sentences.push(
@@ -348,17 +432,20 @@ function buildStepExplanationAndVisuals(params: {
           ? `${sanEs} castiga al instante capturando el ${capturedName} en ${to}.`
           : `${sanEs} elimina el ${capturedName} en ${to} consolidando la mejor evaluación del motor.`,
       );
-      highlights.push({ square: to, brush: isStep1Punishment ? 'green' : 'yellow' });
+      pushUniqueHighlight(highlights, to, isStep1Punishment ? 'green' : 'yellow');
+      pushUniqueZone(zoneSquares, to, isStep1Punishment ? 'green' : 'yellow');
     } else if (isCheck) {
       facts.push('Jaque forzando respuesta del rey');
       sentences.push(
         `${sanEs} da jaque y gana un tiempo clave para mantener la iniciativa sobre el rey rival.`,
       );
-      highlights.push({ square: to, brush: 'green' });
+      pushUniqueHighlight(highlights, to, 'green');
+      if (oppKingSq) pushUniqueZone(zoneSquares, oppKingSq, 'red');
     } else if (isCastling) {
       facts.push('Asegura el rey y activa la torre');
       sentences.push(`${sanEs} resguarda al rey y suma la torre a la lucha central.`);
-      highlights.push({ square: to, brush: 'green' });
+      pushUniqueHighlight(highlights, to, 'green');
+      pushUniqueZone(zoneSquares, to, 'green');
     } else if (undefendedTargets.length >= 1) {
       const t = undefendedTargets[0];
       facts.push(`Ataca ${PIECE_NAME_ES[t.type]} sin defensa en ${t.square}`);
@@ -366,11 +453,16 @@ function buildStepExplanationAndVisuals(params: {
         `${sanEs} apunta directamente al ${PIECE_NAME_ES[t.type]} sin defensa en ${t.square}, obligando al rival a reaccionar.`,
       );
       rawArrows.push({ from: to, to: t.square, brush: 'red' });
-      highlights.push({ square: to, brush: 'green' }, { square: t.square, brush: 'red' });
+      pushUniqueHighlight(highlights, to, 'green');
+      pushUniqueHighlight(highlights, t.square, 'red');
+      pushUniqueZone(zoneSquares, t.square, 'red');
     } else if (doubledDeltaOpp > 0) {
       facts.push('Dobla los peones del rival');
       sentences.push(`${sanEs} deteriora la estructura rival doblando peones para el medio juego y final.`);
-      highlights.push({ square: to, brush: 'green' });
+      pushUniqueHighlight(highlights, to, 'green');
+      for (const sq of findDoubledPawnSquares(chessAfter, opp).slice(0, 2)) {
+        pushUniqueZone(zoneSquares, sq, 'yellow');
+      }
     } else if (movedPieceName === 'peón') {
       const centerPush = ['d4', 'd5', 'e4', 'e5', 'c4', 'c5'].includes(to);
       facts.push(centerPush ? `Lucha por el centro en ${to}` : `Avance posicional en ${to}`);
@@ -379,10 +471,12 @@ function buildStepExplanationAndVisuals(params: {
           ? `${sanEs} reclama espacio en el centro y limita la coordinación de las piezas contrarias.`
           : `${sanEs} prepara espacio o abre líneas manteniendo la mejor estructura según Stockfish 19.`,
       );
-      highlights.push({ square: to, brush: 'blue' });
+      pushUniqueHighlight(highlights, to, 'blue');
+      if (centerPush) pushUniqueZone(zoneSquares, to, 'green');
     } else {
       const beforeStartRank =
         (moverColor === 'w' && from.endsWith('1')) || (moverColor === 'b' && from.endsWith('8'));
+      const isCentralSquare = ['d4', 'd5', 'e4', 'e5', 'c4', 'c5', 'f4', 'f5'].includes(to);
       facts.push(
         beforeStartRank
           ? `Desarrolla ${movedPieceName} hacia ${to}`
@@ -393,21 +487,26 @@ function buildStepExplanationAndVisuals(params: {
           ? `${sanEs} activa el ${movedPieceName} hacia ${to} mejorando el desarrollo y el control central.`
           : `${sanEs} recoloca el ${movedPieceName} en ${to}, donde presiona casillas críticas y coordina con el resto de piezas.`,
       );
-      highlights.push({ square: to, brush: 'green' });
+      pushUniqueHighlight(highlights, to, 'green');
+      if (isCentralSquare) pushUniqueZone(zoneSquares, to, 'green');
     }
   }
 
-  // Always add a subtle arrow showing the first attack vector if none was added yet
+  // Always add a subtle arrow showing the first attack vector or next PV reply if space remains
   if (rawArrows.length === 0 && targets.length > 0 && !capturedName) {
     rawArrows.push({ from: to, to: targets[0].square, brush: 'yellow' });
   }
-  const arrows = sanitizeBoardArrows(fenAfter, rawArrows);
+  if (!isTrigger && rawArrows.length < 2 && nextReply) {
+    rawArrows.push({ from: nextReply.from, to: nextReply.to, brush: nextReply.captured ? 'red' : 'blue' });
+  }
+  const arrows = sanitizeBoardArrows(fenAfter, rawArrows).slice(0, 2);
 
   return {
     explanation: sentences.join(' '),
     facts,
     arrows,
-    highlightSquares: highlights,
+    highlightSquares: highlights.slice(0, 2),
+    zoneSquares: zoneSquares.slice(0, 3),
   };
 }
 
@@ -574,6 +673,15 @@ export function buildWhatIfBranchFromPv(params: {
       evalDeltaMoverCp: idx === 0 ? evalDeltaMoverCp : undefined,
       mateAfter: idx === 0 ? mateAfter : undefined,
       nextReplySanEs: next?.sanEs,
+      nextReply: next
+        ? {
+            from: next.from,
+            to: next.to,
+            color: next.color,
+            captured: next.captured,
+            isCheck: next.isCheck,
+          }
+        : undefined,
       netMaterialChangeForDeviator,
       doubledDeltaOpp: item.doubledDeltaOpp,
       isStep1Punishment: idx === 1 && (verdict === 'error' || verdict === 'grave_error'),
@@ -594,6 +702,7 @@ export function buildWhatIfBranchFromPv(params: {
       facts: built.facts,
       arrows: built.arrows,
       highlightSquares: built.highlightSquares,
+      zoneSquares: built.zoneSquares,
     };
   });
 

@@ -1,5 +1,8 @@
+import { Chess, type Square } from 'chess.js';
+import { sanitizeBoardArrows } from '../engine/boardArrows';
 import { formatEval, formatMoveNumber } from '../engine/chessNotation';
 import type { WhatIfBranch } from '../engine/whatIfEngine';
+import type { CoachArrow, ZoneSquare } from '../types/chess';
 
 export interface GroqModelOption {
   id: string;
@@ -25,25 +28,36 @@ export const GROQ_MODELS: GroqModelOption[] = [
   },
 ];
 
+export interface GroqStepVisuals {
+  arrows: CoachArrow[];
+  highlightSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  zoneSquares: ZoneSquare[];
+}
+
 export interface GroqNarrationResult {
   summary: string;
   stepExplanations: string[];
+  stepVisuals?: GroqStepVisuals[];
   modelUsed: string;
   fromCache: boolean;
 }
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS_ENDPOINT = 'https://api.groq.com/openai/v1/models';
-const CACHE_KEY = 'chessopennings_groq_cache_v1';
+const CACHE_KEY = 'chessopennings_groq_cache_v2';
 const MAX_CACHE_ENTRIES = 150;
 const MODEL_DISCOVERY_TTL_MS = 10 * 60 * 1000;
 const NON_CHAT_MODEL_RE = /whisper|orpheus|guard|safeguard|tts|embed|audio|speech|vision/i;
+const SQ_RE = /^[a-h][1-8]$/;
+const VALID_BRUSHES = new Set(['green', 'yellow', 'red', 'blue']);
+const VALID_TONES = new Set(['green', 'yellow', 'red', 'blue', 'purple']);
 
 let discoveredModelsCache: { keyPrefix: string; models: string[]; fetchedAt: number } | null = null;
 
 interface CachedEntry {
   summary: string;
   stepExplanations: string[];
+  stepVisuals?: GroqStepVisuals[];
   modelUsed: string;
   ts: number;
 }
@@ -88,7 +102,86 @@ function orderedModels(preferredModel?: string): string[] {
   return base;
 }
 
-function extractJsonObject(raw: string): { summary?: string; steps?: string[] } | null {
+interface RawGroqStepObject {
+  text?: unknown;
+  arrows?: unknown;
+  highlights?: unknown;
+  zones?: unknown;
+}
+
+interface RawGroqPayload {
+  summary?: unknown;
+  steps?: unknown;
+}
+
+function sanitizeGroqStepVisuals(fenAfter: string, raw: RawGroqStepObject): GroqStepVisuals {
+  let chess: Chess | null = null;
+  try {
+    chess = new Chess(fenAfter);
+  } catch {
+    chess = null;
+  }
+
+  const rawArrows: CoachArrow[] = [];
+  if (Array.isArray(raw.arrows)) {
+    for (const a of raw.arrows) {
+      if (!a || typeof a !== 'object') continue;
+      const obj = a as { from?: unknown; to?: unknown; brush?: unknown };
+      if (typeof obj.from !== 'string' || typeof obj.to !== 'string') continue;
+      const from = obj.from.trim().toLowerCase();
+      const to = obj.to.trim().toLowerCase();
+      if (!SQ_RE.test(from) || !SQ_RE.test(to) || from === to) continue;
+      const brush =
+        typeof obj.brush === 'string' && VALID_BRUSHES.has(obj.brush)
+          ? (obj.brush as CoachArrow['brush'])
+          : 'yellow';
+      // Strict guard: NEVER allow an arrow starting from an empty square on fenAfter
+      if (chess && !chess.get(from as Square)) continue;
+      rawArrows.push({ from, to, brush });
+    }
+  }
+  const arrows = sanitizeBoardArrows(fenAfter, rawArrows).slice(0, 2);
+
+  const highlightSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }> = [];
+  if (Array.isArray(raw.highlights)) {
+    for (const h of raw.highlights) {
+      if (!h || typeof h !== 'object') continue;
+      const obj = h as { square?: unknown; brush?: unknown };
+      if (typeof obj.square !== 'string') continue;
+      const square = obj.square.trim().toLowerCase();
+      if (!SQ_RE.test(square)) continue;
+      if (highlightSquares.some((x) => x.square === square)) continue;
+      const brush =
+        typeof obj.brush === 'string' && VALID_BRUSHES.has(obj.brush)
+          ? (obj.brush as 'green' | 'yellow' | 'red' | 'blue')
+          : 'yellow';
+      highlightSquares.push({ square, brush });
+      if (highlightSquares.length >= 2) break;
+    }
+  }
+
+  const zoneSquares: ZoneSquare[] = [];
+  if (Array.isArray(raw.zones)) {
+    for (const z of raw.zones) {
+      if (!z || typeof z !== 'object') continue;
+      const obj = z as { square?: unknown; tone?: unknown };
+      if (typeof obj.square !== 'string') continue;
+      const square = obj.square.trim().toLowerCase();
+      if (!SQ_RE.test(square)) continue;
+      if (zoneSquares.some((x) => x.square === square)) continue;
+      const tone =
+        typeof obj.tone === 'string' && VALID_TONES.has(obj.tone)
+          ? (obj.tone as ZoneSquare['tone'])
+          : 'yellow';
+      zoneSquares.push({ square, tone });
+      if (zoneSquares.length >= 3) break;
+    }
+  }
+
+  return { arrows, highlightSquares, zoneSquares };
+}
+
+function extractJsonObject(raw: string): RawGroqPayload | null {
   const cleaned = raw
     .replace(/<think>[\s\S]*?<\/think>/gi, '')
     .replace(/```json/gi, '')
@@ -97,7 +190,7 @@ function extractJsonObject(raw: string): { summary?: string; steps?: string[] } 
 
   const tryParse = (s: string) => {
     try {
-      return JSON.parse(s) as { summary?: string; steps?: string[] };
+      return JSON.parse(s) as RawGroqPayload;
     } catch {
       return null;
     }
@@ -170,7 +263,7 @@ async function callGroqJson(
     const payload: Record<string, unknown> = {
       model,
       temperature: 0.35,
-      max_tokens: 1400,
+      max_tokens: 1800,
       messages: [
         {
           role: 'system',
@@ -238,6 +331,7 @@ export async function enhanceWhatIfWithGroq(
     return {
       summary: cached.summary,
       stepExplanations: cached.stepExplanations,
+      stepVisuals: cached.stepVisuals,
       modelUsed: cached.modelUsed,
       fromCache: true,
     };
@@ -245,9 +339,9 @@ export async function enhanceWhatIfWithGroq(
 
   const linesSummary = branch.steps
     .map((s, idx) => {
-      const label = `${formatMoveNumber(s.plyIndex)} ${s.sanEs}`;
+      const label = `${formatMoveNumber(s.plyIndex)} ${s.sanEs} (${s.from}->${s.to})`;
       const factsStr = s.facts.length > 0 ? s.facts.join('; ') : 'continuación del motor';
-      return `${idx}. ${label} | Hechos verificados: ${factsStr}`;
+      return `${idx}. ${label} | FEN tras jugar: ${s.fenAfter} | Hechos verificados: ${factsStr}`;
     })
     .join('\n');
 
@@ -260,8 +354,12 @@ export async function enhanceWhatIfWithGroq(
     linesSummary,
     ``,
     `Devuelve ÚNICAMENTE un JSON válido con este formato exacto:`,
-    `{"summary":"frase breve (1-2 frases) resumiendo por qué es buena/igual/error","steps":[${branch.steps.map((_, i) => `"explicación jugada ${i} (1-2 frases claras, por qué funciona o falla, sin repetir lo obvio)"`).join(',')}]}`,
-    `Reglas: usa notación española (C, A, D, T, R). Exactamente ${branch.steps.length} elementos en "steps". Sin markdown, solo JSON.`,
+    `{"summary":"frase breve (1-2 frases) resumiendo por qué es buena/igual/error","steps":[${branch.steps.map((_, i) => `{"text":"explicación jugada ${i} (1-2 frases claras, por qué funciona o falla, sin repetir lo obvio)","arrows":[{"from":"e4","to":"f5","brush":"red"}],"highlights":[{"square":"f7","brush":"yellow"}],"zones":[{"square":"d5","tone":"green"}]}`).join(',')}]}`,
+    `Reglas de texto: usa notación española (C, A, D, T, R). Exactamente ${branch.steps.length} elementos en "steps". Sin markdown, solo JSON.`,
+    `Reglas de marcas visuales (en cada paso, sobre el "FEN tras jugar"):`,
+    `- "arrows" (máx. 2): solo desde una casilla donde HAYA una pieza real en ese FEN y con movimiento geométrico real de esa pieza. Colores: "red" (amenaza/pieza colgada/ataque), "green" (castigo/plan/buena jugada), "yellow" (casilla clave/vigilancia), "blue" (defensa/ruptura/control).`,
+    `- "highlights" (máx. 2): círculos en casillas críticas ("red", "green", "yellow", "blue").`,
+    `- "zones" (máx. 2): cuadrados coloreados para debilidades, ataques o casillas fuertes ("red", "green", "yellow", "blue", "purple").`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -284,15 +382,42 @@ export async function enhanceWhatIfWithGroq(
 
       const parsed = extractJsonObject(resp.content);
       if (
-        parsed &&
-        typeof parsed.summary === 'string' &&
-        Array.isArray(parsed.steps) &&
-        parsed.steps.length === branch.steps.length &&
-        parsed.steps.every((x) => typeof x === 'string' && x.trim().length > 5)
+        !parsed ||
+        typeof parsed.summary !== 'string' ||
+        !Array.isArray(parsed.steps) ||
+        parsed.steps.length !== branch.steps.length
       ) {
+        continue;
+      }
+
+      const stepExplanations: string[] = [];
+      const stepVisuals: GroqStepVisuals[] = [];
+      let valid = true;
+
+      for (let i = 0; i < parsed.steps.length; i++) {
+        const entry = parsed.steps[i] as unknown;
+        if (typeof entry === 'string' && entry.trim().length > 5) {
+          stepExplanations.push(entry.trim());
+          stepVisuals.push({ arrows: [], highlightSquares: [], zoneSquares: [] });
+        } else if (entry && typeof entry === 'object') {
+          const obj = entry as RawGroqStepObject;
+          if (typeof obj.text !== 'string' || obj.text.trim().length <= 5) {
+            valid = false;
+            break;
+          }
+          stepExplanations.push(obj.text.trim());
+          stepVisuals.push(sanitizeGroqStepVisuals(branch.steps[i].fenAfter, obj));
+        } else {
+          valid = false;
+          break;
+        }
+      }
+
+      if (valid) {
         const result: CachedEntry = {
           summary: parsed.summary.trim(),
-          stepExplanations: parsed.steps.map((s) => s.trim()),
+          stepExplanations,
+          stepVisuals,
           modelUsed: model,
           ts: Date.now(),
         };

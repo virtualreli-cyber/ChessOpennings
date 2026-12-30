@@ -6,13 +6,14 @@ interface EvalBarProps {
   mate?: number | null;
   orientation?: PieceColor;
   compact?: boolean;
+  slim?: boolean;
 }
 
 /**
  * Smooth Stockfish evaluation bar (white fill vs dark fill).
  * Normalized using logistic win-expectancy curve so +/- 500cp maps cleanly.
  */
-export function EvalBar({ scoreCp, mate = null, orientation = 'w', compact = false }: EvalBarProps) {
+export function EvalBar({ scoreCp, mate = null, orientation = 'w', compact = false, slim = false }: EvalBarProps) {
   let whitePct = 50;
   if (mate !== null) {
     whitePct = mate > 0 ? 100 : 0;
@@ -44,7 +45,7 @@ export function EvalBar({ scoreCp, mate = null, orientation = 'w', compact = fal
 
   return (
     <div
-      className="relative w-7 sm:w-8 self-stretch rounded-lg overflow-hidden border border-[var(--border-strong)] bg-[#1e242b] flex flex-col shrink-0 select-none"
+      className={`relative ${slim ? 'w-5 sm:w-6' : 'w-7 sm:w-8'} self-stretch rounded-lg overflow-hidden border border-[var(--border-strong)] bg-[#1e242b] flex flex-col shrink-0 select-none`}
       title={`Evaluación Stockfish 19: ${label}`}
     >
       <div
@@ -61,7 +62,7 @@ export function EvalBar({ scoreCp, mate = null, orientation = 'w', compact = fal
         }}
       />
       <span
-        className={`absolute inset-x-0 text-center text-[9px] font-black num-t leading-none py-1 tracking-tighter ${
+        className={`absolute inset-x-0 text-center ${slim ? 'text-[7.5px]' : 'text-[9px]'} font-black num-t leading-none py-1 tracking-tighter ${
           whitePct >= 50
             ? topIsWhite
               ? 'top-0.5 text-[#111820]'

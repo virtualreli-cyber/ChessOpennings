@@ -78,21 +78,31 @@ function squareToPercent(square: string, orientation: PieceColor): { left: numbe
   };
 }
 
-const ZONE_FILL: Record<ZoneSquare['tone'], { bg: string; ring: string }> = {
-  green: { bg: 'rgba(56, 186, 60, 0.24)', ring: 'rgba(47, 141, 27, 0.55)' },
-  red: { bg: 'rgba(229, 57, 53, 0.24)', ring: 'rgba(198, 40, 59, 0.6)' },
-  blue: { bg: 'rgba(37, 99, 235, 0.22)', ring: 'rgba(37, 99, 235, 0.5)' },
-  yellow: { bg: 'rgba(255, 160, 0, 0.26)', ring: 'rgba(217, 119, 6, 0.65)' },
-  purple: { bg: 'rgba(147, 51, 234, 0.22)', ring: 'rgba(126, 34, 206, 0.55)' },
+const SQ_RE = /^[a-h][1-8]$/;
+
+const ZONE_PRIORITY: Record<ZoneSquare['tone'], number> = {
+  red: 5,
+  green: 4,
+  yellow: 3,
+  blue: 2,
+  purple: 1,
 };
 
-function squareBoxPercent(square: string, orientation: PieceColor): { left: number; top: number } | null {
-  if (!/^[a-h][1-8]$/.test(square)) return null;
-  const file = square.charCodeAt(0) - 97;
-  const rank = Number(square[1]) - 1;
-  const col = orientation === 'w' ? file : 7 - file;
-  const row = orientation === 'w' ? 7 - rank : rank;
-  return { left: col * 12.5, top: row * 12.5 };
+function buildCustomHighlightMap(zoneSquares: ZoneSquare[]): Map<Key, string> {
+  const best = new Map<Key, ZoneSquare['tone']>();
+  for (const z of zoneSquares) {
+    if (!SQ_RE.test(z.square)) continue;
+    const key = z.square as Key;
+    const existing = best.get(key);
+    if (!existing || (ZONE_PRIORITY[z.tone] ?? 0) > (ZONE_PRIORITY[existing] ?? 0)) {
+      best.set(key, z.tone);
+    }
+  }
+  const custom = new Map<Key, string>();
+  for (const [k, tone] of best.entries()) {
+    custom.set(k, `cg-zone-${tone}`);
+  }
+  return custom;
 }
 
 export function ChessBoard({
@@ -110,6 +120,7 @@ export function ChessBoard({
   onMove,
   maxWidthClass = 'max-w-[500px]',
 }: ChessBoardProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const apiRef = useRef<Api | null>(null);
   const onMoveRef = useRef(onMove);
@@ -126,6 +137,7 @@ export function ChessBoard({
     const api = Chessground(el, {
       fen,
       orientation: orientation === 'w' ? 'white' : 'black',
+      addDimensionsCssVarsTo: wrapperRef.current ?? undefined,
       coordinates: true,
       animation: { enabled: true, duration: 170 },
       highlight: { lastMove: true, check: true },
@@ -170,7 +182,7 @@ export function ChessBoard({
 
     apiRef.current = api;
 
-    let rafId = 0;
+    let rafId = requestAnimationFrame(() => api.redrawAll());
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => api.redrawAll());
@@ -198,15 +210,22 @@ export function ChessBoard({
       brush: a.brush,
     }));
 
-    if (hintSquare) {
+    if (hintSquare && SQ_RE.test(hintSquare)) {
       shapes.push({ orig: hintSquare as Key, brush: 'yellow' });
     }
-    if (highlightRingSquare) {
+    if (highlightRingSquare && SQ_RE.test(highlightRingSquare)) {
       shapes.push({ orig: highlightRingSquare as Key, brush: 'red' });
     }
+    const seenCircles = new Set<string>();
     for (const hs of highlightSquares) {
+      if (!SQ_RE.test(hs.square)) continue;
+      const circleKey = `${hs.square}:${hs.brush}`;
+      if (seenCircles.has(circleKey)) continue;
+      seenCircles.add(circleKey);
       shapes.push({ orig: hs.square as Key, brush: hs.brush });
     }
+
+    const customHighlights = buildCustomHighlightMap(zoneSquares);
 
     const config: Config = {
       fen,
@@ -214,6 +233,11 @@ export function ChessBoard({
       turnColor,
       check: chess.inCheck(),
       lastMove: lastMove ? [lastMove[0] as Key, lastMove[1] as Key] : undefined,
+      highlight: {
+        lastMove: true,
+        check: true,
+        custom: customHighlights,
+      },
       movable: {
         free: false,
         color: interactive ? turnColor : undefined,
@@ -235,6 +259,7 @@ export function ChessBoard({
     hintSquare,
     highlightRingSquare,
     highlightSquares,
+    zoneSquares,
     boardResetKey,
   ]);
 
@@ -253,71 +278,55 @@ export function ChessBoard({
   const badgePos = squareBadge ? squareToPercent(squareBadge.square, orientation) : null;
 
   return (
-    <div className={`relative w-full ${maxWidthClass} mx-auto aspect-square select-none touch-none overflow-hidden shadow-md rounded-xl`}>
+    <div
+      ref={wrapperRef}
+      className={`relative w-full ${maxWidthClass} mx-auto aspect-square select-none touch-none overflow-hidden shadow-md rounded-xl`}
+    >
       <div ref={containerRef} className="w-full h-full cg-wrap lotus-board" />
-
-      {zoneSquares.length > 0 && (
-        <div className="pointer-events-none absolute inset-0 z-[5]">
-          {zoneSquares.map((z, idx) => {
-            const box = squareBoxPercent(z.square, orientation);
-            if (!box) return null;
-            const style = ZONE_FILL[z.tone] ?? ZONE_FILL.blue;
-            return (
-              <div
-                key={`${z.square}-${z.tone}-${idx}`}
-                className="absolute"
-                style={{
-                  left: `${box.left}%`,
-                  top: `${box.top}%`,
-                  width: '12.5%',
-                  height: '12.5%',
-                  backgroundColor: style.bg,
-                  boxShadow: `inset 0 0 0 2px ${style.ring}`,
-                }}
-              />
-            );
-          })}
-        </div>
-      )}
 
       {squareBadge && badgePos && (
         <div
-          className={`pointer-events-none absolute z-20 w-6 h-6 -translate-x-1/2 -translate-y-1/4 rounded-full flex items-center justify-center shadow-md border-2 border-white font-black text-[10px] leading-none ${
-            squareBadge.kind === 'book'
-              ? 'bg-[#B7791F] text-white'
-              : squareBadge.kind === 'brilliant'
-                ? 'bg-[#1BADA6] text-white'
-                : squareBadge.kind === 'best' || squareBadge.kind === 'good'
-                  ? 'bg-[#38BA3C] text-white'
-                  : squareBadge.kind === 'interesting'
-                    ? 'bg-[#2563EB] text-white'
-                    : squareBadge.kind === 'inaccuracy'
-                      ? 'bg-[#22B8CF] text-white'
-                      : squareBadge.kind === 'mistake'
-                        ? 'bg-[#E67E22] text-white'
-                        : 'bg-[#E53935] text-white'
-          }`}
-          style={{ left: `${Math.min(96, Math.max(4, badgePos.left))}%`, top: `${Math.max(4, badgePos.top + 3)}%` }}
+          className="pointer-events-none absolute top-0 left-0 z-20"
+          style={{ width: 'var(---cg-width, 100%)', height: 'var(---cg-height, 100%)' }}
         >
-          {squareBadge.kind === 'book' ? (
-            <BookOpen className="w-3 h-3" />
-          ) : squareBadge.kind === 'good' ? (
-            <Check className="w-3.5 h-3.5" strokeWidth={3} />
-          ) : squareBadge.kind === 'wrong' ? (
-            <X className="w-3.5 h-3.5" strokeWidth={3} />
-          ) : squareBadge.kind === 'brilliant' ? (
-            '!!'
-          ) : squareBadge.kind === 'best' ? (
-            '★'
-          ) : squareBadge.kind === 'interesting' ? (
-            '!?'
-          ) : squareBadge.kind === 'inaccuracy' ? (
-            '?!'
-          ) : squareBadge.kind === 'mistake' ? (
-            '?'
-          ) : (
-            '??'
-          )}
+          <div
+            className={`absolute w-6 h-6 -translate-x-1/2 -translate-y-1/4 rounded-full flex items-center justify-center shadow-md border-2 border-white font-black text-[10px] leading-none ${
+              squareBadge.kind === 'book'
+                ? 'bg-[#B7791F] text-white'
+                : squareBadge.kind === 'brilliant'
+                  ? 'bg-[#1BADA6] text-white'
+                  : squareBadge.kind === 'best' || squareBadge.kind === 'good'
+                    ? 'bg-[#38BA3C] text-white'
+                    : squareBadge.kind === 'interesting'
+                      ? 'bg-[#2563EB] text-white'
+                      : squareBadge.kind === 'inaccuracy'
+                        ? 'bg-[#22B8CF] text-white'
+                        : squareBadge.kind === 'mistake'
+                          ? 'bg-[#E67E22] text-white'
+                          : 'bg-[#E53935] text-white'
+            }`}
+            style={{ left: `${Math.min(96, Math.max(4, badgePos.left))}%`, top: `${Math.max(4, badgePos.top + 3)}%` }}
+          >
+            {squareBadge.kind === 'book' ? (
+              <BookOpen className="w-3 h-3" />
+            ) : squareBadge.kind === 'good' ? (
+              <Check className="w-3.5 h-3.5" strokeWidth={3} />
+            ) : squareBadge.kind === 'wrong' ? (
+              <X className="w-3.5 h-3.5" strokeWidth={3} />
+            ) : squareBadge.kind === 'brilliant' ? (
+              '!!'
+            ) : squareBadge.kind === 'best' ? (
+              '★'
+            ) : squareBadge.kind === 'interesting' ? (
+              '!?'
+            ) : squareBadge.kind === 'inaccuracy' ? (
+              '?!'
+            ) : squareBadge.kind === 'mistake' ? (
+              '?'
+            ) : (
+              '??'
+            )}
+          </div>
         </div>
       )}
 

@@ -1510,6 +1510,22 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
       }
     }
 
+    // Verify What-If deterministic visuals include zoneSquares, highlightSquares & sanitized arrows
+    expect(wiBranch?.steps[0].zoneSquares.length).toBeGreaterThan(0);
+    expect(wiBranch?.steps[0].highlightSquares.length).toBeGreaterThan(0);
+    expect(wiBranch?.steps[0].arrows.length).toBeGreaterThan(0);
+    for (const st of wiBranch!.steps) {
+      for (const z of st.zoneSquares) {
+        expect(z.square).toMatch(/^[a-h][1-8]$/);
+      }
+    }
+
+    // Verify dynamic taxonomy helper returns progressive milestones for opening tree headers
+    const { getTaxonomyMilestonesForSanPath } = await import('../engine/openingTaxonomy');
+    const frMilestones = getTaxonomyMilestonesForSanPath(['e4', 'e6', 'd4', 'd5', 'e5']);
+    expect(frMilestones.some((m) => m.name.toLowerCase().includes('francesa'))).toBe(true);
+    expect(frMilestones.some((m) => m.name.toLowerCase().includes('avance'))).toBe(true);
+
     // Verify Groq service degrades cleanly to null without API key (zero throw)
     const noKeyResult = await enhanceWhatIfWithGroq(wiBranch!, '');
     expect(noKeyResult).toBeNull();

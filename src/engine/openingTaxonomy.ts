@@ -574,6 +574,31 @@ function normalizeSanToken(san: string): string {
 }
 
 /**
+ * Returns chronological official taxonomy milestones along ANY prefix of SAN moves
+ * (used by OpeningTreeClassModal to dynamically expand the opening/branch header).
+ */
+export function getTaxonomyMilestonesForSanPath(sans: string[]): OpeningMilestone[] {
+  const cleanSans = sans.map(normalizeSanToken);
+  const milestones: OpeningMilestone[] = [];
+  for (let i = 0; i < cleanSans.length; i++) {
+    const prefix = cleanSans.slice(0, i + 1).join(' ');
+    const rule = RULE_BY_PREFIX.get(prefix);
+    if (rule) {
+      milestones.push({
+        plyIndex: i,
+        moveLabel: `${formatMoveNumber(i)} ${toSpanishSan(sans[i])}`,
+        level: rule.level,
+        levelLabel: LEVEL_LABELS[rule.level],
+        name: rule.name,
+        description: rule.description,
+        isDefiningMove: false,
+      });
+    }
+  }
+  return milestones;
+}
+
+/**
  * Computes the complete hierarchical opening taxonomy for a line (from broadest root 1.e4/1.d4
  * down to the EXACT defining move of THIS specific line).
  * Uses sibling lines in the same repertoire to pinpoint the exact divergence ply when needed.
