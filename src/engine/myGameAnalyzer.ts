@@ -30,6 +30,8 @@ export interface OpeningLineStat {
   matchedLineId: string | null;
   isOpponentDriven: boolean;
   appMasteryOutOf10: number | null;
+  /** Sample move sequence (space-separated SAN) from real games for saving as a custom line */
+  sampleOpeningMovesSan?: string;
 }
 
 export interface OpeningFamilyStat {
@@ -609,6 +611,7 @@ export function buildMyGameReport(params: {
         matchedRepertoireId: string | null;
         matchedLineId: string | null;
         isOpponentDriven: boolean;
+        sampleOpeningMovesSan?: string;
       }
     >;
   }
@@ -683,8 +686,12 @@ export function buildMyGameReport(params: {
         matchedRepertoireId: cls.matchedRepertoireId,
         matchedLineId: cls.matchedLineId,
         isOpponentDriven: cls.isOpponentDriven,
+        sampleOpeningMovesSan: g.openingMovesSan,
       };
       fam.lines.set(lMapKey, lb);
+    }
+    if (!lb.sampleOpeningMovesSan && g.openingMovesSan) {
+      lb.sampleOpeningMovesSan = g.openingMovesSan;
     }
 
     lb.games += 1;
@@ -734,6 +741,7 @@ export function buildMyGameReport(params: {
         matchedLineId: lb.matchedLineId,
         isOpponentDriven: lb.isOpponentDriven,
         appMasteryOutOf10: lineMastery,
+        ...(lb.sampleOpeningMovesSan ? { sampleOpeningMovesSan: lb.sampleOpeningMovesSan } : {}),
       };
       subLines.push(lineStat);
       allLines.push(lineStat);

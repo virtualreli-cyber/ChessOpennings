@@ -23,13 +23,12 @@ import {
 } from './engine/quizBuilder';
 import {
   ALL_OPENING_LINES,
-  ALL_REPERTOIRES,
-  findChunkById,
-  findOpeningLineById,
   findRepertoireById,
 } from './data/openings/repertoires';
 import {
+  deleteCustomLine,
   deleteQuizSession,
+  listCustomLines,
   listSavedQuizSessions,
   listUnresolvedMistakes,
   loadAllChunkProgress,
@@ -39,7 +38,18 @@ import {
   saveSettings,
   touchDailyStreak,
   upsertChunkProgress,
+  upsertCustomLine,
 } from './db/database';
+import {
+  buildAllRepertoiresWithCustomLines,
+  buildRepertoireWithCustomLines,
+  buildScratchRepertoire,
+  findAnyChunkById,
+  findAnyOpeningLineById,
+  hydrateCustomUserLine,
+  inheritCatalogNarrations,
+} from './engine/customLines';
+import { narrateCustomLineWithGemini } from './services/geminiNarratorService';
 import {
   computeDynamicFlashcardCount,
   computeEffectiveMastery,
@@ -52,6 +62,7 @@ import { speechNarrator } from './engine/speechNarrator';
 import { initBackNavigationGuard, setRootBackHandler } from './engine/backNavigation';
 import {
   DEFAULT_SETTINGS,
+  resolveAiProvider,
   type AppSettings,
   type ChunkProgress,
   type MistakeRecord,
@@ -59,6 +70,7 @@ import {
   type PieceColor,
   type SavedQuizSession,
   type TheoryChunk,
+  type UserCustomLine,
 } from './types/chess';
 
 // Code-split every secondary view & course so initial load only parses the Openings home screen
@@ -73,9 +85,6 @@ const OpeningsPathView = lazy(() =>
 );
 const OpeningTrainerView = lazy(() =>
   import('./components/OpeningTrainerView').then((m) => ({ default: m.OpeningTrainerView })),
-);
-const OpeningTreeHubView = lazy(() =>
-  import('./components/OpeningTreeHubView').then((m) => ({ default: m.OpeningTreeHubView })),
 );
 const PawnStructuresView = lazy(() =>
   import('./components/PawnStructuresView').then((m) => ({ default: m.PawnStructuresView })),
@@ -112,7 +121,7 @@ function ViewFallback() {
 }
 
 type MainTab = 'learn' | 'mygame' | 'analyze' | 'puzzles';
-type LearnSubTab = 'fundamentals' | 'openings' | 'tree' | 'pawns' | 'endgames' | 'workout';
+type LearnSubTab = 'fundamentals' | 'openings' | 'pawns' | 'endgames' | 'workout';
 
 export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('learn');
@@ -137,6 +146,7 @@ export function App() {
   const [progressMap, setProgressMap] = useState<Map<string, ChunkProgress>>(new Map());
   const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
   const [savedQuizMap, setSavedQuizMap] = useState<Map<string, SavedQuizSession>>(new Map());
+  const [customLines, setCustomLines] = useState<UserCustomLine[]>([]);
 
   const [trainerSession, setTrainerSession] = useState<{
     openingName: string;
@@ -187,15 +197,17 @@ export function App() {
 
   const refreshData = useCallback(async () => {
     try {
-      const [progressList, mistakeList, savedSessions] = await Promise.all([
+      const [progressList, mistakeList, savedSessions, userLines] = await Promise.all([
         loadAllChunkProgress(),
         listUnresolvedMistakes(20),
         listSavedQuizSessions(),
+        listCustomLines(),
       ]);
       const map = new Map<string, ChunkProgress>();
       for (const p of progressList) map.set(p.chunkId, p);
       setProgressMap(map);
       setMistakes(mistakeList);
+      setCustomLines(userLines);
       const qMap = new Map<string, SavedQuizSession>();
       for (const s of savedSessions) {
         if (s.remainingRefs.length > 0) qMap.set(s.scopeKey, s);
@@ -347,10 +359,98 @@ export function App() {
   const handleOpenTrainer = useCallback(
     (line: OpeningLine, chunk: TheoryChunk, openExplanations = false) => {
       window.scrollTo({ top: 0, behavior: 'instant' });
-      const repName = findRepertoireById(line.repertoireId)?.name ?? 'Apertura';
+      const repName =
+        findRepertoireById(line.repertoireId)?.name ??
+        (line.color === 'w' ? 'Mis líneas · Blancas' : 'Mis líneas · Negras');
       setTrainerSession({ openingName: repName, line, chunk, openExplanations });
     },
     [],
+  );
+
+  const handleToggleFavoriteLine = useCallback(
+    (lineId: string) => {
+      const current = settings.favoriteLineIds ?? [];
+      const next = current.includes(lineId)
+        ? current.filter((id) => id !== lineId)
+        : [lineId, ...current].slice(0, 200);
+      void handleUpdateSettings({ favoriteLineIds: next });
+    },
+    [settings.favoriteLineIds, handleUpdateSettings],
+  );
+
+  const runBackgroundGeminiNarration = useCallback(
+    async (lineRecord: UserCustomLine) => {
+      if (resolveAiProvider(settings) !== 'gemini' || !settings.geminiApiKey?.trim()) return;
+      const inherited = inheritCatalogNarrations(lineRecord.moves);
+      const inheritedIndices = new Set(Object.keys(inherited).map(Number));
+      if (inheritedIndices.size >= lineRecord.moves.length) return;
+
+      const repName = findRepertoireById(lineRecord.repertoireId)?.name;
+      const aiRes = await narrateCustomLineWithGemini({
+        customLine: lineRecord,
+        inheritedIndices,
+        openingName: repName,
+        apiKey: settings.geminiApiKey,
+        preferredModel: settings.geminiModel,
+      });
+      if (!aiRes) return;
+
+      const enriched: UserCustomLine = {
+        ...lineRecord,
+        narrations: {
+          ...inherited,
+          ...(lineRecord.narrations ?? {}),
+          ...aiRes.narrations,
+        },
+        plans: aiRes.plans ? { ...(lineRecord.plans ?? {}), ...aiRes.plans } : lineRecord.plans,
+        aiNarratedBy: aiRes.modelUsed,
+        updatedAt: Date.now(),
+      };
+      await upsertCustomLine(enriched);
+      await refreshData();
+      scheduleBackgroundSync(authUser?.uid);
+    },
+    [settings, refreshData, scheduleBackgroundSync, authUser?.uid],
+  );
+
+  const handleSaveCustomLine = useCallback(
+    async (custom: UserCustomLine, trainNow: boolean) => {
+      const inherited = inheritCatalogNarrations(custom.moves);
+      const saved: UserCustomLine = {
+        ...custom,
+        narrations: {
+          ...inherited,
+          ...(custom.narrations ?? {}),
+        },
+      };
+      await upsertCustomLine(saved);
+      await refreshData();
+      scheduleBackgroundSync(authUser?.uid);
+
+      if (trainNow) {
+        const hydrated = hydrateCustomUserLine(saved);
+        handleOpenTrainer(hydrated, hydrated.chunks[0], false);
+      }
+
+      // Optional non-blocking Gemini narration for moves not already inherited from curated catalog
+      void runBackgroundGeminiNarration(saved);
+    },
+    [refreshData, scheduleBackgroundSync, authUser?.uid, handleOpenTrainer, runBackgroundGeminiNarration],
+  );
+
+  const handleDeleteCustomLine = useCallback(
+    (lineId: string) => {
+      void (async () => {
+        await deleteCustomLine(lineId);
+        const favs = settings.favoriteLineIds ?? [];
+        if (favs.includes(lineId)) {
+          await handleUpdateSettings({ favoriteLineIds: favs.filter((id) => id !== lineId) });
+        }
+        await refreshData();
+        scheduleBackgroundSync(authUser?.uid);
+      })();
+    },
+    [settings.favoriteLineIds, handleUpdateSettings, refreshData, scheduleBackgroundSync, authUser?.uid],
   );
 
   const handleLaunchSparring = useCallback((fen: string, title: string, color: PieceColor) => {
@@ -374,7 +474,7 @@ export function App() {
         if (saved && saved.remainingRefs.length > 0) {
           const restoredItems: QuizPositionItem[] = [];
           for (const ref of saved.remainingRefs) {
-            const line = findOpeningLineById(ref.lineId);
+            const line = findAnyOpeningLineById(ref.lineId, customLines);
             if (!line) continue;
             const item = hydrateQuizItemFromRef(line, ref.plyIndex);
             if (item) restoredItems.push(item);
@@ -408,7 +508,14 @@ export function App() {
       }
 
       const now = Date.now();
-      const targetRep = filterRepertoireId ? findRepertoireById(filterRepertoireId) : undefined;
+      const baseTargetRep = filterRepertoireId ? findRepertoireById(filterRepertoireId) : undefined;
+      const targetRep = baseTargetRep
+        ? buildRepertoireWithCustomLines(baseTargetRep, customLines)
+        : filterRepertoireId === 'custom-white'
+          ? buildScratchRepertoire('w', customLines)
+          : filterRepertoireId === 'custom-black'
+            ? buildScratchRepertoire('b', customLines)
+            : undefined;
       const sources: Array<{ line: OpeningLine; startPly: number; endPly: number }> = [];
       const involvedChunkIds: string[] = [];
 
@@ -430,12 +537,12 @@ export function App() {
 
       const posStats = targetRep
         ? computeRepertoirePositionStats(targetRep, progressMap, now)
-        : computeGlobalPositionStats(ALL_REPERTOIRES, progressMap, now);
+        : computeGlobalPositionStats(buildAllRepertoiresWithCustomLines(customLines), progressMap, now);
       const dynamic = computeDynamicFlashcardCount(posStats.learnedPositions);
 
       if (practiced.length > 0) {
         for (const p of practiced) {
-          const found = findChunkById(p.chunkId);
+          const found = findAnyChunkById(p.chunkId, customLines);
           if (found) {
             sources.push({
               line: found.line,
@@ -478,7 +585,7 @@ export function App() {
         resumedFromSaved: false,
       });
     },
-    [progressMap],
+    [progressMap, customLines],
   );
 
   const handleGlobalQuizProgressChange = useCallback(
@@ -522,7 +629,7 @@ export function App() {
       stats.mistakesCount / Math.max(1, globalQuiz.involvedChunkIds.length),
     );
     for (const chunkId of globalQuiz.involvedChunkIds) {
-      const found = findChunkById(chunkId);
+      const found = findAnyChunkById(chunkId, customLines);
       if (!found) continue;
       const nextProg = computeNextSm2Progress({
         previous: progressMap.get(chunkId),
@@ -610,6 +717,15 @@ export function App() {
           initialOpenExplanations={trainerSession.openExplanations}
           existingProgress={progressMap.get(trainerSession.chunk.id)}
           settings={settings}
+          progressMap={progressMap}
+          customLines={customLines}
+          favoriteLineIds={settings.favoriteLineIds ?? []}
+          onToggleFavoriteLine={handleToggleFavoriteLine}
+          onSaveCustomLine={handleSaveCustomLine}
+          onOpenSettings={() => {
+            setTrainerSession(null);
+            setSettingsOpen(true);
+          }}
           onExit={() => setTrainerSession(null)}
           onSwitchLine={(nextLine, nextOpeningName, nextChunk) => {
             const current = settings.activeRepertoireIds ?? [];
@@ -636,7 +752,12 @@ export function App() {
     );
   }
 
-  const activeRepertoire = activeRepertoireId ? findRepertoireById(activeRepertoireId) : undefined;
+  const baseActiveRepertoire = activeRepertoireId
+    ? findRepertoireById(activeRepertoireId)
+    : undefined;
+  const activeRepertoire = baseActiveRepertoire
+    ? buildRepertoireWithCustomLines(baseActiveRepertoire, customLines)
+    : undefined;
   const showingCourse =
     mainTab === 'learn' && learnSubTab === 'openings' && Boolean(activeRepertoire) && !settingsOpen;
 
@@ -752,7 +873,6 @@ export function App() {
               [
                 { id: 'fundamentals', label: 'Fundamentos' },
                 { id: 'openings', label: 'Aperturas' },
-                { id: 'tree', label: 'Árbol' },
                 { id: 'pawns', label: 'Peones' },
                 { id: 'endgames', label: 'Finales' },
                 { id: 'workout', label: 'Diario' },
@@ -834,6 +954,7 @@ export function App() {
               settings={settings}
               progressMap={progressMap}
               mistakes={mistakes}
+              customLines={customLines}
               onStartDrill={(line, chunk, mode) =>
                 handleOpenTrainer(line, chunk, mode === 'briefing' || mode === 'study')
               }
@@ -845,17 +966,13 @@ export function App() {
               onGoToPawns={() => setLearnSubTab('pawns')}
               onGoToEndgames={() => setLearnSubTab('endgames')}
             />
-          ) : learnSubTab === 'tree' ? (
-            <OpeningTreeHubView
-              settings={settings}
-              onPracticeLine={(line) => handleOpenTrainer(line, line.chunks[0], false)}
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
           ) : learnSubTab === 'openings' ? (
             activeRepertoire ? (
               <OpeningsPathView
                 repertoire={activeRepertoire}
+                settings={settings}
                 progressMap={progressMap}
+                favoriteLineIds={settings.favoriteLineIds ?? []}
                 savedMasteryRemaining={
                   savedQuizMap.get(`mastery:${activeRepertoire.id}`)?.remainingRefs.length ?? 0
                 }
@@ -863,10 +980,17 @@ export function App() {
                 onLaunchMasterySession={(kind, repId) =>
                   void handleLaunchMasterySession(kind, repId)
                 }
+                onToggleFavoriteLine={handleToggleFavoriteLine}
+                onSaveCustomLine={handleSaveCustomLine}
+                onDeleteCustomLine={handleDeleteCustomLine}
+                onOpenSettings={() => setSettingsOpen(true)}
               />
             ) : (
               <OpeningsHomeView
                 activeRepertoireIds={settings.activeRepertoireIds ?? []}
+                favoriteLineIds={settings.favoriteLineIds ?? []}
+                customLines={customLines}
+                settings={settings}
                 progressMap={progressMap}
                 savedQuizRemainingGlobal={
                   savedQuizMap.get('mastery:global')?.remainingRefs.length ?? 0
@@ -886,6 +1010,12 @@ export function App() {
                   window.scrollTo({ top: 0, behavior: 'instant' });
                   setActiveRepertoireId(repId);
                 }}
+                onOpenLine={(line) => handleOpenTrainer(line, line.chunks[0], false)}
+                onToggleFavoriteLine={handleToggleFavoriteLine}
+                onSaveCustomLine={handleSaveCustomLine}
+                onDeleteCustomLine={handleDeleteCustomLine}
+                onNarrateCustomLine={runBackgroundGeminiNarration}
+                onOpenSettings={() => setSettingsOpen(true)}
                 onLaunchQuickMastery={() => void handleLaunchMasterySession('mastery')}
               />
             )
@@ -963,7 +1093,7 @@ export function App() {
               setActiveRepertoireId(repId);
             }}
             onOpenLine={(lineId) => {
-              const found = findOpeningLineById(lineId);
+              const found = findAnyOpeningLineById(lineId, customLines);
               if (found) {
                 const current = settings.activeRepertoireIds ?? [];
                 if (!current.includes(found.repertoireId)) {
@@ -978,6 +1108,7 @@ export function App() {
               window.scrollTo({ top: 0, behavior: 'instant' });
               setMainTab('analyze');
             }}
+            onSaveCustomLine={handleSaveCustomLine}
           />
         ) : mainTab === 'analyze' ? (
           <LichessAnalysisView
@@ -985,6 +1116,7 @@ export function App() {
             onUpdateSettings={handleUpdateSettings}
             externalPosition={externalAnalysisPos}
             onClearExternal={() => setExternalAnalysisPos(null)}
+            onSaveCustomLine={handleSaveCustomLine}
           />
         ) : (
           <LichessPuzzlesView
@@ -1017,7 +1149,7 @@ export function App() {
         let sumNext = 0;
         let countNext = 0;
         for (const cid of globalQuiz.involvedChunkIds) {
-          const found = findChunkById(cid);
+          const found = findAnyChunkById(cid, customLines);
           if (!found) continue;
           const proj = computeNextSm2Progress({
             previous: progressMap.get(cid),

@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
-import { ExplanationsModal } from './ExplanationsModal';
+import { OpeningTreeClassModal } from './OpeningTreeClassModal';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
 import { findRepertoireById } from '../data/openings/repertoires';
 import {
@@ -638,15 +638,20 @@ export function RandomQuizModal({
         )}
       </footer>
 
-      {explanationsOpen && current && (
-        <ExplanationsModal
-          openingName={activeOpeningName}
-          line={current.line}
-          initialPlyIndex={current.plyIndex}
-          settings={settings}
-          onClose={() => setExplanationsOpen(false)}
-        />
-      )}
+      {explanationsOpen && current && (() => {
+        const rep = findRepertoireById(current.line.repertoireId);
+        if (!rep) return null;
+        return (
+          <OpeningTreeClassModal
+            repertoire={rep}
+            settings={settings}
+            initialLineId={current.line.id}
+            initialPlyIndex={current.plyIndex}
+            onClose={() => setExplanationsOpen(false)}
+            onPracticeLine={() => setExplanationsOpen(false)}
+          />
+        );
+      })()}
 
       {inspectorFen && current && (
         <StockfishInspectorModal

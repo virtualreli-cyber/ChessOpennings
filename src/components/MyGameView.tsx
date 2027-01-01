@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BookmarkPlus,
   Check,
   ChevronDown,
   ChevronUp,
@@ -31,10 +32,13 @@ import {
   getSentRequestIds,
   submitOpeningRequest,
 } from '../services/openingRequestService';
+import { SaveCustomLineModal } from './SaveCustomLineModal';
+import { parsePgnToMoves } from '../engine/customLines';
 import type {
   AppSettings,
   ChunkProgress,
   PieceColor,
+  UserCustomLine,
 } from '../types/chess';
 
 interface MyGameViewProps {
@@ -43,6 +47,7 @@ interface MyGameViewProps {
   onOpenRepertoire: (repertoireId: string) => void;
   onOpenLine: (lineId: string) => void;
   onGoToLinkAccounts: () => void;
+  onSaveCustomLine?: (custom: UserCustomLine, trainNow: boolean) => Promise<void> | void;
 }
 
 type InsightTab = 'propuesta' | 'aperturas' | 'rivales' | 'lineas';
@@ -85,10 +90,16 @@ export function MyGameView({
   onOpenRepertoire,
   onOpenLine,
   onGoToLinkAccounts,
+  onSaveCustomLine,
 }: MyGameViewProps) {
   const initialCache = useMemo(() => getCachedMyGameSnapshotSync(), []);
   const [snapshot, setSnapshot] = useState<CachedMyGameSnapshot | null>(initialCache.snapshot);
   const [loading, setLoading] = useState(!initialCache.hydrated);
+  const [saveTarget, setSaveTarget] = useState<{
+    moves: Array<{ san: string; evalCp: number }>;
+    color: PieceColor;
+    repertoireId?: string;
+  } | null>(null);
 
   const [scope, setScope] = useState<DiagnosticScope>('combined');
   const [colorFilter, setColorFilter] = useState<'all' | PieceColor>('all');
@@ -434,18 +445,40 @@ export function MyGameView({
             {line.wins}V · {line.draws}T · {line.losses}D
             {line.eco ? ` · ${line.eco}` : ''}
           </span>
-          {renderActionBtn({
-            matchedLineId: line.matchedLineId,
-            matchedRepertoireId: line.matchedRepertoireId,
-            requestKey: `line:${line.key}`,
-            requestType: 'linea',
-            requestLabel: `${line.familyLabel} — ${line.lineLabel} (${colorStr})`,
-            userColor: line.userColor,
-            eco: line.eco,
-            gamesPlayed: line.games,
-            scorePct: line.scorePct,
-            compact: true,
-          })}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onSaveCustomLine && line.sampleOpeningMovesSan && (
+              <button
+                type="button"
+                onClick={() => {
+                  const parsed = parsePgnToMoves(line.sampleOpeningMovesSan!, 24);
+                  if (parsed.moves.length >= 2) {
+                    setSaveTarget({
+                      moves: parsed.moves,
+                      color: line.userColor,
+                      repertoireId: line.matchedRepertoireId ?? undefined,
+                    });
+                  }
+                }}
+                className="px-2 py-1.5 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] text-[var(--ink-70)] hover:text-[#FF6600] text-[10.5px] font-black inline-flex items-center gap-1"
+                title="Guardar esta línea de tus partidas para entrenarla"
+              >
+                <BookmarkPlus className="w-3 h-3" />
+                Guardar
+              </button>
+            )}
+            {renderActionBtn({
+              matchedLineId: line.matchedLineId,
+              matchedRepertoireId: line.matchedRepertoireId,
+              requestKey: `line:${line.key}`,
+              requestType: 'linea',
+              requestLabel: `${line.familyLabel} — ${line.lineLabel} (${colorStr})`,
+              userColor: line.userColor,
+              eco: line.eco,
+              gamesPlayed: line.games,
+              scorePct: line.scorePct,
+              compact: true,
+            })}
+          </div>
         </div>
       </div>
     );
@@ -823,6 +856,18 @@ export function MyGameView({
             {report.bestLines.map(renderLineRow)}
           </section>
         </div>
+      )}
+
+      {saveTarget && onSaveCustomLine && (
+        <SaveCustomLineModal
+          moves={saveTarget.moves}
+          defaultColor={saveTarget.color}
+          defaultRepertoireId={saveTarget.repertoireId}
+          origin="imported_game"
+          settings={settings}
+          onSaved={onSaveCustomLine}
+          onClose={() => setSaveTarget(null)}
+        />
       )}
     </div>
   );

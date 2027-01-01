@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
-import { ExplanationsModal } from './ExplanationsModal';
+import { OpeningTreeClassModal } from './OpeningTreeClassModal';
 import { buildRandomQuizItems, RandomQuizModal } from './RandomQuizModal';
 import {
   formatEval,
@@ -38,7 +38,15 @@ import {
 } from '../engine/openingAlternatives';
 import { buildLineTaxonomy } from '../engine/openingTaxonomy';
 import { findRepertoireById } from '../data/openings/repertoires';
-import { computeEffectiveMastery, computeNextSm2Progress } from '../engine/srsEngine';
+import {
+  buildRepertoireWithCustomLines,
+  buildScratchRepertoire,
+} from '../engine/customLines';
+import {
+  computeEffectiveMastery,
+  computeNextSm2Progress,
+  pickNextUnstudiedLine,
+} from '../engine/srsEngine';
 import { stockfish } from '../engine/stockfishService';
 import { speechNarrator } from '../engine/speechNarrator';
 import { soundEngine } from '../engine/soundEngine';
@@ -55,6 +63,7 @@ import type {
   CoachArrow,
   OpeningLine,
   TheoryChunk,
+  UserCustomLine,
 } from '../types/chess';
 
 type DrillPhase = 'guided' | 'recall' | 'error_review';
@@ -85,12 +94,18 @@ interface OpeningTrainerViewProps {
   initialChunk: TheoryChunk;
   initialOpenExplanations?: boolean;
   existingProgress?: ChunkProgress;
+  progressMap?: Map<string, ChunkProgress>;
+  customLines?: UserCustomLine[];
+  favoriteLineIds?: string[];
   settings: AppSettings;
   onExit: () => void;
   onProgressUpdated: () => Promise<void>;
   onStreakUpdated: (next: AppSettings) => void;
   onLaunchSparring: (fen: string, title: string, color: 'w' | 'b') => void;
   onSwitchLine?: (line: OpeningLine, openingName: string, chunk: TheoryChunk) => void;
+  onToggleFavoriteLine?: (lineId: string) => void;
+  onSaveCustomLine?: (custom: UserCustomLine, trainNow: boolean) => Promise<void> | void;
+  onOpenSettings?: () => void;
 }
 
 /**
@@ -107,12 +122,18 @@ export function OpeningTrainerView({
   initialChunk,
   initialOpenExplanations = false,
   existingProgress,
+  progressMap,
+  customLines = [],
+  favoriteLineIds = [],
   settings,
   onExit,
   onProgressUpdated,
   onStreakUpdated,
   onLaunchSparring,
   onSwitchLine,
+  onToggleFavoriteLine,
+  onSaveCustomLine,
+  onOpenSettings,
 }: OpeningTrainerViewProps) {
   const [activeChunk, setActiveChunk] = useState<TheoryChunk>(initialChunk);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -120,6 +141,7 @@ export function OpeningTrainerView({
   // Overlays
   const [inspectorFen, setInspectorFen] = useState<string | null>(null);
   const [explanationsOpen, setExplanationsOpen] = useState(initialOpenExplanations);
+  const [treeOpenAtRoot, setTreeOpenAtRoot] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
 
   // Drill state
@@ -195,21 +217,23 @@ export function OpeningTrainerView({
   };
 
   const totalPlayerStepsInChunk = useMemo(() => {
+    const safeEndPly = Math.min(activeChunk.endPly, line.plies.length);
     let count = 0;
-    for (let i = activeChunk.startPly; i < activeChunk.endPly; i++) {
+    for (let i = activeChunk.startPly; i < safeEndPly; i++) {
       if (isPlayerTurnAtPly(i)) count += 1;
     }
     return Math.max(1, count);
-  }, [activeChunk, line.color]);
+  }, [activeChunk, line.color, line.plies.length]);
 
   const initDrillForChunk = (chunk: TheoryChunk, phase: DrillPhase) => {
     clearTimers();
     speechNarrator.stop();
     pendingContinueRef.current = null;
 
-    let startIdx = chunk.startPly;
+    const safeEndPly = Math.min(chunk.endPly, line.plies.length);
+    let startIdx = Math.min(chunk.startPly, safeEndPly);
     let pos = getPositionAtPly(line.plies, startIdx);
-    if (startIdx < chunk.endPly && !isPlayerTurnAtPly(startIdx)) {
+    if (startIdx < safeEndPly && !isPlayerTurnAtPly(startIdx)) {
       startIdx += 1;
       pos = getPositionAtPly(line.plies, startIdx);
     }
@@ -219,17 +243,26 @@ export function OpeningTrainerView({
     setPlyIndex(startIdx);
     setFen(pos.fen);
     setLastMove(pos.lastMove);
-    setStatus('prompt');
     setWrongFeedback(null);
     setCustomAltAccepted(null);
     setPausedPly(null);
     setBoardResetKey((k) => k + 1);
-    setHintLevel(phase === 'guided' ? 2 : 0);
     setStepsCompleted(0);
     if (phase === 'guided') {
       setSessionMistakes(0);
       setFailedPliesInRecall([]);
     }
+
+    // Defensive guard: never leave the board frozen if a chunk has no remaining player moves
+    if (startIdx >= safeEndPly || !line.plies[startIdx]) {
+      setHintLevel(0);
+      setStatus('phase_done');
+      setBannerMessage('¡Bloque listo!');
+      return;
+    }
+
+    setStatus('prompt');
+    setHintLevel(phase === 'guided' ? 2 : 0);
     setBannerMessage(
       phase === 'guided'
         ? 'Juega la jugada indicada por la flecha verde'
@@ -301,7 +334,8 @@ export function OpeningTrainerView({
       return;
     }
 
-    if (afterPlayerPly >= activeChunk.endPly) {
+    const safeEndPly = Math.min(activeChunk.endPly, line.plies.length);
+    if (afterPlayerPly >= safeEndPly) {
       soundEngine.playSuccess();
       setStatus('phase_done');
       if (drillPhase === 'guided') {
@@ -315,11 +349,21 @@ export function OpeningTrainerView({
     }
 
     const oppPly = line.plies[afterPlayerPly];
-    if (oppPly && !isPlayerTurnAtPly(afterPlayerPly)) {
+    if (!oppPly) {
+      soundEngine.playSuccess();
+      setStatus('phase_done');
+      setBannerMessage('¡Buen trabajo!');
+      return;
+    }
+    if (!isPlayerTurnAtPly(afterPlayerPly)) {
       const t = window.setTimeout(() => {
         const oppChess = new Chess(playerFen);
         const oppMove = oppChess.move(oppPly.san);
-        if (!oppMove) return;
+        if (!oppMove) {
+          setStatus('phase_done');
+          setBannerMessage('¡Buen trabajo!');
+          return;
+        }
 
         soundEngine.playMoveEvent({
           san: oppMove.san,
@@ -332,7 +376,7 @@ export function OpeningTrainerView({
         setLastMove([oppMove.from, oppMove.to]);
         setPlyIndex(nextAfterOpp);
 
-        if (nextAfterOpp >= activeChunk.endPly) {
+        if (nextAfterOpp >= safeEndPly || !line.plies[nextAfterOpp]) {
           soundEngine.playSuccess();
           setStatus('phase_done');
           setBannerMessage(
@@ -409,8 +453,14 @@ export function OpeningTrainerView({
     promotion?: 'q' | 'r' | 'b' | 'n',
   ) => {
     if (status !== 'prompt') return;
+    const safeEndPly = Math.min(activeChunk.endPly, line.plies.length);
     const expectedPly = line.plies[plyIndex];
-    if (!expectedPly) return;
+    if (!expectedPly || plyIndex >= safeEndPly) {
+      soundEngine.playSuccess();
+      setStatus('phase_done');
+      setBannerMessage('¡Buen trabajo!');
+      return;
+    }
 
     const expected = getExpectedMoveUci(fen, expectedPly.san);
     if (!expected) return;
@@ -641,10 +691,21 @@ export function OpeningTrainerView({
     () => getPositionAtPly(line.plies, line.plies.length),
     [line.plies],
   );
+  const activeRepertoire = useMemo(() => {
+    const base = findRepertoireById(line.repertoireId);
+    if (base) return buildRepertoireWithCustomLines(base, customLines);
+    if (line.isCustomUserLine) return buildScratchRepertoire(line.color, customLines);
+    return undefined;
+  }, [line.repertoireId, line.isCustomUserLine, line.color, customLines]);
   const lineTaxonomy = useMemo(() => {
-    const siblings = findRepertoireById(line.repertoireId)?.lines ?? [];
+    const siblings = activeRepertoire?.lines ?? [];
     return buildLineTaxonomy(line, siblings);
-  }, [line]);
+  }, [line, activeRepertoire]);
+  const nextRecommendedLine = useMemo(() => {
+    if (!activeRepertoire) return null;
+    const map = progressMap ?? new Map<string, ChunkProgress>();
+    return pickNextUnstudiedLine(activeRepertoire, map, line.id);
+  }, [activeRepertoire, progressMap, line.id]);
 
   const quizItems = useMemo(
     () =>
@@ -1097,6 +1158,20 @@ export function OpeningTrainerView({
               >
                 Siguiente: {nextChunk.title} →
               </button>
+            ) : nextRecommendedLine && onSwitchLine ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onSwitchLine(
+                    nextRecommendedLine,
+                    activeRepertoire?.name ?? openingName,
+                    nextRecommendedLine.chunks[0],
+                  )
+                }
+                className="w-full h-11 rounded-2xl lotus-btn-orange text-sm font-black"
+              >
+                Siguiente línea pendiente: {nextRecommendedLine.shortName} →
+              </button>
             ) : (
               <button
                 type="button"
@@ -1113,6 +1188,34 @@ export function OpeningTrainerView({
                 Jugar el medio juego vs. Stockfish 19
               </button>
             )}
+
+            {activeChunk.isFullLine && activeRepertoire && (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTreeOpenAtRoot(true)}
+                  className="py-2 rounded-xl bg-[#2563EB]/12 text-[#1D4ED8] dark:text-blue-300 text-xs font-black inline-flex items-center justify-center gap-1"
+                >
+                  <GitBranch className="w-3.5 h-3.5" />
+                  Inicio del árbol
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onLaunchSparring(
+                      finalTheoryPos.fen,
+                      `${line.shortName} · Fin de teoría`,
+                      line.color,
+                    )
+                  }
+                  className="py-2 rounded-xl lotus-btn-peach text-xs font-black inline-flex items-center justify-center gap-1"
+                >
+                  <Swords className="w-3.5 h-3.5" />
+                  Jugar vs SF19
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2">
               {activeChunk.isFullLine ? (
                 <button
@@ -1173,14 +1276,29 @@ export function OpeningTrainerView({
         )}
       </footer>
 
-      {/* Exact Lotus "Explicaciones" Modal */}
-      {explanationsOpen && (
-        <ExplanationsModal
-          openingName={openingName}
-          line={line}
-          initialPlyIndex={Math.max(0, plyIndex - 1)}
+      {/* Unified Opening Tree (default learning view — opened from top-right Book icon or end-of-line) */}
+      {(explanationsOpen || treeOpenAtRoot) && activeRepertoire && (
+        <OpeningTreeClassModal
+          repertoire={activeRepertoire}
           settings={settings}
-          onClose={() => setExplanationsOpen(false)}
+          progressMap={progressMap}
+          initialLineId={treeOpenAtRoot ? undefined : line.id}
+          initialPlyIndex={treeOpenAtRoot ? undefined : Math.max(0, plyIndex - 1)}
+          favoriteLineIds={favoriteLineIds}
+          onToggleFavoriteLine={onToggleFavoriteLine}
+          onSaveCustomLine={onSaveCustomLine}
+          onClose={() => {
+            setExplanationsOpen(false);
+            setTreeOpenAtRoot(false);
+          }}
+          onPracticeLine={(targetLine) => {
+            setExplanationsOpen(false);
+            setTreeOpenAtRoot(false);
+            if (targetLine.id !== line.id && onSwitchLine) {
+              onSwitchLine(targetLine, activeRepertoire.name, targetLine.chunks[0]);
+            }
+          }}
+          onOpenSettings={onOpenSettings}
         />
       )}
 

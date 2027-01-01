@@ -2,6 +2,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { getFirebaseAuth, getFirebaseDb } from './firebaseClient';
 import {
   db,
+  listAllCustomLinesForSync,
   listSavedQuizSessions,
   listSolvedPuzzleIds,
   loadAllChunkProgress,
@@ -14,6 +15,7 @@ import {
   type ChunkProgress,
   type MistakeRecord,
   type SavedQuizSession,
+  type UserCustomLine,
 } from '../types/chess';
 
 export interface CloudUserProfileDoc {
@@ -40,6 +42,10 @@ export interface CloudUserProfileDoc {
   puzzleRating: number;
   puzzlesSolvedCount: number;
   activeRepertoireIds: string[];
+  favoriteLineIds?: string[];
+  aiProvider?: 'off' | 'gemini' | 'groq';
+  geminiApiKey?: string;
+  geminiModel?: string;
   groqApiKey?: string;
   groqModel?: string;
   lichessProfile: AppSettings['lichessProfile'];
@@ -58,6 +64,12 @@ export interface CloudProgressDoc {
 export interface CloudPuzzlesDoc {
   uid: string;
   solvedIds: string[];
+  updatedAt: number;
+}
+
+export interface CloudCustomLinesDoc {
+  uid: string;
+  lines: UserCustomLine[];
   updatedAt: number;
 }
 
@@ -104,12 +116,15 @@ export function mergeCloudAndLocalData(params: {
   remoteQuizSessions: SavedQuizSession[] | null;
   localSolvedIds: Set<string>;
   remoteSolvedIds: string[] | null;
+  localCustomLines?: UserCustomLine[];
+  remoteCustomLines?: UserCustomLine[] | null;
 }): {
   mergedSettings: AppSettings;
   mergedChunks: ChunkProgress[];
   mergedMistakes: MistakeRecord[];
   mergedQuizSessions: SavedQuizSession[];
   mergedSolvedIds: string[];
+  mergedCustomLines: UserCustomLine[];
 } {
   const {
     localSettings,
@@ -122,6 +137,8 @@ export function mergeCloudAndLocalData(params: {
     remoteQuizSessions,
     localSolvedIds,
     remoteSolvedIds,
+    localCustomLines = [],
+    remoteCustomLines = null,
   } = params;
 
   // 1. Merge settings cleanly (union practice days, preserve higher milestones & linked accounts)
@@ -167,6 +184,10 @@ export function mergeCloudAndLocalData(params: {
       ...(Array.isArray(localSettings.activeRepertoireIds) ? localSettings.activeRepertoireIds : []),
       ...(Array.isArray(remoteProfile.activeRepertoireIds) ? remoteProfile.activeRepertoireIds : []),
     ]);
+    const favLineSet = new Set<string>([
+      ...(Array.isArray(localSettings.favoriteLineIds) ? localSettings.favoriteLineIds : []),
+      ...(Array.isArray(remoteProfile.favoriteLineIds) ? remoteProfile.favoriteLineIds : []),
+    ]);
 
     mergedSettings = {
       ...mergedSettings,
@@ -186,6 +207,25 @@ export function mergeCloudAndLocalData(params: {
         ? (remoteProfile.puzzleRating ?? localSettings.puzzleRating)
         : localSettings.puzzleRating,
       activeRepertoireIds: Array.from(activeRepSet).slice(0, 50),
+      favoriteLineIds: Array.from(favLineSet).slice(0, 200),
+      aiProvider:
+        localSettings.aiProvider === 'gemini' ||
+        localSettings.aiProvider === 'groq' ||
+        localSettings.aiProvider === 'off'
+          ? localSettings.aiProvider
+          : remoteProfile.aiProvider === 'gemini' ||
+              remoteProfile.aiProvider === 'groq' ||
+              remoteProfile.aiProvider === 'off'
+            ? remoteProfile.aiProvider
+            : 'off',
+      geminiApiKey:
+        localSettings.geminiApiKey?.trim() ||
+        (typeof remoteProfile.geminiApiKey === 'string' ? remoteProfile.geminiApiKey.trim() : '') ||
+        '',
+      geminiModel:
+        localSettings.geminiModel?.trim() ||
+        (typeof remoteProfile.geminiModel === 'string' ? remoteProfile.geminiModel.trim() : '') ||
+        '',
       groqApiKey:
         localSettings.groqApiKey?.trim() ||
         (typeof remoteProfile.groqApiKey === 'string' ? remoteProfile.groqApiKey.trim() : '') ||
@@ -257,12 +297,35 @@ export function mergeCloudAndLocalData(params: {
   }
   const mergedSolvedIds = Array.from(solvedSet).slice(0, 12000);
 
+  // 6. Merge user custom lines by ID (latest updatedAt wins; ties prefer soft-delete tombstone, cap 150)
+  const customMap = new Map<string, UserCustomLine>();
+  for (const cl of localCustomLines) {
+    if (cl && typeof cl.id === 'string') customMap.set(cl.id, cl);
+  }
+  for (const rcl of remoteCustomLines ?? []) {
+    if (!rcl || typeof rcl.id !== 'string') continue;
+    const existing = customMap.get(rcl.id);
+    const remoteUpdated = rcl.updatedAt ?? 0;
+    const existingUpdated = existing?.updatedAt ?? 0;
+    if (
+      !existing ||
+      remoteUpdated > existingUpdated ||
+      (remoteUpdated === existingUpdated && Boolean(rcl.deletedAt) && !existing.deletedAt)
+    ) {
+      customMap.set(rcl.id, rcl);
+    }
+  }
+  const mergedCustomLines = Array.from(customMap.values())
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+    .slice(0, 150);
+
   return {
     mergedSettings,
     mergedChunks: Array.from(chunkMap.values()),
     mergedMistakes,
     mergedQuizSessions,
     mergedSolvedIds,
+    mergedCustomLines,
   };
 }
 
@@ -318,6 +381,15 @@ function buildProfileDoc(uid: string, s: AppSettings, now: number): CloudUserPro
           .filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64)
           .slice(0, 50)
       : [],
+    favoriteLineIds: Array.isArray(s.favoriteLineIds)
+      ? s.favoriteLineIds
+          .filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 80)
+          .slice(0, 200)
+      : [],
+    aiProvider:
+      s.aiProvider === 'gemini' || s.aiProvider === 'groq' ? s.aiProvider : 'off',
+    geminiApiKey: typeof s.geminiApiKey === 'string' ? s.geminiApiKey.trim().slice(0, 200) : '',
+    geminiModel: typeof s.geminiModel === 'string' ? s.geminiModel.trim().slice(0, 80) : '',
     groqApiKey: typeof s.groqApiKey === 'string' ? s.groqApiKey.trim().slice(0, 200) : '',
     groqModel:
       typeof s.groqModel === 'string' && s.groqModel.trim().length > 0
@@ -355,6 +427,7 @@ export async function syncAllWithCloud(uid: string): Promise<{
   const profileRef = doc(firestore, 'users', uid);
   const progressRef = doc(firestore, 'users', uid, 'sync', 'progress');
   const puzzlesRef = doc(firestore, 'users', uid, 'sync', 'puzzles');
+  const customLinesRef = doc(firestore, 'users', uid, 'sync', 'customLines');
 
   const [
     localSettings,
@@ -362,18 +435,22 @@ export async function syncAllWithCloud(uid: string): Promise<{
     localMistakes,
     localQuizSessions,
     localSolvedIds,
+    localCustomLines,
     remoteProfileSnap,
     remoteProgressSnap,
     remotePuzzlesSnap,
+    remoteCustomLinesSnap,
   ] = await Promise.all([
     loadSettings(),
     loadAllChunkProgress(),
     db.mistakes.toArray(),
     listSavedQuizSessions(),
     listSolvedPuzzleIds(),
+    listAllCustomLinesForSync(),
     getDoc(profileRef),
     getDoc(progressRef),
     getDoc(puzzlesRef),
+    getDoc(customLinesRef),
   ]);
 
   const remoteProfile = remoteProfileSnap.exists()
@@ -384,6 +461,9 @@ export async function syncAllWithCloud(uid: string): Promise<{
     : null;
   const remotePuzzles = remotePuzzlesSnap.exists()
     ? (remotePuzzlesSnap.data() as Partial<CloudPuzzlesDoc>)
+    : null;
+  const remoteCustomLinesDoc = remoteCustomLinesSnap.exists()
+    ? (remoteCustomLinesSnap.data() as Partial<CloudCustomLinesDoc>)
     : null;
 
   const merged = mergeCloudAndLocalData({
@@ -397,6 +477,8 @@ export async function syncAllWithCloud(uid: string): Promise<{
     remoteQuizSessions: remoteProgress?.savedQuizSessions ?? null,
     localSolvedIds,
     remoteSolvedIds: remotePuzzles?.solvedIds ?? null,
+    localCustomLines,
+    remoteCustomLines: remoteCustomLinesDoc?.lines ?? null,
   });
 
   // 1. Persist merged result into local IndexedDB
@@ -409,6 +491,9 @@ export async function syncAllWithCloud(uid: string): Promise<{
   }
   if (merged.mergedQuizSessions.length > 0) {
     await db.savedQuizSessions.bulkPut(merged.mergedQuizSessions);
+  }
+  if (merged.mergedCustomLines.length > 0) {
+    await db.customLines.bulkPut(merged.mergedCustomLines);
   }
   if (merged.mergedSolvedIds.length > 0) {
     const missing = merged.mergedSolvedIds.filter((id) => !localSolvedIds.has(id));
@@ -444,6 +529,11 @@ export async function syncAllWithCloud(uid: string): Promise<{
     solvedIds: merged.mergedSolvedIds.filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 64),
     updatedAt: now,
   };
+  const customLinesDoc: CloudCustomLinesDoc = {
+    uid,
+    lines: stripUndefinedDeep(merged.mergedCustomLines.slice(0, 150)),
+    updatedAt: now,
+  };
 
   await Promise.all([
     setDoc(profileRef, profileDoc).catch((err) => {
@@ -454,6 +544,9 @@ export async function syncAllWithCloud(uid: string): Promise<{
     }),
     setDoc(puzzlesRef, puzzlesDoc).catch((err) => {
       throw new Error(`Puzzles: ${err instanceof Error ? err.message : String(err)}`);
+    }),
+    setDoc(customLinesRef, customLinesDoc).catch((err) => {
+      throw new Error(`Mis líneas: ${err instanceof Error ? err.message : String(err)}`);
     }),
   ]);
 

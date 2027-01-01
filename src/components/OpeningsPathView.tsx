@@ -3,18 +3,24 @@ import {
   AlertTriangle,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Crown,
   Dumbbell,
+  GitBranch,
   Play,
   Shield,
   Sparkles,
   Star,
+  Trash2,
 } from 'lucide-react';
 import { MiniBoardPreview } from './MiniBoardPreview';
 import { MasteryInfoModal, type MasteryInfoTarget } from './MasteryInfoModal';
 import { TrapDrillModal, type TrapDrillItem } from './TrapDrillModal';
+import { OpeningTreeClassModal } from './OpeningTreeClassModal';
+import { getOpeningGuide } from '../data/openings/openingGuides';
 import {
   loadOpeningEnrichment,
   type RepertoireEnrichmentMap,
@@ -27,17 +33,22 @@ import {
   computeLineMastery,
   computeLotusRankByPositions,
   computeRepertoirePositionStats,
+  getLineStudyStatus,
 } from '../engine/srsEngine';
 import type {
+  AppSettings,
   ChunkProgress,
   OpeningLine,
   OpeningRepertoire,
   TheoryChunk,
+  UserCustomLine,
 } from '../types/chess';
 
 interface OpeningsPathViewProps {
   repertoire: OpeningRepertoire;
+  settings: AppSettings;
   progressMap: Map<string, ChunkProgress>;
+  favoriteLineIds?: string[];
   savedMasteryRemaining?: number;
   onOpenTrainer: (
     line: OpeningLine,
@@ -45,6 +56,10 @@ interface OpeningsPathViewProps {
     openExplanations?: boolean,
   ) => void;
   onLaunchMasterySession: (kind: 'mastery' | 'rank_test', repertoireId: string) => void;
+  onToggleFavoriteLine?: (lineId: string) => void;
+  onSaveCustomLine?: (custom: UserCustomLine, trainNow: boolean) => Promise<void> | void;
+  onDeleteCustomLine?: (lineId: string) => void;
+  onOpenSettings?: () => void;
 }
 
 const NODE_OFFSETS = ['translate-x-4', 'translate-x-9', 'translate-x-2', '-translate-x-3'];
@@ -116,17 +131,29 @@ function MasteryNodeRing({
  */
 export function OpeningsPathView({
   repertoire,
+  settings,
   progressMap,
+  favoriteLineIds = [],
   savedMasteryRemaining = 0,
   onOpenTrainer,
   onLaunchMasterySession,
+  onToggleFavoriteLine,
+  onSaveCustomLine,
+  onDeleteCustomLine,
+  onOpenSettings,
 }: OpeningsPathViewProps) {
   const [subTab, setSubTab] = useState<'curso' | 'variantes' | 'planes'>('curso');
   const [selectedLineId, setSelectedLineId] = useState<string>(repertoire.lines[0].id);
   const [masteryTarget, setMasteryTarget] = useState<MasteryInfoTarget | null>(null);
   const [enrichmentMap, setEnrichmentMap] = useState<RepertoireEnrichmentMap>({});
   const [trapDrillItems, setTrapDrillItems] = useState<TrapDrillItem[] | null>(null);
+  const [treeModalConfig, setTreeModalConfig] = useState<{
+    lineId?: string;
+    plyIndex?: number;
+  } | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
   const carouselRef = useRef<HTMLDivElement | null>(null);
+  const openingGuide = useMemo(() => getOpeningGuide(repertoire.id), [repertoire.id]);
 
   useEffect(() => {
     setSelectedLineId(repertoire.lines[0].id);
@@ -252,19 +279,63 @@ export function OpeningsPathView({
       {/* SUB-TAB 1: CURSO */}
       {subTab === 'curso' && (
         <>
-          {/* 1. Orange Opening Explanation Card AT THE VERY TOP */}
-          <div className="rounded-2xl bg-gradient-to-r from-[#FF5500] to-[#FF8A1F] text-white px-4 py-3 shadow-sm space-y-0.5">
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="text-base sm:text-lg font-black leading-snug break-words">
-                {repertoire.name}
-              </h2>
-              <span className="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-black shrink-0 mt-0.5">
-                {repertoire.color === 'w' ? '♔ Blancas' : '♚ Negras'}
-              </span>
+          {/* 1. Orange Opening Explanation Card AT THE VERY TOP + Primary Tree Button + Collapsible Guide */}
+          <div className="rounded-2xl bg-gradient-to-r from-[#FF5500] to-[#FF8A1F] text-white px-4 py-3 shadow-sm space-y-2.5">
+            <div className="space-y-0.5">
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="text-base sm:text-lg font-black leading-snug break-words">
+                  {repertoire.name}
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-black shrink-0 mt-0.5">
+                  {repertoire.color === 'w' ? '♔ Blancas' : '♚ Negras'}
+                </span>
+              </div>
+              <p className="text-[13.5px] sm:text-sm text-white/95 leading-relaxed">
+                {repertoire.tagline}
+              </p>
             </div>
-            <p className="text-[13.5px] sm:text-sm text-white/95 leading-relaxed">
-              {repertoire.tagline}
-            </p>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setTreeModalConfig({})}
+                className="flex-1 min-w-[180px] py-2 px-3 rounded-xl bg-white text-[#D94A00] text-xs font-black shadow-xs inline-flex items-center justify-center gap-1.5 active:scale-98 transition"
+              >
+                <GitBranch className="w-4 h-4 shrink-0" />
+                Estudiar apertura en Árbol
+              </button>
+              {openingGuide && (
+                <button
+                  type="button"
+                  onClick={() => setShowGuide((v) => !v)}
+                  className="py-2 px-3 rounded-xl bg-white/20 hover:bg-white/25 text-white text-xs font-black inline-flex items-center gap-1 transition"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  Guía
+                  {showGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+              )}
+            </div>
+
+            {showGuide && openingGuide && (
+              <div className="rounded-xl bg-black/18 border border-white/20 p-3 space-y-2 text-[12.5px] leading-relaxed text-white/95">
+                {openingGuide.introduction.map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+                <div className="rounded-lg bg-white/15 px-2.5 py-2 space-y-0.5">
+                  <div className="text-[10.5px] font-black uppercase tracking-wider text-white">
+                    ⭐ La regla de oro
+                  </div>
+                  <p>{openingGuide.goldenRule}</p>
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-[10.5px] font-black uppercase tracking-wider text-white">
+                    🌳 Tronco común · {openingGuide.trunkMovesLabel}
+                  </div>
+                  <p>{openingGuide.trunkSummary}</p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 2. Compact Rank + Unique Positions Progression Card */}
@@ -346,6 +417,7 @@ export function OpeningsPathView({
               >
                 {repertoire.lines.map((line) => {
                   const lm = computeLineMastery(line, progressMap, nowMs);
+                  const studySt = getLineStudyStatus(line, progressMap);
                   const isSelected = line.id === selectedLine.id;
                   return (
                     <div
@@ -366,16 +438,53 @@ export function OpeningsPathView({
                       }`}
                     >
                       <div
-                        className={`text-[13px] font-black leading-snug break-words ${
+                        className={`text-[13px] font-black leading-snug break-words flex items-start justify-between gap-1 ${
                           isSelected ? 'text-[#C2410C] dark:text-[#FF9436]' : 'text-[var(--ink)]'
                         }`}
                       >
-                        {line.shortName}
+                        <span className="min-w-0 flex items-center gap-1 flex-wrap">
+                          <span>{line.shortName}</span>
+                          {line.isCustomUserLine && (
+                            <span className="px-1 py-0.2 rounded bg-[#7C3AED]/15 text-[#7C3AED] text-[9px] font-black">
+                              Tuya
+                            </span>
+                          )}
+                        </span>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          {onToggleFavoriteLine && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleFavoriteLine(line.id);
+                              }}
+                              className={`p-0.5 rounded transition ${
+                                favoriteLineIds.includes(line.id)
+                                  ? 'text-amber-500'
+                                  : 'text-[var(--ink-50)]/60 hover:text-amber-500'
+                              }`}
+                              title="Marcar/desmarcar favorita"
+                            >
+                              <Star
+                                className={`w-3.5 h-3.5 ${
+                                  favoriteLineIds.includes(line.id) ? 'fill-current' : ''
+                                }`}
+                              />
+                            </button>
+                          )}
+                          {studySt === 'completed' && (
+                            <Check className="w-3.5 h-3.5 text-[#38BA3C] shrink-0" strokeWidth={3} />
+                          )}
+                        </div>
                       </div>
 
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-[10px] font-bold text-[var(--ink-50)]">
-                          {line.difficulty}
+                          {studySt === 'completed'
+                            ? 'Completada'
+                            : studySt === 'in_progress'
+                              ? 'En curso'
+                              : line.difficulty}
                         </span>
                         <button
                           type="button"
@@ -427,9 +536,9 @@ export function OpeningsPathView({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => onOpenTrainer(selectedLine, selectedLine.chunks[0], true)}
+                  onClick={() => setTreeModalConfig({ lineId: selectedLine.id, plyIndex: 0 })}
                   className="px-2.5 py-1.5 rounded-xl lotus-btn-peach text-xs font-black inline-flex items-center gap-1"
-                  title="Ver explicaciones y plan"
+                  title="Ver línea y ramificaciones en el Árbol"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Explicaciones</span>
@@ -659,6 +768,7 @@ export function OpeningsPathView({
           {repertoire.lines.map((line) => {
             const preview = getPositionAtPly(line.rawMoves ?? line.plies, line.previewPly ?? 10);
             const lm = computeLineMastery(line, progressMap, nowMs);
+            const studySt = getLineStudyStatus(line, progressMap);
             return (
               <div
                 key={line.id}
@@ -678,8 +788,54 @@ export function OpeningsPathView({
                 className="lotus-card rounded-2xl p-2.5 text-left space-y-2 hover:border-[#FF6600] transition active:scale-98 cursor-pointer select-none"
               >
                 <div className="flex items-start justify-between gap-1.5 min-h-[2rem]">
-                  <div className="text-[13px] font-black leading-snug break-words">
-                    {line.shortName}
+                  <div className="text-[13px] font-black leading-snug break-words flex items-start gap-1 flex-wrap">
+                    {studySt === 'completed' && (
+                      <Check className="w-3.5 h-3.5 text-[#38BA3C] shrink-0 mt-0.5" strokeWidth={3} />
+                    )}
+                    <span>{line.shortName}</span>
+                    {line.isCustomUserLine && (
+                      <span className="px-1 py-0.2 rounded bg-[#7C3AED]/15 text-[#7C3AED] text-[9px] font-black">
+                        Tuya
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    {onToggleFavoriteLine && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleFavoriteLine(line.id);
+                        }}
+                        className={`p-0.5 rounded transition ${
+                          favoriteLineIds.includes(line.id)
+                            ? 'text-amber-500'
+                            : 'text-[var(--ink-50)]/60 hover:text-amber-500'
+                        }`}
+                        title="Marcar/desmarcar favorita"
+                      >
+                        <Star
+                          className={`w-3.5 h-3.5 ${
+                            favoriteLineIds.includes(line.id) ? 'fill-current' : ''
+                          }`}
+                        />
+                      </button>
+                    )}
+                    {line.isCustomUserLine && onDeleteCustomLine && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (window.confirm(`¿Eliminar tu línea «${line.shortName}»?`)) {
+                            onDeleteCustomLine(line.id);
+                          }
+                        }}
+                        className="p-0.5 rounded text-[var(--ink-50)] hover:text-[#E53935]"
+                        title="Eliminar línea propia"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -730,7 +886,7 @@ export function OpeningsPathView({
                 <span className="text-sm font-black leading-snug break-words">{line.shortName}</span>
                 <button
                   type="button"
-                  onClick={() => onOpenTrainer(line, line.chunks[0], true)}
+                  onClick={() => setTreeModalConfig({ lineId: line.id, plyIndex: 0 })}
                   className="text-xs font-black text-[#FF6600] shrink-0"
                 >
                   Explicaciones →
@@ -756,6 +912,25 @@ export function OpeningsPathView({
           openingName={repertoire.name}
           items={trapDrillItems}
           onClose={() => setTrapDrillItems(null)}
+        />
+      )}
+
+      {treeModalConfig && (
+        <OpeningTreeClassModal
+          repertoire={repertoire}
+          settings={settings}
+          progressMap={progressMap}
+          initialLineId={treeModalConfig.lineId}
+          initialPlyIndex={treeModalConfig.plyIndex}
+          favoriteLineIds={favoriteLineIds}
+          onToggleFavoriteLine={onToggleFavoriteLine}
+          onSaveCustomLine={onSaveCustomLine}
+          onClose={() => setTreeModalConfig(null)}
+          onPracticeLine={(line) => {
+            setTreeModalConfig(null);
+            onOpenTrainer(line, line.chunks[0], false);
+          }}
+          onOpenSettings={onOpenSettings}
         />
       )}
     </div>

@@ -3,13 +3,18 @@ import { Chess } from 'chess.js';
 import {
   AlertTriangle,
   ArrowLeft,
+  BookmarkPlus,
+  Check,
   ChevronRight,
+  Circle,
   CornerUpLeft,
+  Cpu,
   Dumbbell,
   GitBranch,
   Loader2,
   ShieldAlert,
   Sparkles,
+  Star,
   Volume2,
   VolumeX,
   X,
@@ -18,6 +23,7 @@ import {
 import { ChessBoard } from './ChessBoard';
 import { EvalBar } from './EvalBar';
 import { GlossaryChips } from './GlossaryChips';
+import { SaveCustomLineModal } from './SaveCustomLineModal';
 import {
   formatEval,
   formatMoveNumber,
@@ -33,9 +39,15 @@ import {
 } from '../engine/openingTree';
 import {
   analyzeWhatIfMove,
+  resolveWhatIfForMode,
   saveCachedWhatIfBranch,
   type WhatIfBranch,
 } from '../engine/whatIfEngine';
+import {
+  computeBranchStudySummary,
+  type LineStudyStatus,
+} from '../engine/srsEngine';
+import { getOpeningGuide } from '../data/openings/openingGuides';
 import {
   analyzeFinalBoardPresentState,
   getTaxonomyMilestonesForSanPath,
@@ -53,23 +65,35 @@ import {
   enhanceWhatIfWithGroq,
   filterVisualsToMentionedSquares,
 } from '../services/groqNarratorService';
+import { enhanceWhatIfWithGemini } from '../services/geminiNarratorService';
 import { speechNarrator } from '../engine/speechNarrator';
 import { soundEngine } from '../engine/soundEngine';
 import { useBackHandler } from '../engine/backNavigation';
-import type {
-  AppSettings,
-  CoachArrow,
-  OpeningLine,
-  OpeningRepertoire,
-  ZoneSquare,
+import {
+  resolveAiProvider,
+  type AppSettings,
+  type ChunkProgress,
+  type CoachArrow,
+  type OpeningLine,
+  type OpeningRepertoire,
+  type UserCustomLine,
+  type ZoneSquare,
 } from '../types/chess';
 import type { BoardSquareHighlight } from '../types/fundamentals';
 
 interface OpeningTreeClassModalProps {
   repertoire: OpeningRepertoire;
   settings: AppSettings;
+  progressMap?: Map<string, ChunkProgress>;
+  initialLineId?: string;
+  initialPlyIndex?: number;
+  isScratchMode?: boolean;
+  favoriteLineIds?: string[];
+  onToggleFavoriteLine?: (lineId: string) => void;
+  onSaveCustomLine?: (custom: UserCustomLine, trainNow: boolean) => Promise<void> | void;
   onClose: () => void;
   onPracticeLine: (line: OpeningLine) => void;
+  onOpenSettings?: () => void;
 }
 
 interface SidelineState {
@@ -82,6 +106,8 @@ interface WhatIfFrame {
   branch: WhatIfBranch;
   stepIdx: number; // 0 = trigger deviated move, 1..steps.length-1 = Stockfish replies
   originNodeId: string;
+  /** Exact move sequence from ply 0 leading INTO this branch (for recursive Save Line) */
+  prefixMovesFromRoot: Array<{ san: string; evalCp: number }>;
 }
 
 function verdictBadgeClass(verdict: string): string {
@@ -114,35 +140,80 @@ function sidelineKindMeta(kind: OpeningTreeSidelineRef['sideline']['kind']) {
   return { label: 'Desvío típico', cls: 'bg-[#FF6600]/10 text-[#C24E00] border-[#FF6600]/30', icon: AlertTriangle };
 }
 
+function studyStatusBadge(status: LineStudyStatus) {
+  if (status === 'completed') {
+    return {
+      label: 'Estudiada',
+      dotCls: 'bg-[#38BA3C]',
+      cls: 'bg-[#38BA3C]/15 text-[#2F8D1B] border-[#38BA3C]/35',
+    };
+  }
+  if (status === 'in_progress') {
+    return {
+      label: 'En curso',
+      dotCls: 'bg-[#FF8500]',
+      cls: 'bg-[#FF8500]/15 text-[#C24E00] dark:text-[#FF9E44] border-[#FF8500]/35',
+    };
+  }
+  return {
+    label: 'Nueva',
+    dotCls: 'bg-[#2563EB]/75',
+    cls: 'bg-[#2563EB]/10 text-[#1D4ED8] dark:text-blue-300 border-[#2563EB]/25',
+  };
+}
+
 /**
- * Interactive Opening Tree Class ("Estilo Luisón") with EXACT visual parity to
- * `ExplanationsModal` (Lotus static full-screen layout, big locked board, slim vertical
- * EvalBar, dynamic expanding branch/line header, single glued scrollable text banner,
- * pinned footer navigation, and synchronized Stockfish 19 + Groq AI board visuals).
+ * Unified Interactive Opening Tree ("Estilo Luisón") — the default way to learn,
+ * explore branches/traps, inspect opening guides, and test any «¿Y si...?» move
+ * with Stockfish 19 + optional Gemini/Groq narration.
  */
 export function OpeningTreeClassModal({
   repertoire,
   settings,
+  progressMap,
+  initialLineId,
+  initialPlyIndex,
+  isScratchMode = false,
+  favoriteLineIds = [],
+  onToggleFavoriteLine,
+  onSaveCustomLine,
   onClose,
   onPracticeLine,
+  onOpenSettings,
 }: OpeningTreeClassModalProps) {
   const [enrichmentMap, setEnrichmentMap] = useState<RepertoireEnrichmentMap | null>(null);
   const [currentNodeId, setCurrentNodeId] = useState<string>('root');
+  const [didInitNode, setDidInitNode] = useState<boolean>(false);
   const [activeSideline, setActiveSideline] = useState<SidelineState | null>(null);
   const [whatIfStack, setWhatIfStack] = useState<WhatIfFrame[]>([]);
   // 0 = tree move, 1 = El plan 1/3 (Estructura), 2 = El plan 2/3 (Blancas), 3 = El plan 3/3 (Negras)
   const [planSlide, setPlanSlide] = useState<0 | 1 | 2 | 3>(0);
   const [isAnalyzingWhatIf, setIsAnalyzingWhatIf] = useState(false);
-  const [groqPendingBranchId, setGroqPendingBranchId] = useState<string | null>(null);
+  const [aiPendingBranchId, setAiPendingBranchId] = useState<string | null>(null);
   const [whatIfError, setWhatIfError] = useState<string | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [boardResetKey, setBoardResetKey] = useState(0);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
 
   const analysisSeqRef = useRef(0);
   const textBoxRef = useRef<HTMLDivElement | null>(null);
   const breadcrumbScrollRef = useRef<HTMLDivElement | null>(null);
 
+  const activeAiProvider = resolveAiProvider(settings);
+  const safeProgressMap = useMemo(
+    () => progressMap ?? new Map<string, ChunkProgress>(),
+    [progressMap],
+  );
+  const linesById = useMemo(
+    () => new Map(repertoire.lines.map((l) => [l.id, l])),
+    [repertoire.lines],
+  );
+  const openingGuide = useMemo(() => getOpeningGuide(repertoire.id), [repertoire.id]);
+  const [nowMs] = useState(() => Date.now());
+
   useEffect(() => {
+    setDidInitNode(false);
+    setCurrentNodeId('root');
     let cancelled = false;
     void loadOpeningEnrichment(repertoire.id).then((map) => {
       if (!cancelled) setEnrichmentMap(map);
@@ -156,6 +227,26 @@ export function OpeningTreeClassModal({
     if (!enrichmentMap) return null;
     return buildOpeningTree(repertoire, enrichmentMap);
   }, [repertoire, enrichmentMap]);
+
+  // Position at the exact requested line & ply when launched from a line or trainer
+  useEffect(() => {
+    if (!tree || didInitNode) return;
+    setDidInitNode(true);
+    if (initialLineId && typeof initialPlyIndex === 'number' && initialPlyIndex >= 0) {
+      const targetLine = linesById.get(initialLineId);
+      if (targetLine) {
+        let cursor = 'root';
+        const limit = Math.min(initialPlyIndex, targetLine.plies.length - 1);
+        for (let i = 0; i <= limit; i++) {
+          const san = targetLine.plies[i].san;
+          const nextId = cursor === 'root' ? san : `${cursor}/${san}`;
+          if (tree.nodes[nextId]) cursor = nextId;
+          else break;
+        }
+        setCurrentNodeId(cursor);
+      }
+    }
+  }, [tree, didInitNode, initialLineId, initialPlyIndex, linesById]);
 
   useEffect(() => {
     const unsub = speechNarrator.subscribe(setIsSpeaking);
@@ -214,9 +305,108 @@ export function OpeningTreeClassModal({
     return taxonomyMilestones.find((m) => m.plyIndex === currentNode.plyIndex) ?? null;
   }, [currentNode, taxonomyMilestones]);
 
-  // Active What-If frame (top of recursive stack)
-  const topWhatIf = whatIfStack.length > 0 ? whatIfStack[whatIfStack.length - 1] : null;
+  // Active What-If frame (top of recursive stack), strictly respecting current AI provider mode
+  const rawTopWhatIf = whatIfStack.length > 0 ? whatIfStack[whatIfStack.length - 1] : null;
+  const topWhatIf = useMemo(() => {
+    if (!rawTopWhatIf) return null;
+    const branchProvider = rawTopWhatIf.branch.aiEnhanced?.provider ?? 'groq';
+    const allowAiOverlay =
+      activeAiProvider !== 'off' &&
+      Boolean(rawTopWhatIf.branch.aiEnhanced) &&
+      branchProvider === activeAiProvider;
+    return {
+      ...rawTopWhatIf,
+      branch: resolveWhatIfForMode(rawTopWhatIf.branch, allowAiOverlay),
+    };
+  }, [rawTopWhatIf, activeAiProvider]);
   const topWhatIfStep = topWhatIf ? topWhatIf.branch.steps[topWhatIf.stepIdx] : null;
+
+  // Pick best line to train directly from the current tree node (prefers unstarted/in-progress)
+  const trainableLine = useMemo(() => {
+    if (!currentNode) return repertoire.lines[0] ?? null;
+    const candidates = currentNode.lineIds
+      .map((id) => linesById.get(id))
+      .filter((l): l is OpeningLine => Boolean(l))
+      .sort((a, b) => (a.difficultyOrder ?? 99) - (b.difficultyOrder ?? 99));
+    if (candidates.length === 1) return candidates[0];
+    if (initialLineId) {
+      const focused = candidates.find((c) => c.id === initialLineId);
+      if (focused) return focused;
+    }
+    const pending = candidates.find((c) => {
+      const sum = computeBranchStudySummary([c.id], linesById, safeProgressMap, nowMs);
+      return sum.status !== 'completed';
+    });
+    return pending ?? candidates[0] ?? repertoire.lines[0] ?? null;
+  }, [currentNode, linesById, initialLineId, safeProgressMap, nowMs, repertoire.lines]);
+
+  // Sibling branches at the same move so user can hop between variations without stepping back
+  const siblingEdges = useMemo(() => {
+    if (!tree || !currentNode || !currentNode.parentId) return [];
+    const parent = tree.nodes[currentNode.parentId];
+    if (!parent || parent.children.length <= 1) return [];
+    return parent.children.filter((c) => c.targetNodeId !== currentNode.id);
+  }, [tree, currentNode]);
+
+  // Exact legal move sequence from ply 0 up to the currently displayed position (for "Guardar línea")
+  const currentSequenceMoves = useMemo<Array<{ san: string; evalCp: number }>>(() => {
+    let raw: Array<{ san: string; evalCp: number }> = [];
+    if (topWhatIf) {
+      raw = [...topWhatIf.prefixMovesFromRoot];
+      for (let i = 0; i <= topWhatIf.stepIdx; i++) {
+        const st = topWhatIf.branch.steps[i];
+        if (!st) break;
+        raw.push({ san: st.san, evalCp: topWhatIf.branch.evalAfterCp });
+      }
+    } else {
+      raw = pathNodes
+        .filter((n) => n.plyIndex >= 0 && n.san)
+        .map((n) => ({ san: n.san!, evalCp: n.evalCp }));
+      if (activeSideline) {
+        if (activeSideline.ref.sideline.replacesMainPly && raw.length > 0) {
+          raw = raw.slice(0, -1);
+        }
+        raw.push({ san: activeSideline.ref.sideline.triggerSan, evalCp: 0 });
+        for (let i = 0; i <= activeSideline.stepIdx; i++) {
+          const st = activeSideline.ref.sideline.steps[i];
+          if (!st) break;
+          raw.push({ san: st.san, evalCp: 0 });
+        }
+      }
+    }
+
+    // Deterministically validate sequence from move 0 with chess.js
+    const chess = new Chess();
+    const valid: Array<{ san: string; evalCp: number }> = [];
+    for (const m of raw) {
+      try {
+        const mv = chess.move(m.san);
+        if (!mv) break;
+        valid.push({ san: mv.san, evalCp: m.evalCp });
+      } catch {
+        break;
+      }
+    }
+    return valid;
+  }, [topWhatIf, pathNodes, activeSideline]);
+
+  const singleFocusedLine = useMemo(() => {
+    if (topWhatIf || activeSideline || !currentNode) return null;
+    if (currentNode.endingLine) return currentNode.endingLine;
+    if (currentNode.lineIds.length === 1) return linesById.get(currentNode.lineIds[0]) ?? null;
+    return null;
+  }, [topWhatIf, activeSideline, currentNode, linesById]);
+
+  const rootStudySummary = useMemo(
+    () =>
+      computeBranchStudySummary(
+        repertoire.lines.map((l) => l.id),
+        linesById,
+        safeProgressMap,
+        nowMs,
+      ),
+    [repertoire.lines, linesById, safeProgressMap, nowMs],
+  );
 
   const isPlanSlide = !topWhatIf && !activeSideline && Boolean(currentNode?.endingLine) && planSlide > 0;
 
@@ -546,44 +736,86 @@ export function OpeningTreeClassModal({
         isCheck: branch.triggerSan.includes('+'),
       });
 
-      const shouldUpgradeWithGroq =
-        Boolean(settings.groqApiKey?.trim()) &&
-        !branch.aiEnhanced &&
-        (typeof navigator === 'undefined' || navigator.onLine !== false);
+      const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine !== false;
+      const canCallGemini =
+        activeAiProvider === 'gemini' && Boolean(settings.geminiApiKey?.trim()) && isOnlineNow;
+      const canCallGroq =
+        activeAiProvider === 'groq' && Boolean(settings.groqApiKey?.trim()) && isOnlineNow;
+      const branchProvider = branch.aiEnhanced?.provider ?? 'groq';
+      const needsAiUpgrade =
+        (canCallGemini && (!branch.aiEnhanced || branchProvider !== 'gemini')) ||
+        (canCallGroq && (!branch.aiEnhanced || branchProvider !== 'groq'));
 
-      if (shouldUpgradeWithGroq) {
-        setGroqPendingBranchId(branch.id);
+      if (needsAiUpgrade) {
+        setAiPendingBranchId(branch.id);
       }
 
+      const prefixSnapshot = currentSequenceMoves.map((m) => ({ ...m }));
       setWhatIfStack((prev) => [
         ...prev,
-        { branch, stepIdx: 0, originNodeId: params.originNodeId },
+        {
+          branch,
+          stepIdx: 0,
+          originNodeId: params.originNodeId,
+          prefixMovesFromRoot: prefixSnapshot,
+        },
       ]);
 
-      // Optional non-blocking Groq AI narrative + synchronized 1:1 visuals upgrade
-      if (shouldUpgradeWithGroq) {
-        void enhanceWhatIfWithGroq(
-          branch,
-          settings.groqApiKey,
-          settings.groqModel,
-          repertoire.name,
-          repertoire.color,
-        )
+      // Optional non-blocking AI narrative + synchronized 1:1 visuals upgrade (Gemini or Groq)
+      if (needsAiUpgrade) {
+        const providerToUse: 'gemini' | 'groq' = canCallGemini ? 'gemini' : 'groq';
+        const aiPromise =
+          providerToUse === 'gemini'
+            ? enhanceWhatIfWithGemini(
+                branch,
+                settings.geminiApiKey,
+                settings.geminiModel,
+                repertoire.name,
+                repertoire.color,
+              )
+            : enhanceWhatIfWithGroq(
+                branch,
+                settings.groqApiKey,
+                settings.groqModel,
+                repertoire.name,
+                repertoire.color,
+              );
+
+        void aiPromise
           .then((ai) => {
             if (!ai) return;
+            const detSummary = branch.deterministicSummary ?? branch.summary;
             const upgradedBranch: WhatIfBranch = {
               ...branch,
+              deterministicSummary: detSummary,
               summary: ai.summary,
-              aiEnhanced: { modelUsed: ai.modelUsed, fromCache: ai.fromCache },
+              aiEnhanced: {
+                provider: providerToUse,
+                modelUsed: ai.modelUsed,
+                fromCache: ai.fromCache,
+              },
               steps: branch.steps.map((st, idx) => {
-                const nextText = ai.stepExplanations[idx] ?? st.explanation;
+                const detExpl = st.deterministicExplanation ?? st.explanation;
+                const detArrows = st.deterministicArrows ?? st.arrows;
+                const detHighlights = st.deterministicHighlights ?? st.highlightSquares;
+                const detZones = st.deterministicZones ?? st.zoneSquares;
+                const nextText = ai.stepExplanations[idx] ?? detExpl;
                 const synced = filterVisualsToMentionedSquares(
                   nextText,
                   ai.stepVisuals?.[idx],
-                  st,
+                  {
+                    ...st,
+                    arrows: detArrows,
+                    highlightSquares: detHighlights,
+                    zoneSquares: detZones,
+                  },
                 );
                 return {
                   ...st,
+                  deterministicExplanation: detExpl,
+                  deterministicArrows: detArrows,
+                  deterministicHighlights: detHighlights,
+                  deterministicZones: detZones,
                   explanation: nextText,
                   arrows: synced.arrows,
                   highlightSquares: synced.highlightSquares,
@@ -591,7 +823,6 @@ export function OpeningTreeClassModal({
                 };
               }),
             };
-            // Persist BOTH Stockfish + Groq narration permanently for this (fen, move)
             saveCachedWhatIfBranch(upgradedBranch);
             setWhatIfStack((prev) =>
               prev.map((frame) =>
@@ -602,7 +833,7 @@ export function OpeningTreeClassModal({
             );
           })
           .finally(() => {
-            setGroqPendingBranchId((cur) => (cur === branch.id ? null : cur));
+            setAiPendingBranchId((cur) => (cur === branch.id ? null : cur));
           });
       }
     } catch {
@@ -974,6 +1205,10 @@ export function OpeningTreeClassModal({
             const label =
               n.plyIndex < 0 ? 'Inicio' : `${formatMoveNumber(n.plyIndex)}${toSpanishSan(n.san ?? '')}`;
             const isFork = n.children.length > 1;
+            const crumbStatus =
+              idx > 0
+                ? computeBranchStudySummary(n.lineIds, linesById, safeProgressMap, nowMs).status
+                : null;
             return (
               <div key={n.id} className="flex items-center gap-1 shrink-0">
                 {idx > 0 && <ChevronRight className="w-3 h-3 text-[var(--ink-50)] shrink-0" />}
@@ -997,6 +1232,11 @@ export function OpeningTreeClassModal({
                   }`}
                   title={isFork ? `Cruce con ${n.children.length} líneas` : undefined}
                 >
+                  {crumbStatus && !isCurrentTree && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${studyStatusBadge(crumbStatus).dotCls}`}
+                    />
+                  )}
                   {idx > 0 && isFork && <GitBranch className="w-2.5 h-2.5 shrink-0" />}
                   <span>{label}</span>
                 </button>
@@ -1053,7 +1293,58 @@ export function OpeningTreeClassModal({
             </strong>
           </span>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+            {onSaveCustomLine && currentSequenceMoves.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => setSaveModalOpen(true)}
+                className="px-2.5 py-0.5 rounded-full bg-[#FF6600]/14 text-[#C24E00] dark:text-[#FF9E44] text-[11px] font-black inline-flex items-center gap-1"
+                title="Guardar esta secuencia desde la jugada 0 como línea propia"
+              >
+                <BookmarkPlus className="w-3 h-3" />
+                Guardar línea
+              </button>
+            )}
+
+            {singleFocusedLine && onToggleFavoriteLine && (
+              <button
+                type="button"
+                onClick={() => onToggleFavoriteLine(singleFocusedLine.id)}
+                className={`p-1 rounded-full transition ${
+                  favoriteLineIds.includes(singleFocusedLine.id)
+                    ? 'bg-amber-400/20 text-amber-500'
+                    : 'bg-[var(--inset)] text-[var(--ink-50)] hover:text-amber-500'
+                }`}
+                title={
+                  favoriteLineIds.includes(singleFocusedLine.id)
+                    ? 'Quitar de favoritas'
+                    : 'Guardar línea como favorita'
+                }
+              >
+                <Star
+                  className={`w-3.5 h-3.5 ${
+                    favoriteLineIds.includes(singleFocusedLine.id) ? 'fill-current' : ''
+                  }`}
+                />
+              </button>
+            )}
+
+            {trainableLine && !topWhatIf && !activeSideline && !isScratchMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  speechNarrator.stop();
+                  onClose();
+                  onPracticeLine(trainableLine);
+                }}
+                className="px-2.5 py-0.5 rounded-full bg-[#38BA3C]/15 text-[#2F8D1B] text-[11px] font-black inline-flex items-center gap-1"
+                title={`Entrenar ${trainableLine.shortName}`}
+              >
+                <Dumbbell className="w-3 h-3" />
+                Entrenar
+              </button>
+            )}
+
             {topWhatIf ? (
               <button
                 type="button"
@@ -1215,11 +1506,11 @@ export function OpeningTreeClassModal({
                 </span>
               </div>
 
-              {groqPendingBranchId === topWhatIf.branch.id ? (
+              {aiPendingBranchId === topWhatIf.branch.id ? (
                 <div className="py-5 px-3 flex flex-col items-center justify-center gap-2 text-center">
                   <Loader2 className="w-5 h-5 animate-spin text-[#2563EB]" />
                   <div className="text-sm font-black text-[#1D4ED8] dark:text-blue-300">
-                    Generando explicación con IA…
+                    Generando explicación con {activeAiProvider === 'gemini' ? 'Gemini' : 'Groq'}…
                   </div>
                   <div className="text-[11px] font-medium text-[var(--ink-50)] max-w-[300px]">
                     Stockfish 19 ya calculó la variante; redactando análisis detallado para esta posición.
@@ -1227,12 +1518,33 @@ export function OpeningTreeClassModal({
                 </div>
               ) : (
                 <>
-                  {topWhatIf.branch.aiEnhanced && (
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2F8D1B]">
-                      <Sparkles className="w-3 h-3" />
-                      Explicado con Groq IA{topWhatIf.branch.aiEnhanced.fromCache ? ' (memorizado)' : ''}
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    {topWhatIf.branch.aiEnhanced ? (
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#2F8D1B]">
+                        <Sparkles className="w-3 h-3" />
+                        {topWhatIf.branch.aiEnhanced.provider === 'gemini' ? 'Gemini IA' : 'Groq IA'}
+                        {topWhatIf.branch.aiEnhanced.fromCache ? ' (memorizado)' : ''}
+                      </div>
+                    ) : (
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ink-50)]">
+                        <Cpu className="w-3 h-3 text-[#2563EB]" />
+                        Solo Stockfish 19 (texto determinista)
+                      </div>
+                    )}
+                    {onOpenSettings && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          speechNarrator.stop();
+                          onClose();
+                          onOpenSettings();
+                        }}
+                        className="text-[10px] font-black text-[#2563EB] hover:underline"
+                      >
+                        Cambiar IA →
+                      </button>
+                    )}
+                  </div>
 
                   {whatIfError && (
                     <div className="px-3 py-2 rounded-xl bg-[#E53935]/10 text-[#E53935] text-xs font-bold">
@@ -1466,9 +1778,72 @@ export function OpeningTreeClassModal({
                 </div>
               )}
 
-              <p className="text-[15px] font-medium leading-relaxed text-[var(--ink)]">
-                {currentNode?.narracion ?? repertoire.overview}
-              </p>
+              {currentNodeId === 'root' && isScratchMode && repertoire.lines.length === 0 ? (
+                <div className="rounded-xl bg-[var(--orange-soft)]/70 border border-[#FF6600]/30 p-3 space-y-1.5">
+                  <div className="text-xs font-black text-[#FF6600]">
+                    ✨ Crear línea desde 0 ({repertoire.color === 'w' ? 'Blancas' : 'Negras'})
+                  </div>
+                  <p className="text-[13.5px] leading-relaxed text-[var(--ink)]">
+                    Mueve las piezas en el tablero desde la jugada 0 para ir construyendo tu línea.
+                    Stockfish 19 evaluará cada paso y podrás pulsar{' '}
+                    <strong>«Guardar línea»</strong> cuando quieras incorporarla a tu entrenamiento.
+                  </p>
+                </div>
+              ) : currentNodeId === 'root' && openingGuide ? (
+                <div className="space-y-2.5">
+                  {/* Compact Opening Study Progress Summary */}
+                  <div className="flex items-center gap-2 flex-wrap text-[10.5px] font-black">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#38BA3C]/15 text-[#2F8D1B]">
+                      <Check className="w-3 h-3" strokeWidth={3} />
+                      {rootStudySummary.completedCount} estudiadas
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FF8500]/15 text-[#C24E00] dark:text-[#FF9E44]">
+                      ◐ {rootStudySummary.inProgressCount} en curso
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2563EB]/12 text-[#1D4ED8] dark:text-blue-300">
+                      <Circle className="w-2.5 h-2.5" />
+                      {rootStudySummary.unstartedCount} nuevas
+                    </span>
+                  </div>
+
+                  {openingGuide.introduction.map((para, i) => (
+                    <p key={i} className="text-[14px] font-medium leading-relaxed text-[var(--ink)]">
+                      {para}
+                    </p>
+                  ))}
+
+                  <div className="rounded-xl bg-[var(--orange-soft)] border border-[#FF6600]/35 px-3 py-2.5 space-y-1">
+                    <div className="text-[10.5px] font-black uppercase tracking-wider text-[#FF6600]">
+                      ⭐ La regla de oro
+                    </div>
+                    <p className="text-[13.5px] leading-relaxed text-[var(--ink)] font-medium">
+                      {openingGuide.goldenRule}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-[var(--surface)]/80 border border-[var(--border)] px-3 py-2.5 space-y-1">
+                    <div className="text-[10.5px] font-black uppercase tracking-wider text-[#1E62D0] dark:text-[#60A5FA]">
+                      🌳 Tronco común · {openingGuide.trunkMovesLabel}
+                    </div>
+                    <p className="text-[13.5px] leading-relaxed text-[var(--ink-70)]">
+                      {openingGuide.trunkSummary}
+                    </p>
+                  </div>
+
+                  <ul className="space-y-1 text-[13px] leading-snug text-[var(--ink-70)]">
+                    {openingGuide.keyIdeas.map((idea, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <span className="text-[#FF6600] font-black">•</span>
+                        <span>{idea}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-[15px] font-medium leading-relaxed text-[var(--ink)]">
+                  {currentNode?.narracion ?? repertoire.overview}
+                </p>
+              )}
 
               {currentNode?.realThreat && (
                 <div className="flex items-start gap-2 rounded-xl bg-[#C6283B]/10 border border-[#C6283B]/25 px-3 py-2 text-[13.5px] leading-relaxed">
@@ -1480,7 +1855,7 @@ export function OpeningTreeClassModal({
                 </div>
               )}
 
-              {/* Theoretical Fork Selector Chips */}
+              {/* Theoretical Fork Selector Chips with Study Status + Mastery X/10 */}
               {currentNode && currentNode.children.length > 0 && (
                 <div className="pt-1.5 border-t border-[var(--border)] space-y-1.5">
                   <div className="text-[11px] font-black uppercase tracking-wider text-[var(--ink-50)] flex items-center gap-1">
@@ -1492,6 +1867,22 @@ export function OpeningTreeClassModal({
                   <div className="flex flex-col gap-1.5">
                     {currentNode.children.map((edge) => {
                       const moveLbl = `${formatMoveNumber(currentNode.plyIndex + 1)} ${toSpanishSan(edge.san)}`;
+                      const targetNode = tree.nodes[edge.targetNodeId];
+                      const childLineIds = targetNode?.lineIds ?? [];
+                      const customCount = childLineIds.filter(
+                        (id) => linesById.get(id)?.isCustomUserLine,
+                      ).length;
+                      const branchSummary = computeBranchStudySummary(
+                        childLineIds,
+                        linesById,
+                        safeProgressMap,
+                        nowMs,
+                      );
+                      const badge = studyStatusBadge(branchSummary.status);
+                      const isFocusedLine =
+                        Boolean(initialLineId) &&
+                        currentNode.children.length > 1 &&
+                        Boolean(targetNode?.lineIds.includes(initialLineId!));
                       return (
                         <button
                           key={edge.targetNodeId}
@@ -1505,14 +1896,39 @@ export function OpeningTreeClassModal({
                             setPlanSlide(0);
                             setCurrentNodeId(edge.targetNodeId);
                           }}
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--surface)]/80 hover:bg-[var(--orange-soft)] border border-[var(--border)] hover:border-[#FF6600]/45 text-left flex items-center justify-between gap-2 transition active:scale-99"
+                          className={`w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition active:scale-99 ${
+                            isFocusedLine
+                              ? 'bg-[var(--orange-soft)]/70 border-[#FF6600]/55'
+                              : 'bg-[var(--surface)]/80 hover:bg-[var(--orange-soft)] border-[var(--border)] hover:border-[#FF6600]/45'
+                          }`}
                         >
-                          <div className="min-w-0">
-                            <div className="text-[13px] font-black text-[var(--ink)] flex items-center gap-1.5">
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="text-[13px] font-black text-[var(--ink)] flex items-center gap-1.5 flex-wrap">
                               <span>{moveLbl}</span>
                               <span className="text-[10px] font-bold text-[var(--ink-50)] num-t">
                                 {formatEval(edge.evalCp)}
                               </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-black border inline-flex items-center gap-1 ${badge.cls}`}
+                              >
+                                <span className={`w-1.5 h-1.5 rounded-full ${badge.dotCls}`} />
+                                {branchSummary.totalCount > 1 && branchSummary.status === 'in_progress'
+                                  ? `${branchSummary.completedCount}/${branchSummary.totalCount}`
+                                  : badge.label}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-black num-t bg-[var(--inset)] text-[var(--ink-70)]">
+                                {branchSummary.avgMasterySteps}/10
+                              </span>
+                              {customCount > 0 && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-black bg-[#7C3AED]/15 text-[#7C3AED]">
+                                  {customCount === childLineIds.length ? 'Tuya' : '+ Tuya'}
+                                </span>
+                              )}
+                              {isFocusedLine && (
+                                <span className="text-[9.5px] font-black text-[#FF6600]">
+                                  Tu línea
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11.5px] text-[var(--ink-70)] leading-snug break-words">
                               {edge.lineCount === 1
@@ -1521,6 +1937,65 @@ export function OpeningTreeClassModal({
                             </div>
                           </div>
                           <ChevronRight className="w-4 h-4 text-[#FF6600] shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Sibling Branches on the exact same move */}
+              {siblingEdges.length > 0 && currentNode?.parentId && (
+                <div className="pt-1.5 border-t border-[var(--border)] space-y-1.5">
+                  <div className="text-[10.5px] font-black uppercase tracking-wider text-[var(--ink-50)] flex items-center gap-1">
+                    <GitBranch className="w-3 h-3 text-[#2563EB]" />
+                    Otras ramas en esta misma jugada ({siblingEdges.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {siblingEdges.map((edge) => {
+                      const targetNode = tree.nodes[edge.targetNodeId];
+                      const hasCustomSibling = Boolean(
+                        targetNode?.lineIds.some((id) => linesById.get(id)?.isCustomUserLine),
+                      );
+                      const sum = computeBranchStudySummary(
+                        targetNode?.lineIds ?? [],
+                        linesById,
+                        safeProgressMap,
+                        nowMs,
+                      );
+                      const badge = studyStatusBadge(sum.status);
+                      return (
+                        <button
+                          key={edge.targetNodeId}
+                          type="button"
+                          onClick={() => {
+                            soundEngine.playMoveEvent({
+                              san: edge.san,
+                              captured: edge.san.includes('x'),
+                              isCheck: edge.san.includes('+'),
+                            });
+                            setPlanSlide(0);
+                            setCurrentNodeId(edge.targetNodeId);
+                          }}
+                          className="px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] hover:border-[#FF6600]/50 text-[11px] font-black inline-flex items-center gap-1.5 transition active:scale-95"
+                          title={edge.lineNames.join(', ')}
+                        >
+                          <span className={`w-2 h-2 rounded-full ${badge.dotCls}`} />
+                          <span>
+                            {formatMoveNumber(currentNode.plyIndex)}
+                            {toSpanishSan(edge.san)}
+                          </span>
+                          <span className="text-[10px] font-semibold text-[var(--ink-50)] max-w-[110px] truncate">
+                            {edge.lineCount === 1 ? edge.lineNames[0] : `${edge.lineCount} líns.`}
+                          </span>
+                          {hasCustomSibling && (
+                            <span className="px-1 rounded bg-[#7C3AED]/15 text-[#7C3AED] text-[9px] font-black">
+                              Tuya
+                            </span>
+                          )}
+                          <span className="text-[9.5px] font-bold text-[var(--ink-50)] num-t">
+                            {sum.avgMasterySteps}/10
+                          </span>
                         </button>
                       );
                     })}
@@ -1625,6 +2100,28 @@ export function OpeningTreeClassModal({
           {footerPrimaryLabel}
         </button>
       </footer>
+
+      {saveModalOpen && onSaveCustomLine && currentSequenceMoves.length >= 2 && (
+        <SaveCustomLineModal
+          moves={currentSequenceMoves}
+          defaultColor={repertoire.color}
+          defaultRepertoireId={repertoire.id}
+          origin={
+            topWhatIf || activeSideline
+              ? 'derived'
+              : isScratchMode
+                ? 'from_scratch'
+                : 'derived'
+          }
+          baseLineId={initialLineId ?? singleFocusedLine?.id}
+          settings={settings}
+          onSaved={async (saved, trainNow) => {
+            await onSaveCustomLine(saved, trainNow);
+            if (trainNow) onClose();
+          }}
+          onClose={() => setSaveModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

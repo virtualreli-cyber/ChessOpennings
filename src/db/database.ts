@@ -10,6 +10,7 @@ import {
   type MistakeRecord,
   type SavedQuizSession,
   type SolvedPuzzleRecord,
+  type UserCustomLine,
 } from '../types/chess';
 
 import type { MyGameReport } from '../engine/myGameAnalyzer';
@@ -33,6 +34,7 @@ class ChessOpenningsDB extends Dexie {
   gameSyncState!: Table<GameSyncState, string>;
   savedQuizSessions!: Table<SavedQuizSession, string>;
   cachedReports!: Table<CachedMyGameSnapshot, string>;
+  customLines!: Table<UserCustomLine, string>;
 
   constructor() {
     super('ChessOpenningsDB_v1');
@@ -68,6 +70,18 @@ class ChessOpenningsDB extends Dexie {
       gameSyncState: 'key, source',
       savedQuizSessions: 'scopeKey, updatedAt',
       cachedReports: 'key',
+    });
+    this.version(5).stores({
+      settings: 'id',
+      chunkProgress: 'chunkId, lineId, repertoireId, nextReviewAt, mastery',
+      mistakes: 'id, lineId, chunkId, resolved, updatedAt',
+      analyzedGames: 'id, source, analyzedAt',
+      solvedPuzzles: 'puzzleId, solvedAt',
+      importedGames: 'id, source, username, createdAt, [source+username], openingEco, result',
+      gameSyncState: 'key, source',
+      savedQuizSessions: 'scopeKey, updatedAt',
+      cachedReports: 'key',
+      customLines: 'id, repertoireId, color, updatedAt',
     });
   }
 }
@@ -288,24 +302,57 @@ export async function deleteQuizSession(scopeKey: string): Promise<void> {
   await db.savedQuizSessions.delete(scopeKey);
 }
 
+// ============================================================================
+// USER CUSTOM LINES (from scratch, derived from tree, imported game or PGN)
+// ============================================================================
+
+export async function listCustomLines(): Promise<UserCustomLine[]> {
+  const rows = await db.customLines.toArray();
+  return rows.filter((r) => !r.deletedAt).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function listAllCustomLinesForSync(): Promise<UserCustomLine[]> {
+  const rows = await db.customLines.toArray();
+  return rows.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function getCustomLine(id: string): Promise<UserCustomLine | undefined> {
+  const row = await db.customLines.get(id);
+  return row && !row.deletedAt ? row : undefined;
+}
+
+export async function upsertCustomLine(line: UserCustomLine): Promise<void> {
+  await db.customLines.put(line);
+}
+
+export async function deleteCustomLine(id: string): Promise<void> {
+  const existing = await db.customLines.get(id);
+  if (!existing) return;
+  const now = Date.now();
+  await db.customLines.put({ ...existing, deletedAt: now, updatedAt: now });
+}
+
 export async function exportLocalBackupJson(): Promise<string> {
-  const [settings, chunkProgress, mistakes, savedQuizSessions, solvedPuzzles] = await Promise.all([
-    loadSettings(),
-    db.chunkProgress.toArray(),
-    db.mistakes.toArray(),
-    db.savedQuizSessions.toArray(),
-    db.solvedPuzzles.toArray(),
-  ]);
+  const [settings, chunkProgress, mistakes, savedQuizSessions, solvedPuzzles, customLines] =
+    await Promise.all([
+      loadSettings(),
+      db.chunkProgress.toArray(),
+      db.mistakes.toArray(),
+      db.savedQuizSessions.toArray(),
+      db.solvedPuzzles.toArray(),
+      listCustomLines(),
+    ]);
   return JSON.stringify(
     {
       app: 'ChessOpennings',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       settings,
       chunkProgress,
       mistakes,
       savedQuizSessions,
       solvedPuzzles,
+      customLines,
     },
     null,
     2,
@@ -320,6 +367,7 @@ export async function importLocalBackupJson(rawJson: string): Promise<{ restored
     mistakes?: MistakeRecord[];
     savedQuizSessions?: SavedQuizSession[];
     solvedPuzzles?: SolvedPuzzleRecord[];
+    customLines?: UserCustomLine[];
   };
   if (data.app !== 'ChessOpennings') {
     throw new Error('El archivo no es una copia de seguridad válida de ChessOpennings.');
@@ -336,6 +384,9 @@ export async function importLocalBackupJson(rawJson: string): Promise<{ restored
   }
   if (Array.isArray(data.solvedPuzzles) && data.solvedPuzzles.length > 0) {
     await db.solvedPuzzles.bulkPut(data.solvedPuzzles);
+  }
+  if (Array.isArray(data.customLines) && data.customLines.length > 0) {
+    await db.customLines.bulkPut(data.customLines);
   }
   return { restoredChunks: data.chunkProgress?.length ?? 0 };
 }

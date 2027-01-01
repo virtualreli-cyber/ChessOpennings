@@ -55,6 +55,14 @@ const BIRD_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'hxg6', evalCp: 74 },
       { san: 'Qd3', evalCp: 78 },
       { san: 'Nc6', evalCp: 72 },
+      { san: 'c3', evalCp: 64 },
+      { san: 'Bf5', evalCp: 68 },
+      { san: 'e4', evalCp: 58 },
+      { san: 'Qe7', evalCp: 57 },
+      { san: 'Bg2', evalCp: 57 },
+      { san: 'O-O-O', evalCp: 41 },
+      { san: 'Be3', evalCp: 41 },
+      { san: 'Bd7', evalCp: 83 },
     ],
     overrides: {
       0: {
@@ -129,6 +137,14 @@ const BIRD_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'O-O', evalCp: 32 },
       { san: 'Be2', evalCp: 30 },
       { san: 'Nc6', evalCp: 28 },
+      { san: 'e5', evalCp: -39 },
+      { san: 'Nxd4', evalCp: -47 },
+      { san: 'Nxd4', evalCp: -35 },
+      { san: 'Bxd4', evalCp: -36 },
+      { san: 'exf6', evalCp: -33 },
+      { san: 'Qxf6', evalCp: -31 },
+      { san: 'Rf1', evalCp: -33 },
+      { san: 'Qh4+', evalCp: -40 },
     ],
     overrides: {
       4: {
@@ -203,6 +219,14 @@ const BIRD_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Qc7', evalCp: 6 },
       { san: 'Bf3', evalCp: 10 },
       { san: 'Bd7', evalCp: 8 },
+      { san: 'a4', evalCp: -30 },
+      { san: 'Rad8', evalCp: -20 },
+      { san: 'Na3', evalCp: -19 },
+      { san: 'Ne4', evalCp: -19 },
+      { san: 'Nxd7', evalCp: -31 },
+      { san: 'Qxd7', evalCp: -34 },
+      { san: 'Bxg7', evalCp: -32 },
+      { san: 'Kxg7', evalCp: -34 },
     ],
     overrides: {
       6: {
@@ -277,6 +301,14 @@ const BIRD_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Qc7', evalCp: 2 },
       { san: 'Nd2', evalCp: 5 },
       { san: 'b6', evalCp: 4 },
+      { san: 'g4', evalCp: 0 },
+      { san: 'Ne7', evalCp: -2 },
+      { san: 'g5', evalCp: 1 },
+      { san: 'Nd7', evalCp: -2 },
+      { san: 'Rf3', evalCp: 4 },
+      { san: 'f5', evalCp: 4 },
+      { san: 'Rh3', evalCp: 0 },
+      { san: 'g6', evalCp: -2 },
     ],
     overrides: {
       6: {
@@ -351,6 +383,14 @@ const BIRD_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'd4', evalCp: -5 },
       { san: 'cxd4', evalCp: 0 },
       { san: 'cxd4', evalCp: -2 },
+      { san: 'Na3', evalCp: -58 },
+      { san: 'Be6', evalCp: -53 },
+      { san: 'Bd2', evalCp: -57 },
+      { san: 'Rc8', evalCp: -56 },
+      { san: 'h3', evalCp: -51 },
+      { san: 'Bd5', evalCp: -52 },
+      { san: 'b4', evalCp: -47 },
+      { san: 'Qd6', evalCp: -56 },
     ],
     overrides: {
       4: {
@@ -425,6 +465,14 @@ const BIRD_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Bd6', evalCp: 8 },
       { san: 'Ne5', evalCp: 12 },
       { san: 'Bxe2', evalCp: 10 },
+      { san: 'Qxe2', evalCp: -31 },
+      { san: 'O-O', evalCp: -28 },
+      { san: 'Be3', evalCp: -30 },
+      { san: 'Qb6', evalCp: -28 },
+      { san: 'Nd3', evalCp: -24 },
+      { san: 'Qc7', evalCp: -31 },
+      { san: 'Ne5', evalCp: -32 },
+      { san: 'Ne7', evalCp: -38 },
     ],
     overrides: {
       1: {
@@ -506,6 +554,14 @@ const COLLE_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Bxc5', evalCp: 14 },
       { san: 'e4', evalCp: 18 },
       { san: 'Qc7', evalCp: 15 },
+      { san: 'Qe2', evalCp: 3 },
+      { san: 'h6', evalCp: -18 },
+      { san: 'Bc2', evalCp: -26 },
+      { san: 'Bb6', evalCp: 5 },
+      { san: 'Kh1', evalCp: -30 },
+      { san: 'Bd7', evalCp: -10 },
+      { san: 'h3', evalCp: -24 },
+      { san: 'Nh5', evalCp: -21 },
     ],
     overrides: {
       6: {
@@ -580,6 +636,14 @@ const COLLE_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Qe7', evalCp: 16 },
       { san: 'Ne5', evalCp: 22 },
       { san: 'Bd7', evalCp: 18 },
+      { san: 'a3', evalCp: 33 },
+      { san: 'a5', evalCp: 41 },
+      { san: 'Nxd7', evalCp: 55 },
+      { san: 'Nxd7', evalCp: 46 },
+      { san: 'c4', evalCp: 44 },
+      { san: 'a4', evalCp: 51 },
+      { san: 'bxa4', evalCp: 69 },
+      { san: 'cxd4', evalCp: 56 },
     ],
     overrides: {
       8: {
@@ -654,6 +718,14 @@ const COLLE_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'e5', evalCp: 12 },
       { san: 'dxe5', evalCp: 14 },
       { san: 'Nxe5', evalCp: 12 },
+      { san: 'Nxe5', evalCp: -13 },
+      { san: 'Bxe5', evalCp: -11 },
+      { san: 'b3', evalCp: 4 },
+      { san: 'Re8', evalCp: 0 },
+      { san: 'h3', evalCp: 0 },
+      { san: 'Qe7', evalCp: 0 },
+      { san: 'Bb2', evalCp: 0 },
+      { san: 'Bc7', evalCp: 0 },
     ],
     overrides: {
       7: {
@@ -728,6 +800,14 @@ const COLLE_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Bd6', evalCp: 16 },
       { san: 'dxc5', evalCp: 18 },
       { san: 'Bxc5', evalCp: 18 },
+      { san: 'b4', evalCp: -38 },
+      { san: 'Bd6', evalCp: -45 },
+      { san: 'a3', evalCp: -44 },
+      { san: 'O-O', evalCp: -39 },
+      { san: 'Be2', evalCp: -33 },
+      { san: 'a5', evalCp: -33 },
+      { san: 'Bb2', evalCp: -45 },
+      { san: 'Rc8', evalCp: -40 },
     ],
     overrides: {
       5: {
@@ -802,6 +882,14 @@ const COLLE_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'dxe5', evalCp: 16 },
       { san: 'e4', evalCp: 18 },
       { san: 'Nc5', evalCp: 14 },
+      { san: 'Bc2', evalCp: -23 },
+      { san: 'Re8', evalCp: -34 },
+      { san: 'a4', evalCp: -25 },
+      { san: 'a5', evalCp: -30 },
+      { san: 'h3', evalCp: -26 },
+      { san: 'b6', evalCp: -45 },
+      { san: 'b4', evalCp: -28 },
+      { san: 'Nd3', evalCp: -28 },
     ],
     overrides: {
       3: {
@@ -876,6 +964,14 @@ const COLLE_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'O-O', evalCp: 20 },
       { san: 'b3', evalCp: 22 },
       { san: 'cxb3', evalCp: 24 },
+      { san: 'axb3', evalCp: 30 },
+      { san: 'e5', evalCp: 31 },
+      { san: 'dxe5', evalCp: 29 },
+      { san: 'Nxe5', evalCp: 28 },
+      { san: 'h3', evalCp: 29 },
+      { san: 'Nxf3+', evalCp: 19 },
+      { san: 'Nxf3', evalCp: 36 },
+      { san: 'Qe7', evalCp: 17 },
     ],
     overrides: {
       9: {
@@ -957,6 +1053,14 @@ const LARSEN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'O-O', evalCp: 12 },
       { san: 'Nf3', evalCp: 14 },
       { san: 'Nc6', evalCp: 16 },
+      { san: 'Rc1', evalCp: -12 },
+      { san: 'Re8', evalCp: -17 },
+      { san: 'Nb1', evalCp: -18 },
+      { san: 'Bf8', evalCp: -25 },
+      { san: 'O-O', evalCp: -5 },
+      { san: 'd5', evalCp: -4 },
+      { san: 'cxd5', evalCp: -12 },
+      { san: 'Nxd5', evalCp: -12 },
     ],
     overrides: {
       0: {
@@ -1031,6 +1135,14 @@ const LARSEN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Qe7', evalCp: 8 },
       { san: 'd3', evalCp: 6 },
       { san: 'f5', evalCp: 6 },
+      { san: 'Be2', evalCp: -12 },
+      { san: 'Kh8', evalCp: 4 },
+      { san: 'Nbd2', evalCp: -13 },
+      { san: 'Bd7', evalCp: -16 },
+      { san: 'O-O', evalCp: -21 },
+      { san: 'Rae8', evalCp: -8 },
+      { san: 'Nc4', evalCp: -8 },
+      { san: 'Rf6', evalCp: -5 },
     ],
     overrides: {
       4: {
@@ -1105,6 +1217,14 @@ const LARSEN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'b6', evalCp: 4 },
       { san: 'O-O', evalCp: 5 },
       { san: 'Bb7', evalCp: 5 },
+      { san: 'd4', evalCp: 10 },
+      { san: 'Qe7', evalCp: 23 },
+      { san: 'Rad1', evalCp: 15 },
+      { san: 'Rad8', evalCp: 13 },
+      { san: 'Rfe1', evalCp: 20 },
+      { san: 'Rfe8', evalCp: 22 },
+      { san: 'Bf1', evalCp: 25 },
+      { san: 'c5', evalCp: 31 },
     ],
     overrides: {
       1: {
@@ -1179,6 +1299,14 @@ const LARSEN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'O-O', evalCp: 5 },
       { san: 'Nbd2', evalCp: 6 },
       { san: 'a6', evalCp: 6 },
+      { san: 'Bxc6', evalCp: -14 },
+      { san: 'Bxc6', evalCp: -11 },
+      { san: 'd4', evalCp: -11 },
+      { san: 'b6', evalCp: -24 },
+      { san: 'dxc5', evalCp: -20 },
+      { san: 'bxc5', evalCp: -21 },
+      { san: 'Rc1', evalCp: -32 },
+      { san: 'Re8', evalCp: -20 },
     ],
     overrides: {
       4: {
@@ -1253,6 +1381,14 @@ const LARSEN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Rb8', evalCp: 10 },
       { san: 'a4', evalCp: 12 },
       { san: 'a6', evalCp: 10 },
+      { san: 'd4', evalCp: -12 },
+      { san: 'Nd7', evalCp: -13 },
+      { san: 'Ra2', evalCp: -12 },
+      { san: 'Nb4', evalCp: -16 },
+      { san: 'Ra1', evalCp: -16 },
+      { san: 'b5', evalCp: -18 },
+      { san: 'Bc3', evalCp: -18 },
+      { san: 'Nc6', evalCp: -18 },
     ],
     overrides: {
       4: {
@@ -1327,6 +1463,14 @@ const LARSEN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Rb8', evalCp: 4 },
       { san: 'a3', evalCp: 6 },
       { san: 'a6', evalCp: 6 },
+      { san: 'd3', evalCp: -13 },
+      { san: 'b5', evalCp: -13 },
+      { san: 'Ra2', evalCp: -16 },
+      { san: 'bxc4', evalCp: -13 },
+      { san: 'bxc4', evalCp: -6 },
+      { san: 'Nd7', evalCp: -5 },
+      { san: 'Ba1', evalCp: -5 },
+      { san: 'Nd4', evalCp: -10 },
     ],
     overrides: {
       4: {
@@ -1408,6 +1552,14 @@ const KINGS_INDIAN_ATTACK_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'b5', evalCp: 15 },
       { san: 'e5', evalCp: 18 },
       { san: 'Nd7', evalCp: 18 },
+      { san: 'Nf1', evalCp: -6 },
+      { san: 'a5', evalCp: -5 },
+      { san: 'h4', evalCp: -7 },
+      { san: 'b4', evalCp: -6 },
+      { san: 'N1h2', evalCp: -3 },
+      { san: 'a4', evalCp: -6 },
+      { san: 'a3', evalCp: -5 },
+      { san: 'bxa3', evalCp: -2 },
     ],
     overrides: {
       0: {
@@ -1482,6 +1634,14 @@ const KINGS_INDIAN_ATTACK_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'O-O', evalCp: 18 },
       { san: 'Nc3', evalCp: 22 },
       { san: 'Re8', evalCp: 20 },
+      { san: 'Re1', evalCp: -3 },
+      { san: 'h6', evalCp: 3 },
+      { san: 'a3', evalCp: 0 },
+      { san: 'Bf5', evalCp: 3 },
+      { san: 'Nd5', evalCp: 1 },
+      { san: 'Bd6', evalCp: 3 },
+      { san: 'Nh4', evalCp: 5 },
+      { san: 'Bh7', evalCp: 5 },
     ],
     overrides: {
       10: {
@@ -1556,6 +1716,14 @@ const KINGS_INDIAN_ATTACK_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Rb8', evalCp: 15 },
       { san: 'a3', evalCp: 16 },
       { san: 'a6', evalCp: 15 },
+      { san: 'Rb1', evalCp: 0 },
+      { san: 'b5', evalCp: 1 },
+      { san: 'cxb5', evalCp: 0 },
+      { san: 'axb5', evalCp: 0 },
+      { san: 'b4', evalCp: 0 },
+      { san: 'cxb4', evalCp: 15 },
+      { san: 'axb4', evalCp: 23 },
+      { san: 'e5', evalCp: 21 },
     ],
     overrides: {
       10: {
@@ -1630,6 +1798,14 @@ const KINGS_INDIAN_ATTACK_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'O-O', evalCp: 14 },
       { san: 'Be3', evalCp: 15 },
       { san: 'exf4', evalCp: 16 },
+      { san: 'gxf4', evalCp: -15 },
+      { san: 'Bd7', evalCp: -12 },
+      { san: 'Rb1', evalCp: -27 },
+      { san: 'Kh8', evalCp: -28 },
+      { san: 'b4', evalCp: -29 },
+      { san: 'Ng4', evalCp: -31 },
+      { san: 'Bd2', evalCp: -25 },
+      { san: 'Nd4', evalCp: -28 },
     ],
     overrides: {
       10: {
@@ -1704,6 +1880,14 @@ const KINGS_INDIAN_ATTACK_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'e5', evalCp: 16 },
       { san: 'Qe2', evalCp: 18 },
       { san: 'Bc5', evalCp: 18 },
+      { san: 'h3', evalCp: 66 },
+      { san: 'Be6', evalCp: 64 },
+      { san: 'Ng5', evalCp: 74 },
+      { san: 'Qe7', evalCp: 54 },
+      { san: 'Nxe6', evalCp: 55 },
+      { san: 'Qxe6', evalCp: 56 },
+      { san: 'a4', evalCp: 53 },
+      { san: 'a5', evalCp: 48 },
     ],
     overrides: {
       7: {
@@ -1778,6 +1962,14 @@ const KINGS_INDIAN_ATTACK_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'c6', evalCp: 28 },
       { san: 'a4', evalCp: 32 },
       { san: 'Be6', evalCp: 30 },
+      { san: 'h3', evalCp: -14 },
+      { san: 'Nbd7', evalCp: -14 },
+      { san: 'Be3', evalCp: -6 },
+      { san: 'Qc7', evalCp: -11 },
+      { san: 'Qd2', evalCp: -12 },
+      { san: 'Bf7', evalCp: -9 },
+      { san: 'b3', evalCp: -13 },
+      { san: 'Rad8', evalCp: -5 },
     ],
     overrides: {
       1: {
@@ -1859,6 +2051,14 @@ const QUEENS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'd5', evalCp: 18 },
       { san: 'Ne5', evalCp: 20 },
       { san: 'Nfd7', evalCp: 16 },
+      { san: 'Nxd7', evalCp: 19 },
+      { san: 'Nxd7', evalCp: 15 },
+      { san: 'Nd2', evalCp: 20 },
+      { san: 'O-O', evalCp: 20 },
+      { san: 'O-O', evalCp: 23 },
+      { san: 'Rc8', evalCp: 20 },
+      { san: 'e4', evalCp: 2 },
+      { san: 'b5', evalCp: 0 },
     ],
     overrides: {
       5: {
@@ -1933,6 +2133,14 @@ const QUEENS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Nxc3', evalCp: 20 },
       { san: 'Qxc3', evalCp: 20 },
       { san: 'f5', evalCp: 18 },
+      { san: 'b3', evalCp: 28 },
+      { san: 'Bf6', evalCp: 28 },
+      { san: 'Bb2', evalCp: 27 },
+      { san: 'd6', evalCp: 27 },
+      { san: 'Rad1', evalCp: 26 },
+      { san: 'Qe7', evalCp: 28 },
+      { san: 'Ne1', evalCp: 28 },
+      { san: 'Bxg2', evalCp: 28 },
     ],
     overrides: {
       7: {
@@ -2007,6 +2215,14 @@ const QUEENS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'c6', evalCp: 18 },
       { san: 'Bd3', evalCp: 18 },
       { san: 'O-O', evalCp: 18 },
+      { san: 'O-O', evalCp: 9 },
+      { san: 'c5', evalCp: 22 },
+      { san: 'e4', evalCp: 17 },
+      { san: 'Nxc3', evalCp: 23 },
+      { san: 'bxc3', evalCp: 15 },
+      { san: 'cxd4', evalCp: 23 },
+      { san: 'cxd4', evalCp: 15 },
+      { san: 'Nc6', evalCp: 18 },
     ],
     overrides: {
       6: {
@@ -2081,6 +2297,14 @@ const QUEENS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Nbd7', evalCp: 10 },
       { san: 'Nbd2', evalCp: 10 },
       { san: 'c5', evalCp: 8 },
+      { san: 'Qe2', evalCp: 8 },
+      { san: 'Rc8', evalCp: 7 },
+      { san: 'Rac1', evalCp: 5 },
+      { san: 'Rc7', evalCp: 17 },
+      { san: 'Rfd1', evalCp: 6 },
+      { san: 'Qa8', evalCp: 12 },
+      { san: 'cxd5', evalCp: 12 },
+      { san: 'Nxd5', evalCp: 20 },
     ],
     overrides: {
       9: {
@@ -2155,6 +2379,14 @@ const QUEENS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'd6', evalCp: 18 },
       { san: 'Bd3', evalCp: 18 },
       { san: 'Nbd7', evalCp: 16 },
+      { san: 'Bb1', evalCp: 32 },
+      { san: 'c5', evalCp: 28 },
+      { san: 'O-O', evalCp: 29 },
+      { san: 'Re8', evalCp: 31 },
+      { san: 'e4', evalCp: 31 },
+      { san: 'a6', evalCp: 29 },
+      { san: 'Re1', evalCp: 30 },
+      { san: 'cxd4', evalCp: 32 },
     ],
     overrides: {
       9: {
@@ -2229,6 +2461,14 @@ const QUEENS_INDIAN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Nxd5', evalCp: 12 },
       { san: 'Nxd5', evalCp: 10 },
       { san: 'Qxd5', evalCp: 10 },
+      { san: 'Bxc7', evalCp: 32 },
+      { san: 'Qa5+', evalCp: 58 },
+      { san: 'Kf1', evalCp: 58 },
+      { san: 'Na6', evalCp: 57 },
+      { san: 'Bg3', evalCp: 54 },
+      { san: 'Nb4', evalCp: 60 },
+      { san: 'Be2', evalCp: 64 },
+      { san: 'Nd5', evalCp: 64 },
     ],
     overrides: {
       6: {
@@ -2310,6 +2550,14 @@ const MODERN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'h5', evalCp: 24 },
       { san: 'Nh3', evalCp: 24 },
       { san: 'Rc8', evalCp: 22 },
+      { san: 'Ng5', evalCp: 61 },
+      { san: 'c5', evalCp: 69 },
+      { san: 'dxc5', evalCp: 58 },
+      { san: 'Nxc5', evalCp: 62 },
+      { san: 'Bd4', evalCp: 64 },
+      { san: 'Nf6', evalCp: 61 },
+      { san: 'Nd5', evalCp: 35 },
+      { san: 'Bxd5', evalCp: 35 },
     ],
     overrides: {
       1: {
@@ -2382,6 +2630,16 @@ const MODERN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Nd7', evalCp: 24 },
       { san: 'e5', evalCp: 22 },
       { san: 'c5', evalCp: 18 },
+      { san: 'Be4', evalCp: 64 },
+      { san: 'Bxe4', evalCp: 61 },
+      { san: 'Nxe4', evalCp: 65 },
+      { san: 'cxd4', evalCp: 66 },
+      { san: 'exd6', evalCp: 64 },
+      { san: 'Qb6', evalCp: 58 },
+      { san: 'Re1', evalCp: 48 },
+      { san: 'e6', evalCp: 43 },
+      { san: 'a4', evalCp: 43 },
+      { san: 'Ngf6', evalCp: 43 },
     ],
     overrides: {
       6: {
@@ -2456,6 +2714,14 @@ const MODERN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Nh5', evalCp: 20 },
       { san: 'Nge2', evalCp: 20 },
       { san: 'f5', evalCp: 16 },
+      { san: 'Ng3', evalCp: 86 },
+      { san: 'Nf4', evalCp: 76 },
+      { san: 'h4', evalCp: 87 },
+      { san: 'O-O', evalCp: 79 },
+      { san: 'h5', evalCp: 79 },
+      { san: 'fxe4', evalCp: 75 },
+      { san: 'hxg6', evalCp: 68 },
+      { san: 'hxg6', evalCp: 76 },
     ],
     overrides: {
       9: {
@@ -2530,6 +2796,14 @@ const MODERN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'Bb7', evalCp: 20 },
       { san: 'Rd1', evalCp: 22 },
       { san: 'O-O', evalCp: 20 },
+      { san: 'Bf4', evalCp: 28 },
+      { san: 'd5', evalCp: 25 },
+      { san: 'Ba2', evalCp: 27 },
+      { san: 'Nd7', evalCp: 25 },
+      { san: 'Rd2', evalCp: 28 },
+      { san: 'dxe4', evalCp: 24 },
+      { san: 'Nxe4', evalCp: 21 },
+      { san: 'Nd5', evalCp: 25 },
     ],
     overrides: {
       9: {
@@ -2604,6 +2878,14 @@ const MODERN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'e6', evalCp: 15 },
       { san: 'h3', evalCp: 15 },
       { san: 'Ne7', evalCp: 14 },
+      { san: 'Bf4', evalCp: 13 },
+      { san: 'O-O', evalCp: 18 },
+      { san: 'Qd2', evalCp: 22 },
+      { san: 'Qe8', evalCp: 23 },
+      { san: 'Bh6', evalCp: 23 },
+      { san: 'Bxh6', evalCp: 24 },
+      { san: 'Qxh6', evalCp: 18 },
+      { san: 'f5', evalCp: 13 },
     ],
     overrides: {
       6: {
@@ -2678,6 +2960,14 @@ const MODERN_BLUEPRINTS: CompactLineBlueprint[] = [
       { san: 'O-O', evalCp: 16 },
       { san: 'Bg5', evalCp: 18 },
       { san: 'Qb6', evalCp: 12 },
+      { san: 'Bxf6', evalCp: 42 },
+      { san: 'exf6', evalCp: 38 },
+      { san: 'Nxd5', evalCp: 38 },
+      { san: 'Qxb2', evalCp: 30 },
+      { san: 'a4', evalCp: 39 },
+      { san: 'Bf5', evalCp: 41 },
+      { san: 'Ne3', evalCp: 38 },
+      { san: 'Be4', evalCp: 23 },
     ],
     overrides: {
       5: {

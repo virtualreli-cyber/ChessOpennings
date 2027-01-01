@@ -19,10 +19,14 @@ export interface WhatIfStep {
   fenBefore: string;
   fenAfter: string;
   explanation: string;
+  deterministicExplanation?: string;
   facts: string[];
   arrows: CoachArrow[];
+  deterministicArrows?: CoachArrow[];
   highlightSquares: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
+  deterministicHighlights?: Array<{ square: string; brush: 'green' | 'yellow' | 'red' | 'blue' }>;
   zoneSquares: ZoneSquare[];
+  deterministicZones?: ZoneSquare[];
   /** Plain-Spanish summary of the primary deterministic arrow shown on this step */
   boardVisualCue?: string;
 }
@@ -123,11 +127,34 @@ export interface WhatIfBranch {
   verdict: WhatIfVerdict;
   verdictLabel: string;
   summary: string;
+  deterministicSummary?: string;
   steps: WhatIfStep[];
   depth: number;
   aiEnhanced?: {
+    provider?: 'gemini' | 'groq';
     modelUsed: string;
     fromCache: boolean;
+  };
+}
+
+/**
+ * Resolves a WhatIfBranch cleanly for the user's current AI mode:
+ * - When `aiEnabled` is false, ALWAYS restores the pure deterministic Stockfish narration
+ *   and visuals (even if an AI overlay was previously cached on this position).
+ */
+export function resolveWhatIfForMode(branch: WhatIfBranch, aiEnabled: boolean): WhatIfBranch {
+  if (aiEnabled) return branch;
+  return {
+    ...branch,
+    summary: branch.deterministicSummary ?? branch.summary,
+    aiEnhanced: undefined,
+    steps: branch.steps.map((st) => ({
+      ...st,
+      explanation: st.deterministicExplanation ?? st.explanation,
+      arrows: st.deterministicArrows ?? st.arrows,
+      highlightSquares: st.deterministicHighlights ?? st.highlightSquares,
+      zoneSquares: st.deterministicZones ?? st.zoneSquares,
+    })),
   };
 }
 
@@ -938,10 +965,14 @@ export function buildWhatIfBranchFromPv(params: {
       fenBefore: item.fenBefore,
       fenAfter: item.fenAfter,
       explanation: built.explanation,
+      deterministicExplanation: built.explanation,
       facts: built.facts,
       arrows: built.arrows,
+      deterministicArrows: built.arrows,
       highlightSquares: built.highlightSquares,
+      deterministicHighlights: built.highlightSquares,
       zoneSquares: built.zoneSquares,
+      deterministicZones: built.zoneSquares,
       boardVisualCue: built.boardVisualCue,
     };
   });
@@ -967,6 +998,7 @@ export function buildWhatIfBranchFromPv(params: {
     verdict,
     verdictLabel,
     summary,
+    deterministicSummary: summary,
     steps,
     depth,
   };

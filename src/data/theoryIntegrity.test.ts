@@ -226,16 +226,96 @@ describe('32 Complete Openings (17 White, 15 Black) = 216 Verified Lines', () =>
     expect(localBook.moves.some((m) => m.san === 'd4')).toBe(true);
   });
 
-  it('verifies Lotus incremental chunks cleanly cover ply 0 to end of theory for all 60 lines', () => {
+  it('verifies Lotus incremental chunks cleanly cover all 216 extended lines (864 chunks) with descriptive titles and zero frozen drills', () => {
+    const forbiddenGenericLabels = [
+      'Planteamiento inicial',
+      'Desarrollo crítico',
+      'Hasta fin de teoría',
+    ];
+    let totalChunks = 0;
+
     for (const line of ALL_OPENING_LINES) {
+      expect(
+        line.plies.length,
+        `Line ${line.id} is shorter than 22 plies (${line.plies.length})`,
+      ).toBeGreaterThanOrEqual(22);
+
       const incremental = line.chunks.filter((c) => !c.isFullLine);
       const fullLine = line.chunks.find((c) => c.isFullLine);
-      expect(incremental.length).toBe(3);
+      expect(incremental.length, `Expected 3 incremental chunks for ${line.id}`).toBe(3);
       expect(incremental[0].startPly).toBe(0);
       expect(incremental[incremental.length - 1].endPly).toBe(line.plies.length);
       expect(fullLine?.startPly).toBe(0);
       expect(fullLine?.endPly).toBe(line.plies.length);
+
+      const titles = new Set<string>();
+      for (let i = 0; i < incremental.length; i++) {
+        const c = incremental[i];
+        if (i > 0) {
+          expect(c.startPly, `Non-contiguous chunk ${c.id}`).toBe(incremental[i - 1].endPly);
+        }
+        expect(c.startPly, `Negative startPly in ${c.id}`).toBeGreaterThanOrEqual(0);
+        expect(c.startPly, `Empty/inverted chunk ${c.id}`).toBeLessThan(c.endPly);
+        expect(c.endPly, `Out-of-bounds endPly in ${c.id}`).toBeLessThanOrEqual(line.plies.length);
+
+        const rangeMatch = /Jugadas (\d+)–(\d+)/.exec(c.subtitle);
+        if (rangeMatch) {
+          expect(
+            Number(rangeMatch[1]),
+            `Inverted subtitle range in ${c.id}: "${c.subtitle}"`,
+          ).toBeLessThanOrEqual(Number(rangeMatch[2]));
+        }
+
+        for (const bad of forbiddenGenericLabels) {
+          expect(c.title, `Generic label "${bad}" left in ${c.id}`).not.toContain(bad);
+        }
+        expect(titles.has(c.title), `Duplicate chunk title "${c.title}" in ${line.id}`).toBe(false);
+        titles.add(c.title);
+
+        let playerMoves = 0;
+        for (let p = c.startPly; p < c.endPly; p++) {
+          const isWhite = p % 2 === 0;
+          if ((line.color === 'w' && isWhite) || (line.color === 'b' && !isWhite)) {
+            playerMoves += 1;
+          }
+        }
+        expect(
+          playerMoves,
+          `Chunk ${c.id} has fewer than 2 player moves (${playerMoves})`,
+        ).toBeGreaterThanOrEqual(2);
+      }
+
+      // Simulate OpeningTrainerView drill loop over ALL chunks (including fullLine)
+      for (const chunk of line.chunks) {
+        const isPlayerTurn = (idx: number) =>
+          (line.color === 'w' && idx % 2 === 0) || (line.color === 'b' && idx % 2 !== 0);
+        const safeEndPly = Math.min(chunk.endPly, line.plies.length);
+        let idx = chunk.startPly;
+        if (idx < safeEndPly && !isPlayerTurn(idx)) idx += 1;
+        expect(idx, `Chunk ${chunk.id} starts past endPly`).toBeLessThan(safeEndPly);
+
+        const chess = new Chess(getPositionAtPly(line.plies, idx).fen);
+        let stepsRun = 0;
+        while (idx < safeEndPly) {
+          const playerPly = line.plies[idx];
+          expect(playerPly, `Undefined player ply at ${idx} in ${chunk.id}`).toBeDefined();
+          expect(isPlayerTurn(idx), `Expected player turn at ${idx} in ${chunk.id}`).toBe(true);
+          expect(chess.move(playerPly.san), `Illegal player move ${playerPly.san} in ${chunk.id}`).not.toBeNull();
+          stepsRun += 1;
+          idx += 1;
+          if (idx < safeEndPly && !isPlayerTurn(idx)) {
+            const oppPly = line.plies[idx];
+            expect(oppPly, `Undefined opponent ply at ${idx} in ${chunk.id}`).toBeDefined();
+            expect(chess.move(oppPly.san), `Illegal opp move ${oppPly.san} in ${chunk.id}`).not.toBeNull();
+            idx += 1;
+          }
+        }
+        expect(stepsRun, `Chunk ${chunk.id} ran 0 steps`).toBeGreaterThanOrEqual(2);
+        totalChunks += 1;
+      }
     }
+
+    expect(totalChunks).toBe(216 * 4);
   });
 });
 
@@ -1623,4 +1703,434 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     const noKeyResult = await enhanceWhatIfWithGroq(wiBranch!, '');
     expect(noKeyResult).toBeNull();
   }, 30_000);
+
+  it('covers Phase 2: 32 PDF opening guides, study status/next-line picking, deterministic AI-off fallback, Gemini ranking & cloud sync', async () => {
+    const { OPENING_GUIDES, getOpeningGuide } = await import('./openings/openingGuides');
+    const {
+      getLineStudyStatus,
+      computeBranchStudySummary,
+      pickNextUnstudiedLine,
+    } = await import('../engine/srsEngine');
+    const { resolveWhatIfForMode } = await import('../engine/whatIfEngine');
+    const {
+      rankGeminiModel,
+      enhanceWhatIfWithGemini,
+    } = await import('../services/geminiNarratorService');
+
+    // 1. All 32 openings have rich guides
+    expect(Object.keys(OPENING_GUIDES)).toHaveLength(32);
+    for (const rep of ALL_REPERTOIRES) {
+      const g = getOpeningGuide(rep.id);
+      expect(g, `Missing opening guide for ${rep.id}`).toBeDefined();
+      expect(g!.introduction.length, `Short intro for ${rep.id}`).toBeGreaterThanOrEqual(2);
+      expect(g!.goldenRule.length, `Short goldenRule for ${rep.id}`).toBeGreaterThan(30);
+      expect(g!.trunkSummary.length, `Short trunkSummary for ${rep.id}`).toBeGreaterThan(30);
+      expect(g!.keyIdeas.length, `Too few keyIdeas for ${rep.id}`).toBeGreaterThanOrEqual(3);
+      expect(g!.trunkMovesLabel.length).toBeGreaterThanOrEqual(4);
+    }
+
+    // 2. Study status classification & next-line recommendation (picks MOST BASIC unfinished!)
+    const kidRep = findRepertoireById('kings-indian')!;
+    const line1 = kidRep.lines[0]; // difficultyOrder 1
+    const line2 = kidRep.lines[1]; // difficultyOrder 2
+    const line4 = kidRep.lines[3]; // difficultyOrder 4
+    const pMap = new Map();
+
+    expect(getLineStudyStatus(line1, pMap)).toBe('unstarted');
+    // Start chunk 1 of line 2 -> in_progress
+    pMap.set(line2.chunks[0].id, {
+      chunkId: line2.chunks[0].id,
+      lineId: line2.id,
+      repertoireId: kidRep.id,
+      repetitions: 1,
+      easeFactor: 2.5,
+      intervalDays: 1,
+      baseMasterySteps: 2,
+      mastery: 20,
+      mistakesTotal: 0,
+      lastPracticedAt: Date.now(),
+      nextReviewAt: Date.now() + 86_400_000,
+    });
+    expect(getLineStudyStatus(line2, pMap)).toBe('in_progress');
+
+    // Complete full test of line 4 -> completed!
+    const line4Full = line4.chunks.find((c) => c.isFullLine)!;
+    pMap.set(line4Full.id, {
+      chunkId: line4Full.id,
+      lineId: line4.id,
+      repertoireId: kidRep.id,
+      repetitions: 1,
+      easeFactor: 2.5,
+      intervalDays: 1,
+      baseMasterySteps: 2,
+      mastery: 20,
+      mistakesTotal: 0,
+      lastPracticedAt: Date.now(),
+      nextReviewAt: Date.now() + 86_400_000,
+    });
+    expect(getLineStudyStatus(line4, pMap)).toBe('completed');
+
+    // Next recommended line MUST be line 1 (most basic unfinished), even though line 4 was completed!
+    expect(pickNextUnstudiedLine(kidRep, pMap, line4.id)?.id).toBe(line1.id);
+
+    const linesById = new Map(kidRep.lines.map((l) => [l.id, l]));
+    const sum = computeBranchStudySummary(
+      kidRep.lines.map((l) => l.id),
+      linesById,
+      pMap,
+    );
+    expect(sum.completedCount).toBe(1);
+    expect(sum.inProgressCount).toBe(1);
+    expect(sum.unstartedCount).toBe(kidRep.lines.length - 2);
+    expect(sum.status).toBe('in_progress');
+
+    // Complete ALL lines -> pickNextUnstudiedLine returns null
+    const allDone = new Map();
+    for (const l of kidRep.lines) {
+      const fc = l.chunks.find((c) => c.isFullLine)!;
+      allDone.set(fc.id, {
+        chunkId: fc.id,
+        lineId: l.id,
+        repertoireId: kidRep.id,
+        repetitions: 1,
+        easeFactor: 2.5,
+        intervalDays: 1,
+        baseMasterySteps: 2,
+        mastery: 20,
+        mistakesTotal: 0,
+        lastPracticedAt: Date.now(),
+        nextReviewAt: Date.now() + 86_400_000,
+      });
+    }
+    expect(pickNextUnstudiedLine(kidRep, allDone, line1.id)).toBeNull();
+    expect(
+      computeBranchStudySummary(kidRep.lines.map((l) => l.id), linesById, allDone).status,
+    ).toBe('completed');
+
+    // 3. Deterministic AI-off fallback strips AI overlay cleanly
+    const sampleBranch = buildWhatIfBranchFromPv({
+      fenBefore: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',
+      playedFrom: 'f3',
+      playedTo: 'e5',
+      baselineEvalCp: 30,
+      pvUcis: ['c6e5', 'd2d4'],
+      evalAfterCp: -320,
+      mateAfter: null,
+      depth: 14,
+    })!;
+    const origSummary = sampleBranch.summary;
+    const origStep0 = sampleBranch.steps[0].explanation;
+    const withFakeAi = {
+      ...sampleBranch,
+      summary: 'RESUMEN DE IA',
+      aiEnhanced: { provider: 'gemini' as const, modelUsed: 'gemini-2.5-flash', fromCache: false },
+      steps: sampleBranch.steps.map((s, idx) =>
+        idx === 0 ? { ...s, explanation: 'TEXTO DE IA' } : s,
+      ),
+    };
+    const resolvedOff = resolveWhatIfForMode(withFakeAi, false);
+    expect(resolvedOff.summary).toBe(origSummary);
+    expect(resolvedOff.steps[0].explanation).toBe(origStep0);
+    expect(resolvedOff.aiEnhanced).toBeUndefined();
+
+    const resolvedOn = resolveWhatIfForMode(withFakeAi, true);
+    expect(resolvedOn.summary).toBe('RESUMEN DE IA');
+    expect(resolvedOn.aiEnhanced?.provider).toBe('gemini');
+
+    // 4. Gemini model ranking & graceful no-key fallback
+    expect(rankGeminiModel('gemini-3.5-flash')).toBeLessThan(rankGeminiModel('gemini-2.5-flash'));
+    expect(rankGeminiModel('gemini-2.5-flash')).toBeLessThan(rankGeminiModel('gemini-2.5-flash-lite'));
+    expect(rankGeminiModel('gemini-2.0-flash')).toBeLessThan(rankGeminiModel('gemini-2.5-pro'));
+    expect(await enhanceWhatIfWithGemini(sampleBranch, '')).toBeNull();
+
+    // 5. Cloud sync preserves aiProvider, geminiApiKey & geminiModel
+    const synced = mergeCloudAndLocalData({
+      localSettings: {
+        ...DEFAULT_SETTINGS,
+        aiProvider: 'gemini',
+        geminiApiKey: 'AIzaTestLocal',
+        geminiModel: 'gemini-2.5-flash',
+      },
+      remoteProfile: {
+        aiProvider: 'off',
+        geminiApiKey: '',
+      },
+      localChunks: [],
+      remoteChunks: null,
+      localMistakes: [],
+      remoteMistakes: null,
+      localQuizSessions: [],
+      remoteQuizSessions: null,
+      localSolvedIds: new Set(),
+      remoteSolvedIds: null,
+    });
+    expect(synced.mergedSettings.aiProvider).toBe('gemini');
+    expect(synced.mergedSettings.geminiApiKey).toBe('AIzaTestLocal');
+    expect(synced.mergedSettings.geminiModel).toBe('gemini-2.5-flash');
+  });
+
+  it('covers Phase 3: PGN parser (ES/EN), narration inheritance, custom line hydration/tree merging, scratch tree & cloud sync', async () => {
+    const {
+      parsePgnToMoves,
+      inheritCatalogNarrations,
+      hydrateCustomUserLine,
+      buildRepertoireWithCustomLines,
+      buildScratchRepertoire,
+      suggestCustomLineName,
+    } = await import('../engine/customLines');
+
+    // 1. PGN parser accepts Spanish & English SAN, headers, comments, variations, and rejects illegal moves
+    const esPgn = `[Event "Partida club"]
+    1. e4 c5 {Siciliana} 2. Cf3 d6 (2...e6 3. d4) 3. d4 cxd4 4. Cxd4 Cf6 5. Cc3 a6 1-0`;
+    const parsedEs = parsePgnToMoves(esPgn);
+    expect(parsedEs.error).toBeUndefined();
+    expect(parsedEs.moves).toHaveLength(10);
+    expect(parsedEs.moves.map((m) => m.san)).toEqual([
+      'e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6',
+    ]);
+
+    const parsedEn = parsePgnToMoves('1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6');
+    expect(parsedEn.error).toBeUndefined();
+    expect(parsedEn.moves).toHaveLength(8);
+
+    const badPgn = parsePgnToMoves('1. e4 e5 2. Zz9');
+    expect(badPgn.moves.length).toBeGreaterThanOrEqual(2);
+    expect(badPgn.error).toBeTruthy();
+
+    // 2. Narration inheritance reuses curated moves and leaves novel moves open
+    const kidMoves = [
+      { san: 'd4', evalCp: 25 },
+      { san: 'Nf6', evalCp: 22 },
+      { san: 'c4', evalCp: 25 },
+      { san: 'g6', evalCp: 42 },
+      { san: 'Nc3', evalCp: 33 },
+      { san: 'Bg7', evalCp: 42 },
+      { san: 'e4', evalCp: 43 },
+      { san: 'd6', evalCp: 44 },
+      { san: 'Nf3', evalCp: 38 },
+      { san: 'O-O', evalCp: 40 },
+      { san: 'Be2', evalCp: 37 },
+      { san: 'Na6', evalCp: 55 }, // rare sideline deviating from main stem
+    ];
+    const inherited = inheritCatalogNarrations(kidMoves);
+    for (let i = 0; i < 10; i++) {
+      expect(inherited[i]?.narracion.length, `Expected inherited narration at ply ${i}`).toBeGreaterThan(20);
+    }
+    expect(inherited[11]).toBeUndefined();
+
+    // 3. Hydrate short (8 plies) & long (20 plies) custom lines + merge into parent repertoire & tree
+    const shortCustom = {
+      id: 'usr-short-test',
+      name: 'Mi línea corta',
+      shortName: 'Mi línea corta',
+      color: 'b' as const,
+      repertoireId: 'kings-indian',
+      origin: 'derived' as const,
+      moves: kidMoves.slice(0, 8),
+      createdAt: 1000,
+      updatedAt: 2000,
+    };
+    const hydratedShort = hydrateCustomUserLine(shortCustom);
+    expect(hydratedShort.isCustomUserLine).toBe(true);
+    expect(hydratedShort.plies).toHaveLength(8);
+    expect(hydratedShort.chunks.every((c) => c.startPly < c.endPly && c.endPly <= 8)).toBe(true);
+
+    const longCustom = {
+      id: 'usr-long-test',
+      name: 'Mi variante con Ca6',
+      shortName: 'Mi variante con Ca6',
+      color: 'b' as const,
+      repertoireId: 'kings-indian',
+      origin: 'derived' as const,
+      moves: [
+        ...kidMoves,
+        { san: 'O-O', evalCp: 40 },
+        { san: 'e5', evalCp: 44 },
+        { san: 'd5', evalCp: 48 },
+        { san: 'Nc5', evalCp: 42 },
+        { san: 'Qc2', evalCp: 38 },
+        { san: 'a5', evalCp: 41 },
+        { san: 'Bg5', evalCp: 44 },
+        { san: 'h6', evalCp: 40 },
+      ],
+      createdAt: 1000,
+      updatedAt: 3000,
+    };
+    const hydratedLong = hydrateCustomUserLine(longCustom);
+    expect(hydratedLong.plies).toHaveLength(20);
+    expect(hydratedLong.chunks.every((c) => c.startPly < c.endPly && c.endPly <= 20)).toBe(true);
+
+    const kidBase = findRepertoireById('kings-indian')!;
+    const kidMerged = buildRepertoireWithCustomLines(kidBase, [shortCustom, longCustom]);
+    expect(kidMerged.lines.length).toBe(kidBase.lines.length + 2);
+    const mergedTree = buildOpeningTree(kidMerged, await loadOpeningEnrichment('kings-indian'));
+    expect(mergedTree.totalLines).toBe(kidBase.lines.length + 2);
+    expect(
+      Object.values(mergedTree.nodes).some((n) => n.lineIds.includes(longCustom.id)),
+    ).toBe(true);
+
+    // 4. Scratch repertoire with 0 custom lines produces valid root-only tree
+    const emptyScratch = buildScratchRepertoire('w', []);
+    const scratchTree = buildOpeningTree(emptyScratch, {});
+    expect(scratchTree.nodes.root).toBeDefined();
+    expect(scratchTree.nodes.root.children).toHaveLength(0);
+    expect(suggestCustomLineName(kidMoves.slice(0, 12), 'Defensa India de Rey')).toContain('Ca6');
+
+    // 5. Cloud sync merges favoriteLineIds & customLines cleanly (latest updatedAt wins)
+    const mergedSync = mergeCloudAndLocalData({
+      localSettings: {
+        ...DEFAULT_SETTINGS,
+        favoriteLineIds: ['it-evans-gambit', 'usr-short-test'],
+      },
+      remoteProfile: {
+        favoriteLineIds: ['usr-short-test', 'kid-mar-del-plata'],
+      },
+      localChunks: [],
+      remoteChunks: null,
+      localMistakes: [],
+      remoteMistakes: null,
+      localQuizSessions: [],
+      remoteQuizSessions: null,
+      localSolvedIds: new Set(),
+      remoteSolvedIds: null,
+      localCustomLines: [shortCustom, { ...longCustom, name: 'Nombre antiguo', updatedAt: 1000 }],
+      remoteCustomLines: [longCustom],
+    });
+    expect(mergedSync.mergedSettings.favoriteLineIds).toEqual(
+      expect.arrayContaining(['it-evans-gambit', 'usr-short-test', 'kid-mar-del-plata']),
+    );
+    expect(mergedSync.mergedSettings.favoriteLineIds).toHaveLength(3);
+    expect(mergedSync.mergedCustomLines).toHaveLength(2);
+    expect(
+      mergedSync.mergedCustomLines.find((c) => c.id === 'usr-long-test')?.name,
+    ).toBe('Mi variante con Ca6');
+  });
+
+  it('resolves custom lines & chunks via unified helpers and excludes soft-deleted tombstones', async () => {
+    const {
+      findAnyOpeningLineById,
+      findAnyChunkById,
+      buildAllRepertoiresWithCustomLines,
+      buildRepertoireWithCustomLines,
+    } = await import('../engine/customLines');
+
+    const baseMoves = [
+      { san: 'd4', evalCp: 25 },
+      { san: 'Nf6', evalCp: 22 },
+      { san: 'c4', evalCp: 25 },
+      { san: 'g6', evalCp: 42 },
+      { san: 'Nc3', evalCp: 33 },
+      { san: 'Bg7', evalCp: 42 },
+    ];
+    const derivedActive = {
+      id: 'usr-derived-active',
+      name: 'India derivada activa',
+      shortName: 'India derivada',
+      color: 'b' as const,
+      repertoireId: 'kings-indian',
+      origin: 'derived' as const,
+      moves: baseMoves,
+      createdAt: 1000,
+      updatedAt: 2000,
+    };
+    const scratchActive = {
+      id: 'usr-scratch-active',
+      name: 'Desde cero blancas',
+      shortName: 'Desde cero',
+      color: 'w' as const,
+      repertoireId: 'custom-white',
+      origin: 'from_scratch' as const,
+      moves: baseMoves.slice(0, 4),
+      createdAt: 1000,
+      updatedAt: 2000,
+    };
+    const derivedDeleted = {
+      id: 'usr-derived-deleted',
+      name: 'Borrada',
+      shortName: 'Borrada',
+      color: 'b' as const,
+      repertoireId: 'kings-indian',
+      origin: 'derived' as const,
+      moves: baseMoves,
+      createdAt: 1000,
+      updatedAt: 5000,
+      deletedAt: 5000,
+    };
+    const allCustom = [derivedActive, scratchActive, derivedDeleted];
+
+    expect(findAnyOpeningLineById('usr-derived-active', allCustom)?.isCustomUserLine).toBe(true);
+    expect(findAnyOpeningLineById('usr-scratch-active', allCustom)?.isCustomUserLine).toBe(true);
+    expect(findAnyOpeningLineById('usr-derived-deleted', allCustom)).toBeUndefined();
+    expect(findAnyOpeningLineById('kid-mar-del-plata', allCustom)?.id).toBe('kid-mar-del-plata');
+
+    const resolvedChunk = findAnyChunkById('usr-derived-active-full', allCustom);
+    expect(resolvedChunk?.line.id).toBe('usr-derived-active');
+    expect(resolvedChunk?.chunk.isFullLine).toBe(true);
+    expect(findAnyChunkById('usr-derived-deleted-full', allCustom)).toBeUndefined();
+
+    const allReps = buildAllRepertoiresWithCustomLines(allCustom);
+    expect(allReps.some((r) => r.id === 'custom-white')).toBe(true);
+    expect(allReps.some((r) => r.id === 'custom-black')).toBe(false);
+    const kidMerged = allReps.find((r) => r.id === 'kings-indian')!;
+    expect(kidMerged.lines.some((l) => l.id === 'usr-derived-active')).toBe(true);
+    expect(kidMerged.lines.some((l) => l.id === 'usr-derived-deleted')).toBe(false);
+
+    const kidBase = findRepertoireById('kings-indian')!;
+    const kidAugmented = buildRepertoireWithCustomLines(kidBase, allCustom);
+    const mergedTree = buildOpeningTree(
+      kidAugmented,
+      await loadOpeningEnrichment('kings-indian'),
+    );
+    expect(mergedTree.totalLines).toBe(kidBase.lines.length + 1);
+    const nodeWithCustom = Object.values(mergedTree.nodes).find((n) =>
+      n.lineIds.includes('usr-derived-active'),
+    );
+    expect(nodeWithCustom).toBeDefined();
+    expect(
+      kidAugmented.lines.find((l) => l.id === 'usr-derived-active')?.isCustomUserLine,
+    ).toBe(true);
+  });
+
+  it('prevents deleted custom line resurrection during cloud sync merge', async () => {
+    const { mergeCloudAndLocalData } = await import('../services/cloudSyncService');
+
+    const remoteOlder = {
+      id: 'usr-sync-del',
+      name: 'Línea antes de borrar',
+      shortName: 'Antes',
+      color: 'w' as const,
+      repertoireId: 'italian',
+      origin: 'derived' as const,
+      moves: [
+        { san: 'e4', evalCp: 20 },
+        { san: 'e5', evalCp: 18 },
+      ],
+      createdAt: 1000,
+      updatedAt: 2000,
+    };
+    const localTombstone = {
+      ...remoteOlder,
+      updatedAt: 5000,
+      deletedAt: 5000,
+    };
+
+    const merged = mergeCloudAndLocalData({
+      localSettings: DEFAULT_SETTINGS,
+      remoteProfile: null,
+      localChunks: [],
+      remoteChunks: null,
+      localMistakes: [],
+      remoteMistakes: null,
+      localQuizSessions: [],
+      remoteQuizSessions: null,
+      localSolvedIds: new Set(),
+      remoteSolvedIds: null,
+      localCustomLines: [localTombstone],
+      remoteCustomLines: [remoteOlder],
+    });
+
+    const winner = merged.mergedCustomLines.find((c) => c.id === 'usr-sync-del');
+    expect(winner?.deletedAt).toBe(5000);
+    expect(winner?.updatedAt).toBe(5000);
+  });
 });

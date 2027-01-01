@@ -31,7 +31,8 @@ import {
 import { computeRecommendedSparringElo } from '../engine/eloCalculator';
 import { speechNarrator, type SpanishVoiceOption } from '../engine/speechNarrator';
 import { GROQ_MODELS, testGroqConnection } from '../services/groqNarratorService';
-import type { AppSettings } from '../types/chess';
+import { testGeminiConnection } from '../services/geminiNarratorService';
+import { resolveAiProvider, type AppSettings } from '../types/chess';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -67,7 +68,14 @@ export function SettingsView({
 }: SettingsViewProps) {
   const [section, setSection] = useState<SettingsSection>('account');
   const [showEngineAdvanced, setShowEngineAdvanced] = useState(false);
-  const [showGroqCard, setShowGroqCard] = useState(false);
+  const [showAiCard, setShowAiCard] = useState(true);
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
+  const [geminiDraft, setGeminiDraft] = useState(settings.geminiApiKey ?? '');
+  const [geminiTestState, setGeminiTestState] = useState<{
+    loading: boolean;
+    ok?: boolean;
+    text?: string;
+  }>({ loading: false });
   const [showGroqKey, setShowGroqKey] = useState(false);
   const [groqDraft, setGroqDraft] = useState(settings.groqApiKey ?? '');
   const [groqTestState, setGroqTestState] = useState<{
@@ -81,6 +89,12 @@ export function SettingsView({
   );
   const [voices, setVoices] = useState<SpanishVoiceOption[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const activeAiProvider = resolveAiProvider(settings);
+
+  useEffect(() => {
+    setGeminiDraft(settings.geminiApiKey ?? '');
+  }, [settings.geminiApiKey]);
 
   useEffect(() => {
     setGroqDraft(settings.groqApiKey ?? '');
@@ -324,6 +338,41 @@ export function SettingsView({
               'Manual',
             )}
           </div>
+
+          {/* Quick Coach IA Toggle / Shortcut */}
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
+            <div className="min-w-0">
+              <div className="text-sm font-bold flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#FF6600] shrink-0" />
+                Explicaciones con IA (Coach IA)
+              </div>
+              <div className="text-xs text-[var(--ink-50)]">
+                {activeAiProvider === 'off'
+                  ? 'Desactivada · Solo Stockfish 19 determinista'
+                  : activeAiProvider === 'gemini'
+                    ? 'Gemini activo'
+                    : 'Groq activo'}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {activeAiProvider !== 'off' && (
+                <button
+                  type="button"
+                  onClick={() => void onUpdateSettings({ aiProvider: 'off' })}
+                  className="px-2.5 py-2 rounded-xl bg-[var(--inset)] text-[var(--ink-70)] text-xs font-black hover:text-[#E53935] transition"
+                >
+                  Desactivar
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSection('system')}
+                className="px-2.5 py-2 rounded-xl bg-[var(--orange-soft)] text-[#FF6600] text-xs font-black transition"
+              >
+                Configurar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -544,178 +593,375 @@ export function SettingsView({
             )}
           </div>
 
-          {/* OPTIONAL: Groq AI Coach Narrator (works 100% offline without it!) */}
+          {/* Coach IA para jugadas «¿Y si...?»: Desactivada / Gemini (Gratis) / Groq */}
           <div className="lotus-card rounded-2xl overflow-hidden">
             <button
               type="button"
-              onClick={() => setShowGroqCard((v) => !v)}
+              onClick={() => setShowAiCard((v) => !v)}
               className="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--inset)]/50 transition"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="w-4 h-4 text-[#FF6600] shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-black flex items-center gap-1.5">
-                    Coach IA (Groq · Opcional)
-                    {settings.groqApiKey?.trim() && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-[#38BA3C]/15 text-[#2F8D1B] text-[9px] font-black">
-                        Activa
-                      </span>
-                    )}
+                  <div className="text-xs font-black flex items-center gap-1.5 flex-wrap">
+                    Coach IA («¿Y si...?» en el Árbol)
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[9px] font-black ${
+                        activeAiProvider === 'off'
+                          ? 'bg-[var(--inset)] text-[var(--ink-50)]'
+                          : 'bg-[#38BA3C]/15 text-[#2F8D1B]'
+                      }`}
+                    >
+                      {activeAiProvider === 'off'
+                        ? 'Desactivada'
+                        : activeAiProvider === 'gemini'
+                          ? 'Gemini'
+                          : 'Groq'}
+                    </span>
                   </div>
                   <div className="text-[10px] text-[var(--ink-50)] truncate">
-                    Mejora el relato de jugadas «¿Y si...?» sobre Stockfish 19
+                    {activeAiProvider === 'off'
+                      ? 'Solo Stockfish 19 + texto determinista 100% offline'
+                      : 'Activa sobre Stockfish 19 (puedes apagarla sin borrar claves)'}
                   </div>
                 </div>
               </div>
-              {showGroqCard ? (
+              {showAiCard ? (
                 <ChevronUp className="w-4 h-4 text-[var(--ink-50)] shrink-0" />
               ) : (
                 <ChevronDown className="w-4 h-4 text-[var(--ink-50)] shrink-0" />
               )}
             </button>
 
-            {showGroqCard && (
+            {showAiCard && (
               <div className="px-4 pb-4 pt-2 border-t border-[var(--border)] space-y-3">
-                <p className="text-[11px] text-[var(--ink-70)] leading-snug">
-                  <strong>Opcional:</strong> sin clave, la app funciona 100% gratis y offline con
-                  Stockfish 19. Si añades tu clave gratuita de{' '}
-                  <a
-                    href="https://console.groq.com"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#FF6600] font-bold underline"
-                  >
-                    console.groq.com
-                  </a>
-                  , Groq redactará explicaciones más humanas y se guardarán en caché local.
-                  Tu clave solo se almacena en tu dispositivo (y en tu cuenta privada si inicias
-                  sesión con Google).
-                </p>
+                {/* 3-State AI Provider Selector */}
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--inset)]">
+                  {(
+                    [
+                      { id: 'off', label: 'Desactivada' },
+                      { id: 'gemini', label: 'Gemini (Gratis)' },
+                      { id: 'groq', label: 'Groq' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = activeAiProvider === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => void onUpdateSettings({ aiProvider: opt.id })}
+                        className={`py-2 px-1 rounded-lg text-[11px] font-black transition ${
+                          active
+                            ? 'bg-[var(--surface)] text-[#FF6600] shadow-2xs'
+                            : 'text-[var(--ink-50)] hover:text-[var(--ink)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-[var(--ink-70)]">
-                    Clave API de Groq (empieza por gsk_…)
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    <div className="relative flex-1">
-                      <input
-                        type={showGroqKey ? 'text' : 'password'}
-                        value={groqDraft}
-                        onChange={(e) => setGroqDraft(e.target.value)}
-                        placeholder="gsk_..."
-                        className="w-full pl-3 pr-9 py-2 rounded-xl bg-[var(--inset)] border border-[var(--border)] text-xs font-mono outline-none focus:border-[#FF6600]"
-                      />
+                {activeAiProvider === 'off' && (
+                  <div className="rounded-xl bg-[var(--inset)]/70 p-3 text-[11px] text-[var(--ink-70)] leading-relaxed">
+                    <strong>Modo solo Stockfish 19 activo.</strong> No se realizará ninguna llamada a
+                    IA y siempre verás explicaciones deterministas 100% offline. Tus claves API
+                    siguen guardadas por si quieres reactivar Gemini o Groq más adelante.
+                  </div>
+                )}
+
+                {activeAiProvider === 'gemini' && (
+                  <div className="space-y-3">
+                    <div className="rounded-xl bg-[#2563EB]/8 border border-[#2563EB]/20 p-3 space-y-1.5 text-[11px] text-[var(--ink-70)] leading-snug">
+                      <div className="font-black text-[#2563EB]">
+                        Cómo conseguir tu clave gratuita de Gemini (sin tarjeta):
+                      </div>
+                      <ol className="list-decimal list-inside space-y-0.5">
+                        <li>
+                          Entra en{' '}
+                          <a
+                            href="https://aistudio.google.com/apikey"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[#2563EB] font-bold underline"
+                          >
+                            Google AI Studio
+                          </a>{' '}
+                          con tu cuenta de Google.
+                        </li>
+                        <li>Pulsa «Get API key» → «Create API key» y copia la clave (AIza…).</li>
+                        <li>Pégala abajo, guarda y pulsa «Probar conexión».</li>
+                      </ol>
+                      <p className="text-[10px] text-[var(--ink-50)] pt-0.5">
+                        La app detecta automáticamente el modelo Flash gratuito más reciente activo
+                        en tu cuenta.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-black text-[var(--ink-70)]">
+                        Clave API de Gemini (empieza por AIza…)
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <div className="relative flex-1">
+                          <input
+                            type={showGeminiKey ? 'text' : 'password'}
+                            value={geminiDraft}
+                            onChange={(e) => setGeminiDraft(e.target.value)}
+                            placeholder="AIza..."
+                            className="w-full pl-3 pr-9 py-2 rounded-xl bg-[var(--inset)] border border-[var(--border)] text-xs font-mono outline-none focus:border-[#FF6600]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowGeminiKey((v) => !v)}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-50)]"
+                            title={showGeminiKey ? 'Ocultar' : 'Mostrar'}
+                          >
+                            {showGeminiKey ? (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            ) : (
+                              <Eye className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGeminiTestState({ loading: false });
+                            void onUpdateSettings({
+                              aiProvider: 'gemini',
+                              geminiApiKey: geminiDraft.trim(),
+                            });
+                          }}
+                          className="px-3 py-2 rounded-xl bg-[#FF6600] text-white text-xs font-black shrink-0"
+                        >
+                          Guardar
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setShowGroqKey((v) => !v)}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-50)]"
-                        title={showGroqKey ? 'Ocultar' : 'Mostrar'}
+                        disabled={geminiTestState.loading || !geminiDraft.trim()}
+                        onClick={async () => {
+                          setGeminiTestState({ loading: true });
+                          const res = await testGeminiConnection(
+                            geminiDraft.trim(),
+                            settings.geminiModel,
+                          );
+                          if (res.ok) {
+                            await onUpdateSettings({
+                              aiProvider: 'gemini',
+                              geminiApiKey: geminiDraft.trim(),
+                              geminiModel: res.model ?? settings.geminiModel ?? '',
+                            });
+                            setGeminiTestState({
+                              loading: false,
+                              ok: true,
+                              text: `Conectado (${res.model}, ${res.latencyMs} ms).`,
+                            });
+                          } else {
+                            setGeminiTestState({
+                              loading: false,
+                              ok: false,
+                              text: res.error ?? 'Error al probar conexión con Gemini.',
+                            });
+                          }
+                        }}
+                        className="flex-1 py-2 px-3 rounded-xl bg-[var(--inset)] text-xs font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
                       >
-                        {showGroqKey ? (
-                          <EyeOff className="w-3.5 h-3.5" />
+                        {geminiTestState.loading ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            Probando…
+                          </>
                         ) : (
-                          <Eye className="w-3.5 h-3.5" />
+                          'Probar conexión'
                         )}
                       </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGroqTestState({ loading: false });
-                        void onUpdateSettings({ groqApiKey: groqDraft.trim() });
-                      }}
-                      className="px-3 py-2 rounded-xl bg-[#FF6600] text-white text-xs font-black shrink-0"
-                    >
-                      Guardar
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="text-[11px] font-black text-[var(--ink-70)]">
-                    Modelo preferido (con respaldo automático)
-                  </div>
-                  <div className="grid grid-cols-1 gap-1.5">
-                    {GROQ_MODELS.map((m) => {
-                      const active = (settings.groqModel || GROQ_MODELS[0].id) === m.id;
-                      return (
+                      {settings.geminiApiKey?.trim() && (
                         <button
-                          key={m.id}
                           type="button"
-                          onClick={() => void onUpdateSettings({ groqModel: m.id })}
-                          className={`px-3 py-2 rounded-xl border text-left transition ${
-                            active
-                              ? 'bg-[var(--orange-soft)] border-[#FF6600]'
-                              : 'bg-[var(--inset)]/60 border-[var(--border)]'
-                          }`}
+                          onClick={() => {
+                            setGeminiDraft('');
+                            setGeminiTestState({ loading: false });
+                            void onUpdateSettings({
+                              geminiApiKey: '',
+                              geminiModel: '',
+                              aiProvider: 'off',
+                            });
+                          }}
+                          className="py-2 px-3 rounded-xl bg-[#E53935]/10 text-[#E53935] text-xs font-black"
                         >
-                          <div className="text-xs font-black text-[var(--ink)]">{m.label}</div>
-                          <div className="text-[10px] text-[var(--ink-50)]">{m.note}</div>
+                          Quitar
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                      )}
+                    </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={groqTestState.loading || !groqDraft.trim()}
-                    onClick={async () => {
-                      setGroqTestState({ loading: true });
-                      const res = await testGroqConnection(groqDraft.trim(), settings.groqModel);
-                      if (res.ok) {
-                        await onUpdateSettings({
-                          groqApiKey: groqDraft.trim(),
-                          groqModel: res.model ?? settings.groqModel,
-                        });
-                        setGroqTestState({
-                          loading: false,
-                          ok: true,
-                          text: `Conectado (${res.model}, ${res.latencyMs} ms).`,
-                        });
-                      } else {
-                        setGroqTestState({
-                          loading: false,
-                          ok: false,
-                          text: res.error ?? 'Error al probar conexión.',
-                        });
-                      }
-                    }}
-                    className="flex-1 py-2 px-3 rounded-xl bg-[var(--inset)] text-xs font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
-                  >
-                    {groqTestState.loading ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        Probando…
-                      </>
-                    ) : (
-                      'Probar conexión'
+                    {geminiTestState.text && (
+                      <p
+                        className={`text-[11px] font-bold ${
+                          geminiTestState.ok ? 'text-[#2F8D1B]' : 'text-[#E53935]'
+                        }`}
+                      >
+                        {geminiTestState.text}
+                      </p>
                     )}
-                  </button>
-                  {settings.groqApiKey?.trim() && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGroqDraft('');
-                        setGroqTestState({ loading: false });
-                        void onUpdateSettings({ groqApiKey: '' });
-                      }}
-                      className="py-2 px-3 rounded-xl bg-[#E53935]/10 text-[#E53935] text-xs font-black"
-                    >
-                      Quitar
-                    </button>
-                  )}
-                </div>
+                    {settings.geminiModel && !geminiTestState.text && (
+                      <p className="text-[10px] text-[var(--ink-50)]">
+                        Modelo activo detectado: <strong className="font-mono">{settings.geminiModel}</strong>
+                      </p>
+                    )}
+                  </div>
+                )}
 
-                {groqTestState.text && (
-                  <p
-                    className={`text-[11px] font-bold ${
-                      groqTestState.ok ? 'text-[#2F8D1B]' : 'text-[#E53935]'
-                    }`}
-                  >
-                    {groqTestState.text}
-                  </p>
+                {activeAiProvider === 'groq' && (
+                  <div className="space-y-3">
+                    <p className="text-[11px] text-[var(--ink-70)] leading-snug">
+                      Si añades tu clave gratuita de{' '}
+                      <a
+                        href="https://console.groq.com"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[#FF6600] font-bold underline"
+                      >
+                        console.groq.com
+                      </a>
+                      , Groq redactará explicaciones sobre Stockfish 19 y se guardarán en caché
+                      local. Tu clave solo se almacena en tu dispositivo y en tu cuenta privada.
+                    </p>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-black text-[var(--ink-70)]">
+                        Clave API de Groq (empieza por gsk_…)
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <div className="relative flex-1">
+                          <input
+                            type={showGroqKey ? 'text' : 'password'}
+                            value={groqDraft}
+                            onChange={(e) => setGroqDraft(e.target.value)}
+                            placeholder="gsk_..."
+                            className="w-full pl-3 pr-9 py-2 rounded-xl bg-[var(--inset)] border border-[var(--border)] text-xs font-mono outline-none focus:border-[#FF6600]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowGroqKey((v) => !v)}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-50)]"
+                            title={showGroqKey ? 'Ocultar' : 'Mostrar'}
+                          >
+                            {showGroqKey ? (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            ) : (
+                              <Eye className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGroqTestState({ loading: false });
+                            void onUpdateSettings({
+                              aiProvider: 'groq',
+                              groqApiKey: groqDraft.trim(),
+                            });
+                          }}
+                          className="px-3 py-2 rounded-xl bg-[#FF6600] text-white text-xs font-black shrink-0"
+                        >
+                          Guardar
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-black text-[var(--ink-70)]">
+                        Modelo preferido (con respaldo automático)
+                      </div>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {GROQ_MODELS.map((m) => {
+                          const active = (settings.groqModel || GROQ_MODELS[0].id) === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => void onUpdateSettings({ groqModel: m.id })}
+                              className={`px-3 py-2 rounded-xl border text-left transition ${
+                                active
+                                  ? 'bg-[var(--orange-soft)] border-[#FF6600]'
+                                  : 'bg-[var(--inset)]/60 border-[var(--border)]'
+                              }`}
+                            >
+                              <div className="text-xs font-black text-[var(--ink)]">{m.label}</div>
+                              <div className="text-[10px] text-[var(--ink-50)]">{m.note}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={groqTestState.loading || !groqDraft.trim()}
+                        onClick={async () => {
+                          setGroqTestState({ loading: true });
+                          const res = await testGroqConnection(groqDraft.trim(), settings.groqModel);
+                          if (res.ok) {
+                            await onUpdateSettings({
+                              aiProvider: 'groq',
+                              groqApiKey: groqDraft.trim(),
+                              groqModel: res.model ?? settings.groqModel,
+                            });
+                            setGroqTestState({
+                              loading: false,
+                              ok: true,
+                              text: `Conectado (${res.model}, ${res.latencyMs} ms).`,
+                            });
+                          } else {
+                            setGroqTestState({
+                              loading: false,
+                              ok: false,
+                              text: res.error ?? 'Error al probar conexión.',
+                            });
+                          }
+                        }}
+                        className="flex-1 py-2 px-3 rounded-xl bg-[var(--inset)] text-xs font-black inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
+                      >
+                        {groqTestState.loading ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            Probando…
+                          </>
+                        ) : (
+                          'Probar conexión'
+                        )}
+                      </button>
+                      {settings.groqApiKey?.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGroqDraft('');
+                            setGroqTestState({ loading: false });
+                            void onUpdateSettings({ groqApiKey: '', aiProvider: 'off' });
+                          }}
+                          className="py-2 px-3 rounded-xl bg-[#E53935]/10 text-[#E53935] text-xs font-black"
+                        >
+                          Quitar
+                        </button>
+                      )}
+                    </div>
+
+                    {groqTestState.text && (
+                      <p
+                        className={`text-[11px] font-bold ${
+                          groqTestState.ok ? 'text-[#2F8D1B]' : 'text-[#E53935]'
+                        }`}
+                      >
+                        {groqTestState.text}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             )}

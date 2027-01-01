@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookmarkPlus,
   Cpu,
   Database,
   ExternalLink,
@@ -11,6 +12,8 @@ import {
 } from 'lucide-react';
 import { UnifiedLichessAnalyzer } from './UnifiedLichessAnalyzer';
 import { AnalysisBoardView } from './AnalysisBoardView';
+import { SaveCustomLineModal } from './SaveCustomLineModal';
+import { parsePgnToMoves } from '../engine/customLines';
 import { fetchLichessProfile, syncLichessGames } from '../services/lichessService';
 import {
   fetchChessComProfile,
@@ -42,6 +45,7 @@ import type {
   GameSyncState,
   ImportedGameRecord,
   PieceColor,
+  UserCustomLine,
 } from '../types/chess';
 
 interface LichessAnalysisViewProps {
@@ -49,6 +53,7 @@ interface LichessAnalysisViewProps {
   onUpdateSettings: (partial: Partial<AppSettings>) => Promise<void>;
   externalPosition?: { fen: string; title: string; color: PieceColor; autoSparring?: boolean } | null;
   onClearExternal?: () => void;
+  onSaveCustomLine?: (custom: UserCustomLine, trainNow: boolean) => Promise<void> | void;
 }
 
 function formatShortDate(ms: number): string {
@@ -65,10 +70,15 @@ export function LichessAnalysisView({
   onUpdateSettings,
   externalPosition,
   onClearExternal,
+  onSaveCustomLine,
 }: LichessAnalysisViewProps) {
   const [subTab, setSubTab] = useState<'games' | 'free'>(
     externalPosition ? 'free' : 'games',
   );
+  const [saveGameTarget, setSaveGameTarget] = useState<{
+    moves: Array<{ san: string; evalCp: number }>;
+    color: PieceColor;
+  } | null>(null);
 
   // Account linking inputs
   const [lichessInput, setLichessInput] = useState(settings.lichessProfile?.username ?? '');
@@ -334,6 +344,8 @@ export function LichessAnalysisView({
       <UnifiedLichessAnalyzer
         record={reviewRecord}
         depth={settings.analysisDepth}
+        settings={settings}
+        onSaveCustomLine={onSaveCustomLine}
         onClose={() => setReviewRecord(null)}
       />
     );
@@ -769,16 +781,36 @@ export function LichessAnalysisView({
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={Boolean(analyzingGameId)}
-                        onClick={() => void handleAnalyzeGame(g)}
-                        className={`px-3 py-2 rounded-xl text-xs font-black shrink-0 disabled:opacity-40 ${
-                          analyzed ? 'bg-[#38BA3C] text-white' : 'lotus-btn-orange'
-                        }`}
-                      >
-                        {analyzed ? `Ver (${userAcc}%)` : 'Analizar'}
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {onSaveCustomLine && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const parsed = parsePgnToMoves(g.pgn || g.openingMovesSan || '', 30);
+                              if (parsed.moves.length >= 2) {
+                                setSaveGameTarget({
+                                  moves: parsed.moves,
+                                  color: g.userColor,
+                                });
+                              }
+                            }}
+                            className="p-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] text-[var(--ink-70)] hover:text-[#FF6600]"
+                            title="Guardar como línea propia"
+                          >
+                            <BookmarkPlus className="w-4 h-4" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={Boolean(analyzingGameId)}
+                          onClick={() => void handleAnalyzeGame(g)}
+                          className={`px-3 py-2 rounded-xl text-xs font-black shrink-0 disabled:opacity-40 ${
+                            analyzed ? 'bg-[#38BA3C] text-white' : 'lotus-btn-orange'
+                          }`}
+                        >
+                          {analyzed ? `Ver (${userAcc}%)` : 'Analizar'}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -802,6 +834,18 @@ export function LichessAnalysisView({
             </div>
           )}
         </div>
+      )}
+
+      {saveGameTarget && onSaveCustomLine && (
+        <SaveCustomLineModal
+          moves={saveGameTarget.moves}
+          defaultColor={saveGameTarget.color}
+          origin="imported_game"
+          initialCutPlies={Math.min(18, saveGameTarget.moves.length)}
+          settings={settings}
+          onSaved={onSaveCustomLine}
+          onClose={() => setSaveGameTarget(null)}
+        />
       )}
     </div>
   );

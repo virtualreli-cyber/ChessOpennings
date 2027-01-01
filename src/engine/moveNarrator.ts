@@ -427,48 +427,227 @@ export function buildNarratedPlies(
 }
 
 /**
- * Splits any deep opening line cleanly into 3 incremental Lotus chunks + 1 full-line challenge.
+ * Describes the main themes of OUR side's moves inside a chunk without instantiating Chess(),
+ * keeping module startup O(N) and instant across all 216 lines.
  */
-export function buildStandardChunks(lineId: string, shortName: string, totalPlies: number): TheoryChunk[] {
-  const c1End = Math.min(totalPlies, 10); // moves 1-5
-  const c2End = Math.min(totalPlies, 18); // moves 6-9
+function describeChunkForSide(
+  moves: Array<{ san: string; evalCp: number }>,
+  startPly: number,
+  endPly: number,
+  color: 'w' | 'b',
+  blockIndex: number,
+  usedTitles: Set<string>,
+): { title: string; subtitle: string } {
+  const prefix = color === 'b' ? '...' : '';
+  const startMove = Math.floor(startPly / 2) + 1;
+  const endMove = Math.floor(Math.max(startPly, endPly - 1) / 2) + 1;
+
+  const ourMoves: Array<{ san: string; sp: string; moveNum: number }> = [];
+  for (let i = startPly; i < endPly && i < moves.length; i++) {
+    const isWhitePly = i % 2 === 0;
+    if ((color === 'w' && isWhitePly) || (color === 'b' && !isWhitePly)) {
+      const san = moves[i].san;
+      ourMoves.push({ san, sp: toSpanishSan(san), moveNum: Math.floor(i / 2) + 1 });
+    }
+  }
+
+  const motifs: Array<{ priority: number; label: string }> = [];
+  const addMotif = (priority: number, label: string) => {
+    if (!motifs.some((m) => m.label.toLowerCase() === label.toLowerCase())) {
+      motifs.push({ priority, label });
+    }
+  };
+
+  const hasMove = (re: RegExp) => ourMoves.some((m) => re.test(m.san));
+
+  // Combined center pairs for opening block
+  if (blockIndex === 0 && color === 'w') {
+    if (hasMove(/^e4$/) && hasMove(/^d4$/)) addMotif(100, 'Centro d4–e4');
+    else if (hasMove(/^d4$/) && hasMove(/^c4$/)) addMotif(100, 'Centro d4–c4');
+  }
+
+  for (const m of ourMoves) {
+    const san = m.san;
+    const sp = m.sp;
+    const clean = san.replace(/[+#!?]+$/, '');
+    const dest = clean.slice(-2);
+
+    if (clean === 'O-O-O') {
+      addMotif(96, 'Enroque largo');
+    } else if (clean === 'O-O') {
+      addMotif(92, 'Enroque corto');
+    } else if (/^B[gb][27]$/.test(clean)) {
+      addMotif(90, `Fianchetto ${dest}`);
+    } else if (san.includes('+') || san.includes('#')) {
+      addMotif(94, `Jaque ${prefix}${sp}`);
+    } else if (san.includes('x')) {
+      const isPawnCap = /^[a-h]x/.test(clean);
+      addMotif(isPawnCap ? 84 : 80, `${isPawnCap ? 'Cambio' : 'Captura'} ${prefix}${sp}`);
+    } else if (/^[a-h][1-8]$/.test(clean)) {
+      if (['e5', 'd5', 'c5', 'f5', 'e4', 'd4', 'c4', 'f4'].includes(dest)) {
+        if (m.moveNum <= 3 && blockIndex === 0) {
+          addMotif(76, `Esquema con ${prefix}${dest}`);
+        } else {
+          addMotif(86, `Ruptura ${prefix}${dest}`);
+        }
+      } else if (['h4', 'h5', 'g4', 'g5'].includes(dest)) {
+        addMotif(78, `Avance ${prefix}${dest}`);
+      } else if (['b4', 'b5', 'a4', 'a5'].includes(dest)) {
+        addMotif(70, `Expansión ${prefix}${dest}`);
+      }
+    } else if (/^R/.test(clean)) {
+      addMotif(82, `Torre a ${dest}`);
+    } else if (/^Q/.test(clean)) {
+      addMotif(79, `Dama a ${dest}`);
+    } else if (/^N/.test(clean)) {
+      if (['e5', 'd5', 'g5', 'b5', 'f5', 'e4', 'd4', 'c5', 'c4', 'h4', 'h5'].includes(dest)) {
+        addMotif(77, `Salto ${prefix}${sp}`);
+      } else if (m.moveNum >= 6 || !['f3', 'c3', 'f6', 'c6'].includes(dest)) {
+        addMotif(72, `Maniobra ${prefix}${sp}`);
+      } else {
+        addMotif(62, `Desarrollo ${prefix}${sp}`);
+      }
+    } else if (/^B/.test(clean)) {
+      if (['c4', 'b5', 'f4', 'f5', 'g5', 'g4', 'b4', 'c5', 'd3', 'd6'].includes(dest)) {
+        addMotif(75, `Alfil a ${dest}`);
+      } else {
+        addMotif(64, `Desarrollo ${prefix}${sp}`);
+      }
+    } else if (/^K/.test(clean)) {
+      addMotif(66, `Rey a ${dest}`);
+    }
+  }
+
+  motifs.sort((a, b) => b.priority - a.priority);
+
+  let summary = '';
+  if (motifs.length >= 2) {
+    const first = motifs[0].label;
+    const second = motifs[1].label;
+    const firstHead = first.split(' ')[0];
+    const secondHead = second.split(' ')[0];
+    const joined =
+      firstHead && firstHead === secondHead
+        ? `${first} y ${second.slice(secondHead.length + 1)}`
+        : `${first} y ${second}`;
+    summary = joined.length <= 36 ? joined : first;
+  } else if (motifs.length === 1) {
+    summary = motifs[0].label;
+  } else if (ourMoves.length > 0) {
+    summary = ourMoves
+      .slice(0, 2)
+      .map((m) => `${prefix}${m.sp}`)
+      .join(', ');
+  } else {
+    summary = `Secuencia ${startMove}–${endMove}`;
+  }
+
+  let title = `Bloque ${blockIndex + 1} · ${summary}`;
+  if (usedTitles.has(title) && ourMoves.length > 0) {
+    const extra = ourMoves[ourMoves.length - 1];
+    title = `Bloque ${blockIndex + 1} · ${summary} (${prefix}${extra.sp})`;
+  }
+  usedTitles.add(title);
+
+  // Build concise subtitle listing key moves of our side in exact move range
+  const keyMoveLabels = ourMoves
+    .filter((_, idx) => {
+      if (ourMoves.length <= 4) return true;
+      return idx === 0 || idx === ourMoves.length - 1 || idx === Math.floor(ourMoves.length / 2);
+    })
+    .slice(0, 4)
+    .map((m) => `${prefix}${m.sp}`)
+    .join(', ');
+
+  const rangeLabel = startMove === endMove ? `Jugada ${startMove}` : `Jugadas ${startMove}–${endMove}`;
+  const subtitle = keyMoveLabels ? `${rangeLabel}: ${keyMoveLabels}` : `${rangeLabel}`;
+
+  return { title, subtitle };
+}
+
+/**
+ * Splits any opening line cleanly into balanced incremental Lotus chunks on full-move
+ * boundaries (guaranteeing zero empty chunks) + 1 full-line challenge, keeping existing IDs.
+ */
+export function buildStandardChunks(
+  lineId: string,
+  shortName: string,
+  moves: Array<{ san: string; evalCp: number }>,
+  color: 'w' | 'b',
+): TheoryChunk[] {
+  const totalPlies = moves.length;
   const totalMoves = Math.ceil(totalPlies / 2);
 
-  return [
-    {
-      id: `${lineId}-c1`,
-      index: 0,
-      title: 'Bloque 1 · Planteamiento inicial',
-      subtitle: 'Jugadas 1–5: Esquema y estructura base',
-      startPly: 0,
-      endPly: c1End,
-    },
-    {
-      id: `${lineId}-c2`,
-      index: 1,
-      title: 'Bloque 2 · Desarrollo crítico',
-      subtitle: 'Jugadas 6–9: Coordinación y tensión central',
-      startPly: c1End,
-      endPly: c2End,
-    },
-    {
-      id: `${lineId}-c3`,
-      index: 2,
-      title: 'Bloque 3 · Hasta fin de teoría',
-      subtitle: `Jugadas 10–${totalMoves}: Consolidación del medio juego`,
-      startPly: c2End,
-      endPly: totalPlies,
-    },
-    {
-      id: `${lineId}-full`,
-      index: 3,
-      title: 'Reto Línea Completa',
-      subtitle: `Las ${totalMoves} jugadas de ${shortName} de memoria`,
-      startPly: 0,
-      endPly: totalPlies,
-      isFullLine: true,
-    },
-  ];
+  if (totalPlies < 6) {
+    return [
+      {
+        id: `${lineId}-full`,
+        index: 0,
+        title: 'Reto Línea Completa',
+        subtitle: `Las ${totalMoves} jugadas de ${shortName} de memoria`,
+        startPly: 0,
+        endPly: totalPlies,
+        isFullLine: true,
+      },
+    ];
+  }
+
+  let ranges: Array<[number, number]>;
+  if (totalPlies >= 24) {
+    ranges = [
+      [0, 10],
+      [10, 18],
+      [18, totalPlies],
+    ];
+  } else if (totalPlies >= 12) {
+    const c1Moves = Math.max(2, Math.round(totalMoves / 3));
+    const c2Moves = Math.max(c1Moves + 2, Math.round((totalMoves * 2) / 3));
+    const c1End = Math.max(2, Math.min(totalPlies - 4, c1Moves * 2));
+    const c2End = Math.max(c1End + 2, Math.min(totalPlies - 2, c2Moves * 2));
+    ranges = [
+      [0, c1End],
+      [c1End, c2End],
+      [c2End, totalPlies],
+    ];
+  } else {
+    const midEnd = Math.max(2, Math.min(totalPlies - 2, Math.round(totalMoves / 2) * 2));
+    ranges = [
+      [0, midEnd],
+      [midEnd, totalPlies],
+    ];
+  }
+
+  const usedTitles = new Set<string>();
+  const chunks: TheoryChunk[] = ranges.map(([startPly, endPly], idx) => {
+    const { title, subtitle } = describeChunkForSide(
+      moves,
+      startPly,
+      endPly,
+      color,
+      idx,
+      usedTitles,
+    );
+    return {
+      id: `${lineId}-c${idx + 1}`,
+      index: idx,
+      title,
+      subtitle,
+      startPly,
+      endPly,
+    };
+  });
+
+  chunks.push({
+    id: `${lineId}-full`,
+    index: chunks.length,
+    title: 'Reto Línea Completa',
+    subtitle: `Las ${totalMoves} jugadas de ${shortName} de memoria`,
+    startPly: 0,
+    endPly: totalPlies,
+    isFullLine: true,
+  });
+
+  return chunks;
 }
 
 export interface CompactLineBlueprint {
@@ -511,7 +690,7 @@ export function hydrateOpeningLine(bp: CompactLineBlueprint): OpeningLine {
     theoryEndLabel: `Jugada ${totalMoves} (${totalPlies} semijugadas) · Stockfish 19 (${evalStr})`,
     plans: bp.plans,
     rawMoves: bp.verifiedMoves,
-    chunks: buildStandardChunks(bp.id, bp.shortName, totalPlies),
+    chunks: buildStandardChunks(bp.id, bp.shortName, bp.verifiedMoves, bp.color),
   } as OpeningLine;
 
   // Lazy-memoize rich move narration on first access of this specific line.

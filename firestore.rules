@@ -13,9 +13,9 @@ rules_version = '2';
 // Document ID: {userId} (Firebase Auth UID)
 // Operations: Owner-only get, create, update, delete; list DENIED.
 // Required fields: uid, updatedAt.
-// Optional/nullable fields: All other 24 whitelisted profile & settings keys
+// Optional/nullable fields: All other 30 whitelisted profile & settings keys
 //   (resilient across cached PWA versions and optional settings evolution).
-// Fields (26-key strict top-level whitelist):
+// Fields (32-key strict top-level whitelist):
 //   - uid: string (required, immutable once set, == userId, 1..128 chars)
 //   - schemaVersion: number | null (optional, 1..1000)
 //   - theme: string | null (optional, enum: 'light' | 'dark')
@@ -39,13 +39,19 @@ rules_version = '2';
 //   - puzzleRating: number | null (optional, 100..4000)
 //   - puzzlesSolvedCount: number | null (optional, 0..10000000)
 //   - activeRepertoireIds: list<string> | null (optional, size <= 50, items 1..64 chars)
+//   - favoriteLineIds: list<string> | null (optional, size <= 200, items 1..80 chars)
+//   - aiProvider: string | null (optional, enum: 'off' | 'gemini' | 'groq')
+//   - geminiApiKey: string | null (optional, 0..200 chars; owner-only private setting)
+//   - geminiModel: string | null (optional, 0..80 chars)
+//   - groqApiKey: string | null (optional, 0..200 chars; owner-only private setting)
+//   - groqModel: string | null (optional, 0..80 chars)
 //   - lichessProfile: map | null (optional, size <= 15; username 0..64, optional HTTP(S) avatar <= 512)
 //   - chessComProfile: map | null (optional, size <= 15; username 0..64, optional HTTP(S) avatar <= 512)
 //   - updatedAt: number (required, positive epoch ms: 0 < updatedAt <= 9999999999999)
 //
 // ---------------------------------------------------------------
 // Subcollection: /users/{userId}/sync/{docId}
-// Document ID: Strictly 'progress' or 'puzzles' only.
+// Document ID: Strictly 'progress', 'puzzles', or 'customLines' only.
 // Operations: Owner-only get, create, update, delete; list DENIED.
 // Note: Read/written in parallel with /users/{userId} during offline-first
 //       initial sync, so parent document existence is intentionally not required.
@@ -62,6 +68,12 @@ rules_version = '2';
 // Fields (strict 3-key whitelist; uid & updatedAt required):
 //   - uid: string (required, immutable once set, == userId, 1..128 chars)
 //   - solvedIds: list<string> | null (optional, size <= 12000, items 1..64 chars)
+//   - updatedAt: number (required, positive epoch ms)
+//
+// Document: /users/{userId}/sync/customLines
+// Fields (strict 3-key whitelist; uid & updatedAt required):
+//   - uid: string (required, immutable once set, == userId, 1..128 chars)
+//   - lines: list<map> | null (optional, size <= 150) - UserCustomLine snapshots
 //   - updatedAt: number (required, positive epoch ms)
 //
 // ===============================================================
@@ -181,6 +193,11 @@ service cloud.firestore {
       return v == null || (v is string && v in ['light', 'dark']);
     }
 
+    // Validate optional/nullable AI coach provider enum ('off' | 'gemini' | 'groq')
+    function optAiProvider(v) {
+      return v == null || (v is string && v in ['off', 'gemini', 'groq']);
+    }
+
     // Validate optional/nullable avatar URL (null, empty string, or safe HTTP(S) URL <= 512 chars)
     function optAvatarUrl(url) {
       return url == null || url == '' || isValidUrl(url);
@@ -227,6 +244,12 @@ service cloud.firestore {
         'puzzleRating',
         'puzzlesSolvedCount',
         'activeRepertoireIds',
+        'favoriteLineIds',
+        'aiProvider',
+        'geminiApiKey',
+        'geminiModel',
+        'groqApiKey',
+        'groqModel',
         'lichessProfile',
         'chessComProfile',
         'updatedAt'
@@ -260,14 +283,20 @@ service cloud.firestore {
              optNum(data.get('puzzleRating', null), 100, 4000) &&
              optNum(data.get('puzzlesSolvedCount', null), 0, 10000000) &&
              optStrList(data.get('activeRepertoireIds', null), 50, 1, 64) &&
+             optStrList(data.get('favoriteLineIds', null), 200, 1, 80) &&
+             optAiProvider(data.get('aiProvider', null)) &&
+             optStrMax(data.get('geminiApiKey', null), 200) &&
+             optStrMax(data.get('geminiModel', null), 80) &&
+             optStrMax(data.get('groqApiKey', null), 200) &&
+             optStrMax(data.get('groqModel', null), 80) &&
              optPlatformProfile(data.get('lichessProfile', null)) &&
              optPlatformProfile(data.get('chessComProfile', null)) &&
              isValidEpochMs(data.updatedAt);
     }
 
-    // Restrict /users/{userId}/sync/{docId} to the two permitted snapshot IDs
+    // Restrict /users/{userId}/sync/{docId} to the three permitted snapshot IDs
     function isValidSyncDocId(docId) {
-      return docId == 'progress' || docId == 'puzzles';
+      return docId == 'progress' || docId == 'puzzles' || docId == 'customLines';
     }
 
     // Validate /users/{userId}/sync/progress snapshot document
@@ -301,10 +330,25 @@ service cloud.firestore {
              isValidEpochMs(data.updatedAt);
     }
 
+    // Validate /users/{userId}/sync/customLines snapshot document
+    function isValidCustomLinesSyncDoc(data, userId) {
+      let allowedKeys = ['uid', 'lines', 'updatedAt'];
+
+      return hasOnlyAllowedFields(data, allowedKeys) &&
+             hasRequiredFields(data, ['uid', 'updatedAt']) &&
+             data.uid is string &&
+             data.uid == userId &&
+             data.uid.size() > 0 &&
+             data.uid.size() <= 128 &&
+             optMapList(data.get('lines', null), 150) &&
+             isValidEpochMs(data.updatedAt);
+    }
+
     // Dispatch validator for /users/{userId}/sync/{docId}
     function isValidSyncDoc(docId, data, userId) {
       return (docId == 'progress' && isValidProgressSyncDoc(data, userId)) ||
-             (docId == 'puzzles' && isValidPuzzlesSyncDoc(data, userId));
+             (docId == 'puzzles' && isValidPuzzlesSyncDoc(data, userId)) ||
+             (docId == 'customLines' && isValidCustomLinesSyncDoc(data, userId));
     }
 
     // ===============================================================
@@ -324,7 +368,7 @@ service cloud.firestore {
       allow delete: if isOwner(userId) &&
                        (resource == null || isDocOwner(userId));
 
-      // Private per-user sync snapshots ('progress' and 'puzzles' only)
+      // Private per-user sync snapshots ('progress', 'puzzles', and 'customLines' only)
       match /sync/{docId} {
         allow get: if isOwner(userId) && isValidSyncDocId(docId);
         allow list: if false;

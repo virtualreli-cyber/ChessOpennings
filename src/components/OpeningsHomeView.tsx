@@ -1,19 +1,59 @@
 import { useMemo, useState } from 'react';
-import { Check, Plus, Search, Sparkles, X } from 'lucide-react';
+import {
+  Check,
+  FileText,
+  GitBranch,
+  Play,
+  Plus,
+  Search,
+  Sparkles,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { MiniBoardPreview } from './MiniBoardPreview';
 import { MasteryInfoModal, type MasteryInfoTarget } from './MasteryInfoModal';
-import { BLACK_REPERTOIRES, WHITE_REPERTOIRES } from '../data/openings/repertoires';
+import { OpeningTreeClassModal } from './OpeningTreeClassModal';
+import { SaveCustomLineModal } from './SaveCustomLineModal';
+import {
+  BLACK_REPERTOIRES,
+  findOpeningLineById,
+  findRepertoireById,
+  WHITE_REPERTOIRES,
+} from '../data/openings/repertoires';
+import {
+  buildRepertoireWithCustomLines,
+  buildScratchRepertoire,
+  hydrateCustomUserLine,
+} from '../engine/customLines';
 import { getPositionAtPly } from '../engine/chessNotation';
-import { computeRepertoirePositionStats } from '../engine/srsEngine';
+import { computeLineMastery, computeRepertoirePositionStats } from '../engine/srsEngine';
 import { useBackHandler } from '../engine/backNavigation';
-import type { ChunkProgress, OpeningRepertoire, PieceColor } from '../types/chess';
+import {
+  resolveAiProvider,
+  type AppSettings,
+  type ChunkProgress,
+  type OpeningLine,
+  type OpeningRepertoire,
+  type PieceColor,
+  type UserCustomLine,
+} from '../types/chess';
 
 interface OpeningsHomeViewProps {
   activeRepertoireIds: string[];
+  favoriteLineIds?: string[];
+  customLines?: UserCustomLine[];
+  settings: AppSettings;
   progressMap: Map<string, ChunkProgress>;
   savedQuizRemainingGlobal?: number;
   onToggleActiveRepertoire: (repertoireId: string) => void;
   onOpenRepertoire: (repertoireId: string) => void;
+  onOpenLine?: (line: OpeningLine) => void;
+  onToggleFavoriteLine?: (lineId: string) => void;
+  onSaveCustomLine?: (custom: UserCustomLine, trainNow: boolean) => Promise<void> | void;
+  onDeleteCustomLine?: (lineId: string) => void;
+  onNarrateCustomLine?: (custom: UserCustomLine) => Promise<void>;
+  onOpenSettings?: () => void;
   onLaunchQuickMastery: () => void;
 }
 
@@ -82,16 +122,75 @@ function getCoverPreview(rep: OpeningRepertoire): { fen: string; lastMove?: [str
  */
 export function OpeningsHomeView({
   activeRepertoireIds,
+  favoriteLineIds = [],
+  customLines = [],
+  settings,
   progressMap,
   savedQuizRemainingGlobal = 0,
   onToggleActiveRepertoire,
   onOpenRepertoire,
+  onOpenLine,
+  onToggleFavoriteLine,
+  onSaveCustomLine,
+  onDeleteCustomLine,
+  onNarrateCustomLine,
+  onOpenSettings,
   onLaunchQuickMastery,
 }: OpeningsHomeViewProps) {
   const [masteryTarget, setMasteryTarget] = useState<MasteryInfoTarget | null>(null);
   const [catalogColor, setCatalogColor] = useState<PieceColor | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [scratchColorPicker, setScratchColorPicker] = useState(false);
+  const [scratchTreeColor, setScratchTreeColor] = useState<PieceColor | null>(null);
+  const [pgnModalOpen, setPgnModalOpen] = useState(false);
+  const [treeLineTarget, setTreeLineTarget] = useState<{
+    repertoire: OpeningRepertoire;
+    lineId: string;
+  } | null>(null);
+  const [narratingId, setNarratingId] = useState<string | null>(null);
   const [nowMs] = useState(() => Date.now());
+
+  const geminiActive =
+    resolveAiProvider(settings) === 'gemini' && Boolean(settings.geminiApiKey?.trim());
+
+  const hydratedCustomLines = useMemo(
+    () => customLines.map((cl) => ({ raw: cl, line: hydrateCustomUserLine(cl) })),
+    [customLines],
+  );
+  const customById = useMemo(
+    () => new Map(hydratedCustomLines.map((item) => [item.raw.id, item])),
+    [hydratedCustomLines],
+  );
+  const resolveAugmentedRepertoire = (
+    repertoireId: string,
+    color: PieceColor,
+  ): OpeningRepertoire => {
+    const base = findRepertoireById(repertoireId);
+    return base
+      ? buildRepertoireWithCustomLines(base, customLines)
+      : buildScratchRepertoire(color, customLines);
+  };
+
+  const favoriteItems = useMemo(() => {
+    const out: Array<{ line: OpeningLine; isCustom: boolean; repName: string; rep: OpeningRepertoire }> = [];
+    for (const id of favoriteLineIds) {
+      const custom = customById.get(id);
+      if (custom) {
+        const rep = resolveAugmentedRepertoire(custom.raw.repertoireId, custom.raw.color);
+        out.push({ line: custom.line, isCustom: true, repName: rep.name, rep });
+        continue;
+      }
+      const official = findOpeningLineById(id);
+      if (official) {
+        const base = findRepertoireById(official.repertoireId);
+        if (base) {
+          const rep = buildRepertoireWithCustomLines(base, customLines);
+          out.push({ line: official, isCustom: false, repName: rep.name, rep });
+        }
+      }
+    }
+    return out;
+  }, [favoriteLineIds, customById, customLines]);
 
   useBackHandler(Boolean(catalogColor), () => setCatalogColor(null));
 
@@ -124,10 +223,11 @@ export function OpeningsHomeView({
       for (const r of list) needed.add(r);
     }
     for (const rep of needed) {
-      map.set(rep.id, computeRepertoirePositionStats(rep, progressMap, nowMs));
+      const augmented = buildRepertoireWithCustomLines(rep, customLines);
+      map.set(rep.id, computeRepertoirePositionStats(augmented, progressMap, nowMs));
     }
     return map;
-  }, [visibleWhite, visibleBlack, catalogColor, progressMap, nowMs]);
+  }, [visibleWhite, visibleBlack, catalogColor, customLines, progressMap, nowMs]);
 
   const catalogRepertoires = useMemo(() => {
     if (!catalogColor) return [];
@@ -226,6 +326,228 @@ export function OpeningsHomeView({
 
   return (
     <div className="w-full max-w-[680px] mx-auto px-3 pt-3 pb-24 space-y-5">
+      {/* Section: MIS LÍNEAS Y FAVORITAS (always accessible creation + personal library) */}
+      <section className="lotus-card rounded-2xl p-3.5 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5">
+            <Star className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
+            <h2 className="text-sm font-black tracking-tight">Mis líneas y favoritas</h2>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {onSaveCustomLine && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setScratchColorPicker((v) => !v)}
+                  className="px-2.5 py-1.5 rounded-xl lotus-btn-orange text-[11px] font-black inline-flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" strokeWidth={3} />
+                  Crear desde 0
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPgnModalOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-[var(--inset)] text-[var(--ink-70)] text-[11px] font-black inline-flex items-center gap-1"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  PGN
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {scratchColorPicker && (
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setScratchColorPicker(false);
+                setScratchTreeColor('w');
+              }}
+              className="py-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] text-xs font-black transition"
+            >
+              ♔ Crear con Blancas
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setScratchColorPicker(false);
+                setScratchTreeColor('b');
+              }}
+              className="py-2 rounded-xl bg-[var(--inset)] hover:bg-[var(--orange-soft)] text-xs font-black transition"
+            >
+              ♚ Crear con Negras
+            </button>
+          </div>
+        )}
+
+        {favoriteItems.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-black uppercase tracking-wider text-[var(--ink-50)]">
+              Favoritas ({favoriteItems.length})
+            </div>
+            <div className="space-y-1.5">
+              {favoriteItems.map(({ line, isCustom, repName, rep }) => {
+                const lm = computeLineMastery(line, progressMap, nowMs);
+                return (
+                  <div
+                    key={`fav-${line.id}`}
+                    className="rounded-xl bg-[var(--inset)]/55 border border-[var(--border)] px-3 py-2 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-black flex items-center gap-1.5 flex-wrap">
+                        <span className="truncate">{line.shortName}</span>
+                        {isCustom && (
+                          <span className="px-1 rounded bg-[#7C3AED]/15 text-[#7C3AED] text-[9px] font-black">
+                            Tuya
+                          </span>
+                        )}
+                        <span className="text-[10px] font-bold text-[var(--ink-50)] num-t">
+                          {lm.stepsOutOf10}/10
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-[var(--ink-50)] truncate">
+                        {line.color === 'w' ? '♔' : '♚'} {repName}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setTreeLineTarget({ repertoire: rep, lineId: line.id })}
+                        className="p-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[#2563EB]"
+                        title="Abrir en Árbol"
+                      >
+                        <GitBranch className="w-3.5 h-3.5" />
+                      </button>
+                      {onOpenLine && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenLine(line)}
+                          className="p-1.5 rounded-lg lotus-btn-orange"
+                          title="Entrenar"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                        </button>
+                      )}
+                      {onToggleFavoriteLine && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleFavoriteLine(line.id)}
+                          className="p-1.5 rounded-lg text-amber-500 hover:bg-[var(--surface)]"
+                          title="Quitar de favoritas"
+                        >
+                          <Star className="w-3.5 h-3.5 fill-current" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {hydratedCustomLines.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-black uppercase tracking-wider text-[var(--ink-50)]">
+              Tus líneas guardadas ({hydratedCustomLines.length})
+            </div>
+            <div className="space-y-1.5">
+              {hydratedCustomLines.map(({ raw, line }) => {
+                const lm = computeLineMastery(line, progressMap, nowMs);
+                const rep = resolveAugmentedRepertoire(raw.repertoireId, raw.color);
+                const isNarrating = narratingId === raw.id;
+                return (
+                  <div
+                    key={raw.id}
+                    className="rounded-xl bg-[var(--inset)]/55 border border-[var(--border)] px-3 py-2 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-black flex items-center gap-1.5 flex-wrap">
+                          <span className="truncate">{line.shortName}</span>
+                          <span className="px-1 rounded bg-[#7C3AED]/15 text-[#7C3AED] text-[9px] font-black">
+                            Tuya
+                          </span>
+                          <span className="text-[10px] font-bold text-[var(--ink-50)] num-t">
+                            {lm.stepsOutOf10}/10
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-[var(--ink-50)] truncate">
+                          {raw.color === 'w' ? '♔ Blancas' : '♚ Negras'} · {raw.moves.length} semijug.
+                          {raw.aiNarratedBy ? ' · Narrada con IA' : ''}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setTreeLineTarget({ repertoire: rep, lineId: line.id })}
+                          className="p-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[#2563EB]"
+                          title="Abrir en Árbol"
+                        >
+                          <GitBranch className="w-3.5 h-3.5" />
+                        </button>
+                        {onOpenLine && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenLine(line)}
+                            className="p-1.5 rounded-lg lotus-btn-orange"
+                            title="Entrenar"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                          </button>
+                        )}
+                        {onDeleteCustomLine && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`¿Eliminar tu línea «${line.shortName}»?`)) {
+                                onDeleteCustomLine(raw.id);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg text-[var(--ink-50)] hover:text-[#E53935]"
+                            title="Eliminar"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {!raw.aiNarratedBy && geminiActive && onNarrateCustomLine && (
+                      <button
+                        type="button"
+                        disabled={isNarrating}
+                        onClick={async () => {
+                          setNarratingId(raw.id);
+                          try {
+                            await onNarrateCustomLine(raw);
+                          } finally {
+                            setNarratingId(null);
+                          }
+                        }}
+                        className="text-[10.5px] font-black text-[#2563EB] inline-flex items-center gap-1 hover:underline disabled:opacity-50"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        {isNarrating ? 'Narrando con Gemini…' : 'Generar narración con Gemini'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {favoriteItems.length === 0 && hydratedCustomLines.length === 0 && (
+          <p className="text-[11px] text-[var(--ink-50)] leading-snug">
+            Marca cualquier línea con <strong>★</strong> para tenerla aquí a mano, o crea la tuya
+            desde 0, derivando una apertura del Árbol o pegando un PGN.
+          </p>
+        )}
+      </section>
+
       {/* Section: BLANCAS (Active / Studied Openings + Add Card) */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
@@ -410,6 +732,54 @@ export function OpeningsHomeView({
 
       {masteryTarget && (
         <MasteryInfoModal target={masteryTarget} onClose={() => setMasteryTarget(null)} />
+      )}
+
+      {scratchTreeColor && (
+        <OpeningTreeClassModal
+          repertoire={buildScratchRepertoire(scratchTreeColor, customLines)}
+          settings={settings}
+          progressMap={progressMap}
+          isScratchMode
+          favoriteLineIds={favoriteLineIds}
+          onToggleFavoriteLine={onToggleFavoriteLine}
+          onSaveCustomLine={onSaveCustomLine}
+          onClose={() => setScratchTreeColor(null)}
+          onPracticeLine={(line) => {
+            setScratchTreeColor(null);
+            onOpenLine?.(line);
+          }}
+          onOpenSettings={onOpenSettings}
+        />
+      )}
+
+      {treeLineTarget && (
+        <OpeningTreeClassModal
+          repertoire={treeLineTarget.repertoire}
+          settings={settings}
+          progressMap={progressMap}
+          initialLineId={treeLineTarget.lineId}
+          initialPlyIndex={0}
+          favoriteLineIds={favoriteLineIds}
+          onToggleFavoriteLine={onToggleFavoriteLine}
+          onSaveCustomLine={onSaveCustomLine}
+          onClose={() => setTreeLineTarget(null)}
+          onPracticeLine={(line) => {
+            setTreeLineTarget(null);
+            onOpenLine?.(line);
+          }}
+          onOpenSettings={onOpenSettings}
+        />
+      )}
+
+      {pgnModalOpen && onSaveCustomLine && (
+        <SaveCustomLineModal
+          allowPgnPaste
+          defaultColor="w"
+          origin="pgn"
+          settings={settings}
+          onSaved={onSaveCustomLine}
+          onClose={() => setPgnModalOpen(false)}
+        />
       )}
     </div>
   );

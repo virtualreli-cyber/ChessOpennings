@@ -10,7 +10,11 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react';
-import { ALL_OPENING_LINES, ALL_REPERTOIRES, findChunkById } from '../data/openings/repertoires';
+import { ALL_REPERTOIRES } from '../data/openings/repertoires';
+import {
+  buildAllRepertoiresWithCustomLines,
+  findAnyChunkById,
+} from '../engine/customLines';
 import {
   buildDailyWorkoutQueue,
   computeGlobalPositionStats,
@@ -23,12 +27,14 @@ import type {
   MistakeRecord,
   OpeningLine,
   TheoryChunk,
+  UserCustomLine,
 } from '../types/chess';
 
 interface DailyWorkoutViewProps {
   settings: AppSettings;
   progressMap: Map<string, ChunkProgress>;
   mistakes: MistakeRecord[];
+  customLines?: UserCustomLine[];
   onStartDrill: (line: OpeningLine, chunk: TheoryChunk, mode?: 'briefing' | 'study' | 'drill') => void;
   onLaunchMasterySession: (kind: 'mastery' | 'rank_test') => void;
   onGoToOpenings: () => void;
@@ -40,6 +46,7 @@ export function DailyWorkoutView({
   settings,
   progressMap,
   mistakes,
+  customLines = [],
   onStartDrill,
   onLaunchMasterySession,
   onGoToOpenings,
@@ -48,14 +55,23 @@ export function DailyWorkoutView({
 }: DailyWorkoutViewProps) {
   const nowMs = Date.now();
 
+  const allRepertoires = useMemo(
+    () => buildAllRepertoiresWithCustomLines(customLines),
+    [customLines],
+  );
+  const allLines = useMemo(
+    () => allRepertoires.flatMap((r) => r.lines),
+    [allRepertoires],
+  );
+
   const queue = useMemo(
-    () => buildDailyWorkoutQueue(ALL_OPENING_LINES, progressMap, nowMs),
-    [progressMap, nowMs],
+    () => buildDailyWorkoutQueue(allLines, progressMap, nowMs),
+    [allLines, progressMap, nowMs],
   );
 
   const globalPos = useMemo(
-    () => computeGlobalPositionStats(ALL_REPERTOIRES, progressMap, nowMs),
-    [progressMap, nowMs],
+    () => computeGlobalPositionStats(allRepertoires, progressMap, nowMs),
+    [allRepertoires, progressMap, nowMs],
   );
 
   const rank = useMemo(
@@ -171,7 +187,7 @@ export function DailyWorkoutView({
 
           <div className="space-y-2">
             {mistakes.slice(0, 4).map((m) => {
-              const target = findChunkById(m.chunkId);
+              const target = findAnyChunkById(m.chunkId, customLines);
               if (!target) return null;
               return (
                 <button
@@ -241,6 +257,11 @@ export function DailyWorkoutView({
                   <span className="text-[10px] font-bold text-[var(--ink-50)] num-t">
                     {item.effectiveSteps}/10 · {item.line.eco}
                   </span>
+                  {item.line.isCustomUserLine && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#7C3AED]/15 text-[#7C3AED] text-[9.5px] font-black">
+                      Tuya
+                    </span>
+                  )}
                 </div>
                 <div className="text-sm font-black mt-1 leading-snug break-words">{item.line.shortName}</div>
                 <div className="text-xs text-[var(--ink-70)] leading-snug">
@@ -270,7 +291,7 @@ export function DailyWorkoutView({
           <BookOpen className="w-5 h-5 text-[#C6283B]" />
           <div className="text-xs sm:text-sm font-black">Aperturas</div>
           <div className="text-[10.5px] text-[var(--ink-50)]">
-            {ALL_REPERTOIRES.length} · {ALL_OPENING_LINES.length} líneas
+            {ALL_REPERTOIRES.length} · {allLines.length} líneas
           </div>
         </button>
 

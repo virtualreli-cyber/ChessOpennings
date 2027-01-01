@@ -627,3 +627,114 @@ export function buildDailyWorkoutQueue(
     ...nextNew.slice(0, 3),
   ].slice(0, 6);
 }
+
+// ============================================================================
+// LINE / BRANCH STUDY STATUS HELPERS (Tree Progress Badges & Recommendations)
+// ============================================================================
+
+export type LineStudyStatus = 'completed' | 'in_progress' | 'unstarted';
+
+/**
+ * Classifies a line's study state:
+ * - 'completed': full-line final test (`isFullLine`) has been practiced at least once.
+ * - 'in_progress': at least one chunk has been started, but final test is not yet completed.
+ * - 'unstarted': no chunk in the line has been practiced yet.
+ */
+export function getLineStudyStatus(
+  line: OpeningLine,
+  progressMap: Map<string, ChunkProgress>,
+): LineStudyStatus {
+  const fullChunk = line.chunks.find((c) => c.isFullLine);
+  if (fullChunk) {
+    const fp = progressMap.get(fullChunk.id);
+    if (fp && (fp.repetitions > 0 || (fp.baseMasterySteps ?? 0) >= 2)) {
+      return 'completed';
+    }
+  }
+  for (const c of line.chunks) {
+    const p = progressMap.get(c.id);
+    if (p && (p.repetitions > 0 || (p.baseMasterySteps ?? 0) > 0)) {
+      return 'in_progress';
+    }
+  }
+  return 'unstarted';
+}
+
+export interface BranchStudySummary {
+  status: LineStudyStatus;
+  completedCount: number;
+  inProgressCount: number;
+  unstartedCount: number;
+  totalCount: number;
+  avgMasterySteps: number;
+  needsReview: boolean;
+}
+
+/**
+ * Aggregates study status & average 0..10 mastery across any tree node/edge's `lineIds`.
+ */
+export function computeBranchStudySummary(
+  lineIds: string[],
+  linesById: Map<string, OpeningLine>,
+  progressMap: Map<string, ChunkProgress>,
+  nowMs = Date.now(),
+): BranchStudySummary {
+  let completedCount = 0;
+  let inProgressCount = 0;
+  let unstartedCount = 0;
+  let sumSteps = 0;
+  let totalCount = 0;
+  let needsReview = false;
+
+  for (const id of lineIds) {
+    const line = linesById.get(id);
+    if (!line) continue;
+    totalCount += 1;
+    const st = getLineStudyStatus(line, progressMap);
+    if (st === 'completed') completedCount += 1;
+    else if (st === 'in_progress') inProgressCount += 1;
+    else unstartedCount += 1;
+
+    const lm = computeLineMastery(line, progressMap, nowMs);
+    sumSteps += lm.stepsOutOf10;
+    if (lm.needsReview) needsReview = true;
+  }
+
+  const status: LineStudyStatus =
+    totalCount > 0 && completedCount === totalCount
+      ? 'completed'
+      : completedCount === 0 && inProgressCount === 0
+        ? 'unstarted'
+        : 'in_progress';
+
+  return {
+    status,
+    completedCount,
+    inProgressCount,
+    unstartedCount,
+    totalCount,
+    avgMasterySteps: totalCount > 0 ? Math.round(sumSteps / totalCount) : 0,
+    needsReview,
+  };
+}
+
+/**
+ * Picks the MOST BASIC (lowest `difficultyOrder`) line in a repertoire that has not yet
+ * completed its full-line final test.
+ */
+export function pickNextUnstudiedLine(
+  repertoire: OpeningRepertoire,
+  progressMap: Map<string, ChunkProgress>,
+  excludeLineId?: string,
+): OpeningLine | null {
+  const sorted = [...repertoire.lines].sort(
+    (a, b) => (a.difficultyOrder ?? 99) - (b.difficultyOrder ?? 99),
+  );
+  for (const line of sorted) {
+    if (excludeLineId && line.id === excludeLineId) continue;
+    if (getLineStudyStatus(line, progressMap) !== 'completed') {
+      return line;
+    }
+  }
+  return null;
+}

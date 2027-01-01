@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
+  BookmarkPlus,
   BookOpen,
   Check,
   ChevronLeft,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import { ChessBoard, type BoardSquareBadgeKind } from './ChessBoard';
 import { EvalBar } from './EvalBar';
+import { SaveCustomLineModal } from './SaveCustomLineModal';
 import { stockfish } from '../engine/stockfishService';
 import { useBackHandler } from '../engine/backNavigation';
 import {
@@ -42,10 +44,12 @@ import { soundEngine } from '../engine/soundEngine';
 import type {
   AnalyzedGameRecord,
   AnalyzedMove,
+  AppSettings,
   CoachArrow,
   MoveClassification,
   PieceColor,
   PositionAnalysis,
+  UserCustomLine,
 } from '../types/chess';
 
 export const LICHESS_CLASS_META: Record<
@@ -132,6 +136,8 @@ interface UnifiedLichessAnalyzerProps {
   title?: string;
   subtitle?: string;
   depth: number;
+  settings?: AppSettings;
+  onSaveCustomLine?: (custom: UserCustomLine, trainNow: boolean) => Promise<void> | void;
   /** When embedded inside a page tab instead of a full-screen modal */
   embedded?: boolean;
   onClose?: () => void;
@@ -259,10 +265,13 @@ export function UnifiedLichessAnalyzer({
   title,
   subtitle,
   depth,
+  settings,
+  onSaveCustomLine,
   embedded = false,
   onClose,
 }: UnifiedLichessAnalyzerProps) {
   const defaultOrientation: PieceColor = initialOrientation ?? record?.userColor ?? 'w';
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
 
   useBackHandler(Boolean(onClose), () => {
     onClose?.();
@@ -319,6 +328,25 @@ export function UnifiedLichessAnalyzer({
   const [explorerDb, setExplorerDb] = useState<'masters' | 'lichess'>('masters');
   const [explorerData, setExplorerData] = useState<ExplorerPositionResult | null>(null);
   const [explorerLoading, setExplorerLoading] = useState(false);
+
+  // Build exact sequence from ply 0 (supports mainline + live explored variation branch)
+  const sequenceToSave = useMemo<Array<{ san: string; evalCp: number }>>(() => {
+    const base: Array<{ san: string; evalCp: number }> = [];
+    if (record) {
+      const cut = variationBranch ? variationBranch.anchorPly : mainPly;
+      for (let i = 0; i < Math.min(cut, record.moves.length); i++) {
+        base.push({ san: record.moves[i].san, evalCp: record.moves[i].evalAfterCp });
+      }
+    }
+    if (variationBranch) {
+      for (let i = 0; i <= variationBranch.cursor; i++) {
+        const node = variationBranch.nodes[i];
+        if (!node) break;
+        base.push({ san: node.san, evalCp: 0 });
+      }
+    }
+    return base;
+  }, [record, mainPly, variationBranch]);
 
   // "Aprender de tus errores" state
   const userMistakes = useMemo<AnalyzedMove[]>(() => {
@@ -887,8 +915,20 @@ export function UnifiedLichessAnalyzer({
               </div>
             </div>
 
-            {/* Right Quick Tools: Threat (⚡), Mistakes drill, Engine Settings (⚙) */}
+            {/* Right Quick Tools: Save line, Threat (⚡), Mistakes drill, Engine Settings (⚙) */}
             <div className="flex items-center gap-1 shrink-0">
+              {onSaveCustomLine && settings && sequenceToSave.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setSaveModalOpen(true)}
+                  className="px-2 py-1 rounded-lg bg-[#FF6600] text-white text-[10px] font-black inline-flex items-center gap-1"
+                  title="Guardar esta secuencia desde jugada 0 como línea propia"
+                >
+                  <BookmarkPlus className="w-3 h-3" />
+                  <span className="hidden sm:inline">Guardar</span>
+                </button>
+              )}
+
               {record && userMistakes.length > 0 && (
                 <button
                   type="button"
@@ -1661,6 +1701,18 @@ export function UnifiedLichessAnalyzer({
           </button>
         </div>
       </footer>
+
+      {saveModalOpen && onSaveCustomLine && settings && sequenceToSave.length >= 2 && (
+        <SaveCustomLineModal
+          moves={sequenceToSave}
+          defaultColor={record?.userColor ?? orientation}
+          origin="imported_game"
+          initialCutPlies={Math.min(30, sequenceToSave.length)}
+          settings={settings}
+          onSaved={onSaveCustomLine}
+          onClose={() => setSaveModalOpen(false)}
+        />
+      )}
     </div>
   );
 }
