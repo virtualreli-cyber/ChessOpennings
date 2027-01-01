@@ -2133,4 +2133,63 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(winner?.deletedAt).toBe(5000);
     expect(winner?.updatedAt).toBe(5000);
   });
+
+  it('builds direct Gemini diagnostics highlighting material loss and missed advantage', async () => {
+    const { buildGeminiBranchDiagnostics, buildGeminiWhatIfPrompt } = await import(
+      '../services/geminiNarratorService'
+    );
+
+    // 1. Material blunder: 1. e4 e5 2. Nf3 Nc6 3. Nxe5?? Nxe5 (White loses knight for pawn = -2)
+    const c1 = new Chess();
+    c1.move('e4');
+    c1.move('e5');
+    c1.move('Nf3');
+    c1.move('Nc6');
+    const fenBeforeBlunder = c1.fen();
+    const blunderBranch = buildWhatIfBranchFromPv({
+      fenBefore: fenBeforeBlunder,
+      playedFrom: 'f3',
+      playedTo: 'e5',
+      baselineEvalCp: 25,
+      pvUcis: ['c6e5'],
+      evalAfterCp: -320,
+      mateAfter: null,
+      depth: 14,
+      anchorLabel: 'Prueba',
+    })!;
+    expect(blunderBranch).toBeTruthy();
+
+    const diagBlunder = buildGeminiBranchDiagnostics(blunderBranch);
+    expect(diagBlunder.netMaterialDeltaForDeviator).toBe(-2);
+    expect(diagBlunder.materialSummary).toContain('PÉRDIDA DE MATERIAL');
+    expect(diagBlunder.evalSwingSummary).toContain('ERROR GRAVE');
+
+    const promptBlunder = buildGeminiWhatIfPrompt(blunderBranch, 'Apertura Española', 'w');
+    expect(promptBlunder.userPrompt).toContain('PÉRDIDA DE MATERIAL');
+    expect(promptBlunder.userPrompt).toContain('ERROR GRAVE');
+    expect(promptBlunder.systemText).toContain('VENTAJA o DESVENTAJA');
+
+    // 2. Missed advantage opportunity: White had +160 and slips to +15 with no material change
+    const c2 = new Chess();
+    c2.move('e4');
+    c2.move('e5');
+    const fenBeforeMissed = c2.fen();
+    const missedBranch = buildWhatIfBranchFromPv({
+      fenBefore: fenBeforeMissed,
+      playedFrom: 'g1',
+      playedTo: 'f3',
+      baselineEvalCp: 160,
+      pvUcis: ['b8c6'],
+      evalAfterCp: 15,
+      mateAfter: null,
+      depth: 14,
+      anchorLabel: 'Prueba',
+    })!;
+    expect(missedBranch).toBeTruthy();
+
+    const diagMissed = buildGeminiBranchDiagnostics(missedBranch);
+    expect(diagMissed.netMaterialDeltaForDeviator).toBe(0);
+    expect(diagMissed.materialSummary).toContain('Sin cambio neto de material');
+    expect(diagMissed.evalSwingSummary).toContain('OPORTUNIDAD PERDIDA');
+  });
 });

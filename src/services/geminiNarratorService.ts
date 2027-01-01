@@ -12,7 +12,7 @@ import {
 import type { PieceColor, StrategicPlans, UserCustomLine } from '../types/chess';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-const CACHE_KEY = 'chessopennings_gemini_cache_v1';
+const CACHE_KEY = 'chessopennings_gemini_cache_v2';
 const MAX_CACHE_ENTRIES = 250;
 const MODEL_DISCOVERY_TTL_MS = 10 * 60 * 1000;
 const EXCLUDED_MODEL_RE = /embedding|imagen|veo|tts|audio|robotics|computer-use|aqa|vision-only|gemma/i;
@@ -24,6 +24,274 @@ const CAPTURED_PIECE_ES: Record<string, string> = {
   r: 'torre',
   q: 'dama',
 };
+
+const PIECE_VALUE: Record<string, number> = {
+  p: 1,
+  n: 3,
+  b: 3,
+  r: 5,
+  q: 9,
+};
+
+function computeSideMaterial(chess: Chess, color: PieceColor): number {
+  let total = 0;
+  for (const row of chess.board()) {
+    for (const sq of row) {
+      if (sq && sq.color === color) {
+        total += PIECE_VALUE[sq.type] ?? 0;
+      }
+    }
+  }
+  return total;
+}
+
+function getMaterialBalanceForColor(fen: string, color: PieceColor): number {
+  try {
+    const chess = new Chess(fen);
+    const opp: PieceColor = color === 'w' ? 'b' : 'w';
+    return computeSideMaterial(chess, color) - computeSideMaterial(chess, opp);
+  } catch {
+    return 0;
+  }
+}
+
+function countDoubledPawnsByColor(fen: string): { w: number; b: number } {
+  const counts = { w: 0, b: 0 };
+  try {
+    const chess = new Chess(fen);
+    const filesW = new Map<string, number>();
+    const filesB = new Map<string, number>();
+    for (const row of chess.board()) {
+      for (const sq of row) {
+        if (!sq || sq.type !== 'p') continue;
+        const file = sq.square[0];
+        const map = sq.color === 'w' ? filesW : filesB;
+        map.set(file, (map.get(file) ?? 0) + 1);
+      }
+    }
+    for (const n of filesW.values()) if (n > 1) counts.w += n - 1;
+    for (const n of filesB.values()) if (n > 1) counts.b += n - 1;
+  } catch {
+    // keep zeros
+  }
+  return counts;
+}
+
+function getCastlingRights(fen: string): { w: boolean; b: boolean } {
+  const field = fen.trim().split(/\s+/)[2] ?? '-';
+  return {
+    w: field.includes('K') || field.includes('Q'),
+    b: field.includes('k') || field.includes('q'),
+  };
+}
+
+function describeMaterialDelta(delta: number): string {
+  const abs = Math.abs(delta);
+  if (abs === 1) return '1 punto (≈ un peón)';
+  if (abs === 2) return '2 puntos (≈ pieza menor por peón o dos peones)';
+  if (abs === 3) return '3 puntos (≈ una pieza menor: caballo o alfil)';
+  if (abs === 4) return '4 puntos (≈ pieza menor y peón)';
+  if (abs === 5) return '5 puntos (≈ una torre)';
+  if (abs === 9) return '9 puntos (≈ una dama)';
+  return `${abs} puntos`;
+}
+
+export interface GeminiBranchDiagnostics {
+  materialSummary: string;
+  evalSwingSummary: string;
+  kingSafetySummary: string;
+  pawnStructureSummary: string;
+  netMaterialDeltaForDeviator: number;
+}
+
+/**
+ * Deterministic chess.js + Stockfish telemetry injected into Gemini prompts so the AI
+ * gives direct, concrete coaching focused on material, positional edge, king safety,
+ * or missed opportunities instead of generic filler.
+ */
+export function buildGeminiBranchDiagnostics(branch: WhatIfBranch): GeminiBranchDiagnostics {
+  const deviator = branch.deviator;
+  const moverSign = deviator === 'w' ? 1 : -1;
+  const deviatorEs = deviator === 'w' ? 'blancas' : 'negras';
+  const opponentEs = deviator === 'w' ? 'negras' : 'blancas';
+
+  const startBal = getMaterialBalanceForColor(branch.triggerFenBefore, deviator);
+  const afterTrigFen = branch.steps[0]?.fenAfter ?? branch.triggerFenBefore;
+  const endFen = branch.steps[branch.steps.length - 1]?.fenAfter ?? afterTrigFen;
+  const trigBal = getMaterialBalanceForColor(afterTrigFen, deviator);
+  const endBal = getMaterialBalanceForColor(endFen, deviator);
+  const netDelta = endBal - startBal;
+  const immediateDelta = trigBal - startBal;
+
+  let materialSummary: string;
+  if (netDelta > 0) {
+    materialSummary = `GANANCIA DE MATERIAL para ${deviatorEs}: +${describeMaterialDelta(netDelta)} al final de la secuencia${immediateDelta > 0 ? ` (inmediata: +${describeMaterialDelta(immediateDelta)})` : ''}.`;
+  } else if (netDelta < 0) {
+    materialSummary = `PÉRDIDA DE MATERIAL para ${deviatorEs}: -${describeMaterialDelta(netDelta)} al final de la secuencia${immediateDelta > 0 ? ' (aunque empezó capturando, la réplica lo recupera y sale ganando)' : ''}.`;
+  } else {
+    materialSummary =
+      'Sin cambio neto de material al final de la secuencia (la ventaja o desventaja es posicional, de iniciativa o de seguridad del rey).';
+  }
+
+  const baseForMover = branch.baselineEvalCp * moverSign;
+  const deltaCp = branch.evalDeltaMoverCp;
+  const mateAgainstMover = branch.mateAfter !== null && branch.mateAfter * moverSign < 0;
+  const mateForMover = branch.mateAfter !== null && branch.mateAfter * moverSign > 0;
+  const deltaPawns = `${deltaCp >= 0 ? '+' : ''}${(deltaCp / 100).toFixed(2)}`;
+
+  let evalSwingSummary: string;
+  if (mateAgainstMover) {
+    evalSwingSummary = `ERROR GRAVE: permite mate forzado en contra (${Math.abs(branch.mateAfter!)} jugadas).`;
+  } else if (mateForMover) {
+    evalSwingSummary = `VENTAJA DECISIVA: mantiene o fuerza mate a favor (${Math.abs(branch.mateAfter!)} jugadas).`;
+  } else if (baseForMover >= 75 && deltaCp <= -55) {
+    evalSwingSummary = `OPORTUNIDAD PERDIDA: ${deviatorEs} tenían ventaja clara y ceden ${Math.abs(deltaCp / 100).toFixed(2)} puntos (${deltaPawns} para quien mueve), dejando escapar ocasión de ampliar o consolidar la ventaja.`;
+  } else if (deltaCp <= -180) {
+    evalSwingSummary = `ERROR GRAVE: caída de ${deltaPawns} puntos para ${deviatorEs}.`;
+  } else if (deltaCp <= -80) {
+    evalSwingSummary = `ERROR: concesión clara de ${deltaPawns} puntos para ${deviatorEs}.`;
+  } else if (deltaCp <= -35) {
+    evalSwingSummary = `IMPRECISIÓN: pierde ${Math.abs(deltaCp / 100).toFixed(2)} puntos (${deltaPawns}) — cede iniciativa, tiempo o precisión posicional.`;
+  } else {
+    evalSwingSummary = `JUGADA PRECISA / VÁLIDA (cambio para ${deviatorEs}: ${deltaPawns}): mantiene o mejora su evaluación.`;
+  }
+
+  const startCastle = getCastlingRights(branch.triggerFenBefore);
+  const endCastle = getCastlingRights(endFen);
+  const checksAgainstDev: string[] = [];
+  const checksByDev: string[] = [];
+  for (const st of branch.steps) {
+    try {
+      const c = new Chess(st.fenAfter);
+      if (c.inCheck()) {
+        const lbl = `${formatMoveNumber(st.plyIndex)}${st.sanEs}`;
+        if (st.color === deviator) checksByDev.push(lbl);
+        else checksAgainstDev.push(lbl);
+      }
+    } catch {
+      // ignore invalid fen
+    }
+  }
+  const kingNotes: string[] = [];
+  if (startCastle[deviator] && !endCastle[deviator]) {
+    const devCastled = branch.steps.some((s) => s.color === deviator && s.san.startsWith('O-O'));
+    if (devCastled) {
+      kingNotes.push(`el rey de ${deviatorEs} se enroca a salvo`);
+    } else {
+      kingNotes.push(`${deviatorEs} pierden el derecho de enroque (riesgo en seguridad del rey)`);
+    }
+  }
+  const opp: PieceColor = deviator === 'w' ? 'b' : 'w';
+  if (startCastle[opp] && !endCastle[opp]) {
+    const oppCastled = branch.steps.some((s) => s.color === opp && s.san.startsWith('O-O'));
+    if (oppCastled) {
+      kingNotes.push(`el rey de ${opponentEs} se enroca a salvo`);
+    } else {
+      kingNotes.push(`${opponentEs} pierden el derecho de enroque`);
+    }
+  }
+  if (checksAgainstDev.length > 0) {
+    kingNotes.push(`el rey de ${deviatorEs} recibe jaque en ${checksAgainstDev.join(', ')}`);
+  }
+  if (checksByDev.length > 0) {
+    kingNotes.push(`${deviatorEs} dan jaque en ${checksByDev.join(', ')}`);
+  }
+  const kingSafetySummary =
+    kingNotes.length > 0
+      ? `Seguridad del rey: ${kingNotes.join('; ')}.`
+      : 'Seguridad del rey: sin cambios drásticos de enroque ni jaques en esta secuencia.';
+
+  const startDoubled = countDoubledPawnsByColor(branch.triggerFenBefore);
+  const endDoubled = countDoubledPawnsByColor(endFen);
+  const pawnNotes: string[] = [];
+  if (endDoubled.w > startDoubled.w) {
+    pawnNotes.push(`las blancas acumulan ${endDoubled.w - startDoubled.w} peón(es) doblado(s) nuevo(s)`);
+  }
+  if (endDoubled.b > startDoubled.b) {
+    pawnNotes.push(`las negras acumulan ${endDoubled.b - startDoubled.b} peón(es) doblado(s) nuevo(s)`);
+  }
+  const pawnStructureSummary =
+    pawnNotes.length > 0
+      ? `Estructura de peones: ${pawnNotes.join('; ')}.`
+      : 'Estructura de peones: sin nuevos peones doblados.';
+
+  return {
+    materialSummary,
+    evalSwingSummary,
+    kingSafetySummary,
+    pawnStructureSummary,
+    netMaterialDeltaForDeviator: netDelta,
+  };
+}
+
+export function buildGeminiWhatIfPrompt(
+  branch: WhatIfBranch,
+  openingName?: string,
+  repertoireColor?: PieceColor,
+): { systemText: string; userPrompt: string; diagnostics: GeminiBranchDiagnostics } {
+  const diagnostics = buildGeminiBranchDiagnostics(branch);
+  const deviatorLabel = branch.deviator === 'w' ? 'Blancas' : 'Negras';
+  const studentTestingOpponent = Boolean(repertoireColor && repertoireColor !== branch.deviator);
+  const perspectiveRule = studentTestingOpponent
+    ? `Perspectiva OBLIGATORIA: el alumno estudia con ${repertoireColor === 'w' ? 'BLANCAS' : 'NEGRAS'} y prueba qué ocurre si su RIVAL (${deviatorLabel}) juega ${branch.triggerSanEs}. Habla como "Si las ${deviatorLabel.toLowerCase()} juegan ${branch.triggerSanEs}…".`
+    : `Perspectiva: el alumno juega con ${deviatorLabel} y explora ${branch.triggerSanEs}. Habla directo ("Con ${branch.triggerSanEs}…" o "Si juegas ${branch.triggerSanEs}…").`;
+
+  const startBal = getMaterialBalanceForColor(branch.triggerFenBefore, branch.deviator);
+  const linesSummary = branch.steps
+    .map((s, idx) => {
+      const label = `${formatMoveNumber(s.plyIndex)} ${s.sanEs} (${s.from}->${s.to})`;
+      const capStr = s.captured ? ` | Captura: ${CAPTURED_PIECE_ES[s.captured] ?? 'pieza'} en ${s.to}` : '';
+      let chkStr = '';
+      try {
+        if (new Chess(s.fenAfter).inCheck()) chkStr = ' | JAQUE';
+      } catch {
+        // ignore
+      }
+      const balDiff = getMaterialBalanceForColor(s.fenAfter, branch.deviator) - startBal;
+      const matStr =
+        balDiff !== 0 ? ` | Balance mat. vs inicio (${deviatorLabel}): ${balDiff > 0 ? '+' : ''}${balDiff}` : '';
+      const nextStep = branch.steps[idx + 1];
+      const nextStr = nextStep
+        ? ` | Siguiente respuesta exacta de Stockfish: ${formatMoveNumber(nextStep.plyIndex)} ${nextStep.sanEs}`
+        : '';
+      const cueStr = s.boardVisualCue ? ` | Flecha en tablero: ${s.boardVisualCue}` : '';
+      const factsStr = s.facts.length > 0 ? s.facts.join('; ') : 'continuación precisa del motor';
+      return `${idx}. ${label}${capStr}${chkStr}${matStr}${nextStr}${cueStr} | FEN tras jugar: ${s.fenAfter} | Hechos verificados: ${factsStr}`;
+    })
+    .join('\n');
+
+  const systemText =
+    'Eres un maestro y entrenador español de ajedrez muy directo (explicando a un jugador amateur de 1200–1800 Elo). Ve al grano: cero relleno y cero frases genéricas. Tu prioridad #1 es dejar cristalina la VENTAJA o DESVENTAJA concreta de la jugada (gana/pierde material, debilidad o ventaja posicional, seguridad del rey, iniciativa, o pierde ocasión de ganar ventaja) basándote estrictamente en Stockfish 19 y chess.js. Responde SIEMPRE en JSON estricto, español natural y notación española (C, A, T, D, R).';
+
+  const userPrompt = [
+    openingName ? `Apertura en estudio: ${openingName}.` : '',
+    perspectiveRule,
+    `Veredicto EXACTO de Stockfish 19 (prof. ${branch.depth}): ${branch.verdictLabel}.`,
+    `Evaluación ANTES: ${describeEvalInSpanish(branch.baselineEvalCp, null)}.`,
+    `Evaluación DESPUÉS: ${describeEvalInSpanish(branch.evalAfterCp, branch.mateAfter)}.`,
+    `Diagnóstico objetivo:`,
+    `- ${diagnostics.evalSwingSummary}`,
+    `- ${diagnostics.materialSummary}`,
+    `- ${diagnostics.kingSafetySummary}`,
+    `- ${diagnostics.pawnStructureSummary}`,
+    `Secuencia verificada (hechos cerrados — prohibido inventar piezas o planes falsos):`,
+    linesSummary,
+    ``,
+    `Devuelve ÚNICAMENTE un JSON válido con este esquema:`,
+    `{"summary":"1-2 frases directas: nombra la jugada, di EXACTAMENTE qué ventaja o desventaja produce (material, posicional, seguridad del rey, iniciativa u ocasión perdida) y cuál es la réplica o consecuencia clave","steps":[${branch.steps.map((_, i) => `{"text":"1-2 frases directas del paso ${i}: ${i === 0 ? 'ventaja/desventaja concreta de la jugada probada' : 'cómo castiga Stockfish el fallo, consolida la ventaja o neutraliza la amenaza'}","arrows":[{"from":"e4","to":"f5","brush":"red"}],"highlights":[{"square":"f7","brush":"yellow"}],"zones":[{"square":"d5","tone":"green"}]}`).join(',')}]}`,
+    `REGLAS OBLIGATORIAS:`,
+    `1. Directo al grano: indica SIEMPRE el motivo real de la evaluación (material perdido/ganado, peón débil/doblado, pérdida de enroque/rey expuesto, control del centro, desarrollo/iniciativa, u oportunidad perdida de sacar ventaja).`,
+    `2. Prohibidas frases vacías ("es una jugada sólida", "desarrolla una pieza", "mantiene la posición", "sigue la teoría") si no van acompañadas de la ventaja/desventaja y casillas concretas.`,
+    `3. 100% español natural (nunca uses "White", "Black", "fork", "pin", "blunder").`,
+    `4. '+' SIEMPRE favorece a las blancas; '-' SIEMPRE favorece a las negras. Jamás contradigas el diagnóstico objetivo.`,
+    `5. Si incluyes flechas/highlights/zones, las casillas deben aparecer literalmente en el "text" de ese mismo paso.`,
+    `6. Exactamente ${branch.steps.length} elementos en "steps".`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return { systemText, userPrompt, diagnostics };
+}
 
 let discoveredCache: { keyPrefix: string; models: string[]; fetchedAt: number } | null = null;
 
@@ -165,7 +433,7 @@ async function callGeminiJson(
           systemInstruction: { parts: [{ text: systemText }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
           generationConfig: {
-            temperature: 0.3,
+            temperature: 0.2,
             maxOutputTokens: 2200,
             responseMimeType: 'application/json',
           },
@@ -228,49 +496,11 @@ export async function enhanceWhatIfWithGemini(
     };
   }
 
-  const deviatorLabel = branch.deviator === 'w' ? 'Blancas' : 'Negras';
-  const studentTestingOpponent = Boolean(repertoireColor && repertoireColor !== branch.deviator);
-  const perspectiveRule = studentTestingOpponent
-    ? `Perspectiva OBLIGATORIA: el alumno estudia con ${repertoireColor === 'w' ? 'BLANCAS' : 'NEGRAS'} y prueba qué ocurre si su RIVAL (${deviatorLabel}) juega ${branch.triggerSanEs}. Habla como "Si las ${deviatorLabel.toLowerCase()} juegan ${branch.triggerSanEs}…".`
-    : `Perspectiva: el alumno juega con ${deviatorLabel} y explora ${branch.triggerSanEs}. Habla con naturalidad ("Con ${branch.triggerSanEs}…" o "Si juegas ${branch.triggerSanEs}…").`;
-
-  const linesSummary = branch.steps
-    .map((s, idx) => {
-      const label = `${formatMoveNumber(s.plyIndex)} ${s.sanEs} (${s.from}->${s.to})`;
-      const capStr = s.captured ? ` | Captura: ${CAPTURED_PIECE_ES[s.captured] ?? 'pieza'} en ${s.to}` : '';
-      const nextStep = branch.steps[idx + 1];
-      const nextStr = nextStep
-        ? ` | Siguiente respuesta exacta de Stockfish: ${formatMoveNumber(nextStep.plyIndex)} ${nextStep.sanEs}`
-        : '';
-      const cueStr = s.boardVisualCue ? ` | Flecha en tablero: ${s.boardVisualCue}` : '';
-      const factsStr = s.facts.length > 0 ? s.facts.join('; ') : 'continuación precisa del motor';
-      return `${idx}. ${label}${capStr}${nextStr}${cueStr} | FEN tras jugar: ${s.fenAfter} | Hechos verificados: ${factsStr}`;
-    })
-    .join('\n');
-
-  const systemText =
-    'Eres un entrenador español de ajedrez excelente explicando a un jugador amateur (1200–1700 Elo) que quiere entender el porqué de cada jugada, no memorizar. Responde SIEMPRE en JSON estricto, español natural y notación española (C, A, T, D, R). Jamás contradigas a Stockfish ni a chess.js.';
-
-  const userPrompt = [
-    openingName ? `Apertura en estudio: ${openingName}.` : '',
-    perspectiveRule,
-    `Veredicto EXACTO de Stockfish 19 (prof. ${branch.depth}): ${branch.verdictLabel}.`,
-    `Evaluación ANTES: ${describeEvalInSpanish(branch.baselineEvalCp, null)}.`,
-    `Evaluación DESPUÉS: ${describeEvalInSpanish(branch.evalAfterCp, branch.mateAfter)}.`,
-    `Secuencia verificada (hechos cerrados — no inventes piezas ni planes falsos):`,
-    linesSummary,
-    ``,
-    `Devuelve ÚNICAMENTE un JSON válido con este esquema:`,
-    `{"summary":"1-2 frases claras nombrando la jugada, la idea táctica o posicional real y el balance con el signo correcto","steps":[${branch.steps.map((_, i) => `{"text":"explicación cercana y concreta del paso ${i} (2 frases que respondan QUÉ busca y QUÉ concede o amenaza)","arrows":[{"from":"e4","to":"f5","brush":"red"}],"highlights":[{"square":"f7","brush":"yellow"}],"zones":[{"square":"d5","tone":"green"}]}`).join(',')}]}`,
-    `REGLAS:`,
-    `1. 100% español natural (nunca uses "White", "Black", "fork", "pin").`,
-    `2. '+' SIEMPRE favorece a las blancas; '-' SIEMPRE favorece a las negras.`,
-    `3. Cero frases vacías ("es una jugada sólida", "mantiene la posición"). Nombra siempre las piezas, peones y casillas exactas implicadas según los hechos verificados.`,
-    `4. Si indicas flechas/highlights/zones, las casillas deben aparecer literalmente en el "text" de ese mismo paso.`,
-    `5. Exactamente ${branch.steps.length} elementos en "steps".`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+  const { systemText, userPrompt } = buildGeminiWhatIfPrompt(
+    branch,
+    openingName,
+    repertoireColor,
+  );
 
   const discovered = await discoverActiveGeminiModels(key);
   const candidates: string[] = [];
@@ -442,9 +672,10 @@ export async function narrateCustomLineWithGemini(params: {
   }
   if (targetIndices.length === 0) return null;
 
-  // Build exact chess.js move transcript so Gemini never hallucinates positions
+  // Build exact chess.js move transcript with material balance, castling/check cues & eval swing
   const chess = new Chess();
   const moveRows: string[] = [];
+  let prevEvalCp = 0;
   for (let i = 0; i < customLine.moves.length; i++) {
     const m = customLine.moves[i];
     let mv = null;
@@ -458,13 +689,23 @@ export async function narrateCustomLineWithGemini(params: {
     const num = formatMoveNumber(i);
     const side = mv.color === 'w' ? 'Blancas' : 'Negras';
     const cap = mv.captured ? ` [captura ${CAPTURED_PIECE_ES[mv.captured] ?? 'pieza'}]` : '';
+    const castle = mv.san.startsWith('O-O') ? ' [ENROQUE]' : '';
     const chk = chess.inCheck() ? ' [JAQUE]' : '';
+    const moverSign = mv.color === 'w' ? 1 : -1;
+    const swingCp = (m.evalCp - prevEvalCp) * moverSign;
+    const swingStr =
+      i > 0 && Math.abs(swingCp) >= 35
+        ? ` [delta:${swingCp >= 0 ? '+' : ''}${(swingCp / 100).toFixed(2)}]`
+        : '';
+    const matW = computeSideMaterial(chess, 'w') - computeSideMaterial(chess, 'b');
+    const matStr = matW !== 0 ? ` [mat_B:${matW > 0 ? '+' : ''}${matW}]` : '';
+    prevEvalCp = m.evalCp;
     const tag = targetIndices.includes(i) ? ' *NARRAR*' : '';
-    moveRows.push(`${i}. ${num}${sp} (${side})${cap}${chk} eval:${describeEvalInSpanish(m.evalCp, null)}${tag}`);
+    moveRows.push(`${i}. ${num}${sp} (${side})${cap}${castle}${chk}${matStr}${swingStr} eval:${describeEvalInSpanish(m.evalCp, null)}${tag}`);
   }
 
   const systemText =
-    'Eres un entrenador español de ajedrez excelente que escribe guías pedagógicas claras para jugadores amateurs (1200–1700 Elo). Responde siempre en JSON estricto, español natural y notación española (C, A, T, D, R).';
+    'Eres un maestro y entrenador español de ajedrez muy directo (1200–1800 Elo). Cero relleno y cero frases genéricas: explica la VENTAJA o DESVENTAJA concreta de cada jugada (material, posicional, seguridad del rey, iniciativa u oportunidad perdida) basándote estrictamente en la secuencia real y Stockfish. Responde siempre en JSON estricto, español natural y notación española (C, A, T, D, R).';
 
   const userPrompt = [
     `Línea personal del alumno: «${customLine.name}» (${customLine.color === 'w' ? 'Blancas' : 'Negras'}).`,
@@ -473,11 +714,12 @@ export async function narrateCustomLineWithGemini(params: {
     `Secuencia exacta jugada a jugada:`,
     moveRows.join('\n'),
     ``,
-    `Redacta narración pedagógica (2 frases concretas: qué busca y qué concede/amenaza, SIN frases genéricas) para cada índice marcado con *NARRAR*: [${targetIndices.join(', ')}].`,
+    `Redacta un comentario directo (1-2 frases concretas) para cada índice marcado con *NARRAR*: [${targetIndices.join(', ')}].`,
+    `En cada comentario resalta qué ventaja o desventaja concreta aporta o concede la jugada (gana/pierde material, debilidad/ventaja posicional, seguridad del rey, iniciativa, o si deja escapar ventaja según [delta]).`,
     `Añade también un resumen de planes estratégicos para la posición final.`,
     `Devuelve ÚNICAMENTE este JSON:`,
-    `{"narrations":{"<indice>":{"narracion":"texto en español","realThreat":"solo si hay amenaza táctica real o cadena vacía"}},"plans":{"resumenPosicion":"1-2 frases","estructuraPeones":"1 frase","planesBlancas":["p1","p2","p3"],"planesNegras":["p1","p2","p3"],"transicionMedioJuego":"1 frase"}}`,
-    `REGLAS: 100% español (sin "White"/"Black"), '+' favorece siempre a blancas, '-' a negras, no inventes piezas fuera de la secuencia.`,
+    `{"narrations":{"<indice>":{"narracion":"texto directo en español","realThreat":"solo si hay amenaza táctica real o cadena vacía"}},"plans":{"resumenPosicion":"1-2 frases","estructuraPeones":"1 frase","planesBlancas":["p1","p2","p3"],"planesNegras":["p1","p2","p3"],"transicionMedioJuego":"1 frase"}}`,
+    `REGLAS: Prohibidas frases vacías ("desarrolla una pieza", "mantiene la posición"). 100% español (sin "White"/"Black"), '+' favorece siempre a blancas, '-' a negras, no inventes piezas fuera de la secuencia.`,
   ]
     .filter(Boolean)
     .join('\n');

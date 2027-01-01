@@ -31,7 +31,7 @@ export interface WhatIfStep {
   boardVisualCue?: string;
 }
 
-const WHATIF_CACHE_KEY = 'chessopennings_whatif_branch_cache_v2';
+const WHATIF_CACHE_KEY = 'chessopennings_whatif_branch_cache_v3';
 const MAX_WHATIF_CACHE = 300;
 const memWhatIfCache = new Map<string, { branch: WhatIfBranch; ts: number }>();
 let memWhatIfLoaded = false;
