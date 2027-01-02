@@ -9,6 +9,8 @@ import { BookOpen, Check, X } from 'lucide-react';
 import { sanitizeBoardArrows } from '../engine/boardArrows';
 import type { CoachArrow, PieceColor, ZoneSquare } from '../types/chess';
 
+export type BoardVisibilityMode = 'full' | 'faded' | 'disks' | 'empty' | 'blind';
+
 export type BoardSquareBadgeKind =
   | 'book'
   | 'good'
@@ -35,6 +37,7 @@ interface ChessBoardProps {
   squareBadge?: { square: string; kind: BoardSquareBadgeKind } | null;
   onMove: (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => void;
   maxWidthClass?: string;
+  visibilityMode?: BoardVisibilityMode;
 }
 
 interface PendingPromotion {
@@ -119,6 +122,7 @@ export function ChessBoard({
   squareBadge = null,
   onMove,
   maxWidthClass = 'max-w-[500px]',
+  visibilityMode = 'full',
 }: ChessBoardProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -282,7 +286,20 @@ export function ChessBoard({
       ref={wrapperRef}
       className={`relative w-full ${maxWidthClass} mx-auto aspect-square select-none touch-none overflow-hidden shadow-md rounded-xl`}
     >
-      <div ref={containerRef} className="w-full h-full cg-wrap lotus-board" />
+      <div
+        ref={containerRef}
+        className={`w-full h-full cg-wrap lotus-board ${
+          visibilityMode !== 'full' ? `vis-mode-${visibilityMode}` : ''
+        }`}
+      />
+
+      {visibilityMode === 'blind' && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <span className="px-3 py-1 rounded-full bg-[var(--surface)]/90 border border-[var(--border)] text-[11px] font-black text-[var(--ink-70)] shadow-sm">
+            Modo ciego
+          </span>
+        </div>
+      )}
 
       {squareBadge && badgePos && (
         <div

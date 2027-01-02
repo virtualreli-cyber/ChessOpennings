@@ -1,6 +1,35 @@
-import { Eye } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Award,
+  BookOpen,
+  Brain,
+  Car,
+  Crosshair,
+  Eye,
+  Grid2x2,
+  Headphones,
+  Infinity as InfinityIcon,
+  Layers,
+  ListOrdered,
+  MapPin,
+  Move,
+  Palette,
+  Swords,
+  Timer,
+  Trophy,
+  Zap,
+} from 'lucide-react';
 import { FundamentalsView } from './FundamentalsView';
+import { VisualizationGymModal, type GymPlayMode } from './VisualizationGymModal';
+import { CarModeModal } from './CarModeModal';
 import { VISUALIZATION_CHAPTERS } from '../data/visualization';
+import { loadLichess12kPack, type CompactPuzzlePack } from '../data/lichessPuzzles';
+import {
+  extractVisDrillStats,
+  VIS_DRILL_CATALOG,
+  type VisDrillId,
+  type VisDrillMeta,
+} from '../engine/visualizationDrills';
 import type { AppSettings, ChunkProgress } from '../types/chess';
 import type { FundamentalLesson, FundamentalSection } from '../types/fundamentals';
 
@@ -8,44 +37,274 @@ interface VisualizationViewProps {
   settings: AppSettings;
   progressMap: Map<string, ChunkProgress>;
   onCompleteLesson: (lesson: FundamentalLesson, section: FundamentalSection) => Promise<void>;
+  onSaveDrillSession: (payload: {
+    drillId: VisDrillId;
+    score: number;
+    bestStreak: number;
+    mistakes: number;
+    isTimedOrChallenge: boolean;
+  }) => Promise<void>;
 }
 
+const DRILL_ICONS: Record<VisDrillId, typeof Eye> = {
+  'square-color': Palette,
+  'same-color': Layers,
+  quadrants: Grid2x2,
+  coordinates: MapPin,
+  'piece-attack': Crosshair,
+  'knight-distance': Move,
+  'attack-relations': Swords,
+  'position-memory': Brain,
+  'move-sequence': ListOrdered,
+  'blind-tactic': Zap,
+};
+
+const MEDAL_BADGE_STYLES = [
+  'bg-[var(--inset)] text-[var(--ink-50)]',
+  'bg-amber-700/15 text-amber-800 dark:text-amber-400',
+  'bg-slate-400/20 text-slate-700 dark:text-slate-200',
+  'bg-yellow-400/25 text-yellow-800 dark:text-yellow-300',
+] as const;
+
+const MEDAL_NAMES = ['—', 'Bronce', 'Plata', 'Oro'] as const;
+
 /**
- * Curso completo de Visualización y Cálculo Mental (4 Capítulos · 8 Secciones · 24 Lecciones)
- * basado en el método progresivo de 8 lecciones con estética Lotus y narración por voz.
+ * Sección completa de Visualización y Cálculo Mental:
+ * - Gimnasio Infinito: 10 ejercicios automáticos offline sin IA con botones gigantes y medallas.
+ * - Curso (8 Lecciones): 4 Capítulos · 8 Secciones · 24 Partes interactivas con estética Lotus.
  */
 export function VisualizationView({
   settings,
   progressMap,
   onCompleteLesson,
+  onSaveDrillSession,
 }: VisualizationViewProps) {
+  const [subTab, setSubTab] = useState<'gym' | 'course'>('gym');
+  const [activeDrill, setActiveDrill] = useState<{
+    drillId: VisDrillId;
+    mode: GymPlayMode;
+  } | null>(null);
+  const [carModeOpen, setCarModeOpen] = useState(false);
+  const [puzzlePack, setPuzzlePack] = useState<CompactPuzzlePack | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void loadLichess12kPack().then((pack) => {
+      if (active && pack) setPuzzlePack(pack);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const geometryDrills = VIS_DRILL_CATALOG.filter((d) => d.group === 'geometry');
+  const realPosDrills = VIS_DRILL_CATALOG.filter((d) => d.group === 'real_positions');
+
+  const renderDrillCard = (drill: VisDrillMeta) => {
+    const Icon = DRILL_ICONS[drill.id];
+    const stats = extractVisDrillStats(progressMap, drill.id);
+    const medalLabel = MEDAL_NAMES[stats.medalTier];
+
+    return (
+      <div
+        key={drill.id}
+        className="lotus-card rounded-2xl p-3.5 space-y-3 border border-[var(--border)] shadow-sm"
+      >
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div
+              className="w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm"
+              style={{ backgroundColor: drill.accentColor }}
+            >
+              <Icon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-black leading-snug text-[var(--ink)]">{drill.title}</h3>
+              <p className="text-[12px] text-[var(--ink-70)] leading-snug">{drill.subtitle}</p>
+            </div>
+          </div>
+
+          <span
+            className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black ${MEDAL_BADGE_STYLES[stats.medalTier]}`}
+          >
+            {stats.medalTier > 0 ? <Trophy className="w-3 h-3" /> : <Award className="w-3 h-3" />}
+            {medalLabel}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] font-bold text-[var(--ink-50)]">
+          <span className="num-t">
+            Récord: <strong className="text-[var(--ink)]">{stats.bestScore}</strong>
+            {drill.modeKind === 'rounds5' ? '/5' : ''} · Racha: {stats.bestStreak}
+          </span>
+          <span className="num-t">
+            Metas: {drill.medals[0]} / {drill.medals[1]} / {drill.medals[2]}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveDrill({ drillId: drill.id, mode: 'infinite' })}
+            className="h-10 rounded-xl lotus-btn-peach text-xs font-black inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
+          >
+            <InfinityIcon className="w-4 h-4" />
+            Infinito
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveDrill({ drillId: drill.id, mode: 'challenge' })}
+            className="h-10 rounded-xl text-white text-xs font-black inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition"
+            style={{ backgroundColor: drill.accentColor }}
+          >
+            <Timer className="w-3.5 h-3.5" />
+            {drill.modeKind === 'timed60' ? 'Reto 60s' : 'Reto 5 rondas'}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const totalMedals = VIS_DRILL_CATALOG.reduce(
+    (sum, d) => sum + extractVisDrillStats(progressMap, d.id).medalTier,
+    0,
+  );
+
   return (
-    <div className="w-full">
-      <div className="max-w-[680px] mx-auto px-3 pt-2.5">
+    <div className="w-full pb-8">
+      <div className="max-w-[680px] mx-auto px-3 pt-2.5 space-y-3">
         <div className="rounded-2xl bg-gradient-to-r from-[#3730A3] via-[#4F46E5] to-[#7C3AED] text-white px-4 py-3 shadow-sm space-y-1">
-          <div className="flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-indigo-100">
-            <Eye className="w-3.5 h-3.5" />
-            Método de Visualización · 4 Capítulos · 8 Lecciones · 24 Partes interactivas
+          <div className="flex items-center justify-between gap-2 text-[10.5px] font-black uppercase tracking-wider text-indigo-100">
+            <span className="inline-flex items-center gap-1.5">
+              <Eye className="w-3.5 h-3.5" />
+              Visualización · 8 Lecciones + 10 Ejercicios Infinitos
+            </span>
+            <span className="inline-flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded-full num-t">
+              <Trophy className="w-3 h-3" />
+              {totalMedals}/{VIS_DRILL_CATALOG.length * 3}
+            </span>
           </div>
           <h2 className="text-base sm:text-lg font-black leading-snug">
-            Visualización y Cálculo Mental: entrena el tablero en tu cabeza
+            Entrena tu tablero mental sin conexión ni IA
           </h2>
-          <p className="text-[13.5px] text-white/95 leading-relaxed">
-            Aprende paso a paso desde el color de las casillas hasta la táctica a ciegas, con narración por voz en teoría, práctica y desafíos.
+          <p className="text-[13px] text-white/95 leading-relaxed">
+            Curso de 8 lecciones, 10 ejercicios infinitos con botones gigantes y Modo Coche manos libres (radio offline y voz).
           </p>
-          <p className="text-[11px] font-bold text-indigo-100/95 pt-0.5">
-            Próxima fase: ejercicios infinitos automáticos y Modo Coche manos libres.
-          </p>
+        </div>
+
+        {/* Internal tab switcher matching EndgamesView */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[var(--inset)] p-1">
+          <button
+            type="button"
+            onClick={() => setSubTab('gym')}
+            className={`h-10 rounded-xl text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition ${
+              subTab === 'gym'
+                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
+                : 'text-[var(--ink-50)] hover:text-[var(--ink)]'
+            }`}
+          >
+            <InfinityIcon className="w-4 h-4" />
+            Gimnasio Infinito
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('course')}
+            className={`h-10 rounded-xl text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition ${
+              subTab === 'course'
+                ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
+                : 'text-[var(--ink-50)] hover:text-[var(--ink)]'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            Curso (8 Lecciones)
+          </button>
         </div>
       </div>
 
-      <FundamentalsView
-        settings={settings}
-        progressMap={progressMap}
-        chapters={VISUALIZATION_CHAPTERS}
-        progressPrefix="vis"
-        onCompleteLesson={onCompleteLesson}
-      />
+      {subTab === 'gym' ? (
+        <div className="max-w-[680px] mx-auto px-3 pt-3 space-y-5">
+          {/* Featured Car Mode Launch Card */}
+          <button
+            type="button"
+            onClick={() => setCarModeOpen(true)}
+            className="w-full rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#334155] text-white px-4 py-3.5 shadow-md flex items-center justify-between gap-3 text-left active:scale-[0.99] transition"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FF8500] to-[#FF4E00] flex items-center justify-center shrink-0 shadow">
+                <Car className="w-6 h-6 text-white" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-black leading-snug">
+                  Modo Coche · Manos Libres
+                </div>
+                <div className="text-[12px] text-white/80 leading-snug">
+                  Auto-avance por audio offline (Radio) o responde con tu voz por micrófono.
+                </div>
+              </div>
+            </div>
+            <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/15 text-[11px] font-black">
+              <Headphones className="w-3.5 h-3.5" />
+              Abrir
+            </span>
+          </button>
+
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[var(--ink-50)]">
+                Geometría infinita · 7 ejercicios
+              </h3>
+              <span className="text-[11px] font-bold text-[var(--ink-50)]">
+                Infinito ∞ o Reto 60s
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {geometryDrills.map(renderDrillCard)}
+            </div>
+          </section>
+
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[var(--ink-50)]">
+                Posiciones reales · 3 ejercicios
+              </h3>
+              <span className="text-[11px] font-bold text-[var(--ink-50)]">
+                {puzzlePack ? `${puzzlePack.puzzles.length.toLocaleString('es-ES')} puzzles` : '32 aperturas + puzzles'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {realPosDrills.map(renderDrillCard)}
+            </div>
+          </section>
+        </div>
+      ) : (
+        <FundamentalsView
+          settings={settings}
+          progressMap={progressMap}
+          chapters={VISUALIZATION_CHAPTERS}
+          progressPrefix="vis"
+          onCompleteLesson={onCompleteLesson}
+        />
+      )}
+
+      {activeDrill && (
+        <VisualizationGymModal
+          drillId={activeDrill.drillId}
+          initialMode={activeDrill.mode}
+          stats={extractVisDrillStats(progressMap, activeDrill.drillId)}
+          settings={settings}
+          puzzlePack={puzzlePack}
+          onSaveSession={onSaveDrillSession}
+          onClose={() => setActiveDrill(null)}
+        />
+      )}
+
+      {carModeOpen && (
+        <CarModeModal
+          puzzlePack={puzzlePack}
+          onSaveDrillSession={onSaveDrillSession}
+          onClose={() => setCarModeOpen(false)}
+        />
+      )}
     </div>
   );
 }

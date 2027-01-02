@@ -354,7 +354,23 @@ class SpeechNarratorService {
     for (const l of this.listeners) l(state);
   }
 
+  private activeResolve: ((completed: boolean) => void) | null = null;
+  private activeTimer: number | null = null;
+
+  private finishActiveSpeech(completed: boolean): void {
+    if (this.activeTimer !== null) {
+      window.clearTimeout(this.activeTimer);
+      this.activeTimer = null;
+    }
+    if (this.activeResolve) {
+      const resolve = this.activeResolve;
+      this.activeResolve = null;
+      resolve(completed);
+    }
+  }
+
   public stop(): void {
+    this.finishActiveSpeech(false);
     if (!this.isSupported()) return;
     try {
       window.speechSynthesis.cancel();
@@ -441,6 +457,60 @@ class SpeechNarratorService {
     } catch {
       this.emit(false);
     }
+  }
+
+  /**
+   * Promise-based speech playback for hands-free loops (Car Mode).
+   * Resolves `true` when speech completes, `false` if cancelled, unsupported, or failed.
+   * Includes a safety timeout in case mobile browsers fail to fire `onend`.
+   */
+  public speakTextAsync(
+    text: string,
+    override?: { voiceURI?: string | null; rate?: number; forceSpeak?: boolean },
+  ): Promise<boolean> {
+    if ((!this.enabled && !override?.forceSpeak) || !this.isSupported() || !text.trim()) {
+      return Promise.resolve(false);
+    }
+    this.stop();
+
+    return new Promise<boolean>((resolve) => {
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'es-ES';
+
+        const resolved = this.resolveVoiceOption(override?.voiceURI);
+        const baseRate = override?.rate ?? this.rate;
+        utterance.rate = Math.max(0.8, Math.min(1.25, baseRate * resolved.rateFactor));
+        utterance.pitch = resolved.pitch;
+
+        if (resolved.voice) {
+          utterance.voice = resolved.voice;
+          utterance.lang = resolved.voice.lang || 'es-ES';
+        }
+
+        const safetyMs = Math.max(4500, text.length * 110 + 3000);
+        this.activeResolve = resolve;
+        this.activeTimer = window.setTimeout(() => {
+          this.emit(false);
+          this.finishActiveSpeech(true);
+        }, safetyMs);
+
+        utterance.onstart = () => this.emit(true);
+        utterance.onend = () => {
+          this.emit(false);
+          this.finishActiveSpeech(true);
+        };
+        utterance.onerror = () => {
+          this.emit(false);
+          this.finishActiveSpeech(false);
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        this.emit(false);
+        this.finishActiveSpeech(false);
+      }
+    });
   }
 
   public speakPly(ply: AnnotatedPly, plyIndex: number, includeDetails = false): void {

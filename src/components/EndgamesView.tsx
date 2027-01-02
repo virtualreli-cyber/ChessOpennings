@@ -12,7 +12,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { ChessBoard } from './ChessBoard';
+import { ChessBoard, type BoardVisibilityMode } from './ChessBoard';
+import { BoardVisibilityBar } from './BoardVisibilityBar';
 import { EvalBar } from './EvalBar';
 import { FundamentalsView } from './FundamentalsView';
 import { ENDGAME_LESSONS } from '../data/endgames/caroKannEndgames';
@@ -49,6 +50,8 @@ export function EndgamesView({
   const [hintArrow, setHintArrow] = useState<CoachArrow[]>([]);
   const [statusMessage, setStatusMessage] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [visibilityMode, setVisibilityMode] = useState<BoardVisibilityMode>('full');
+  const [peekingBoard, setPeekingBoard] = useState(false);
 
   useEffect(() => {
     const unsub = speechNarrator.subscribe(setIsSpeaking);
@@ -244,6 +247,11 @@ export function EndgamesView({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div className="lg:col-span-6 space-y-2.5">
+            <BoardVisibilityBar
+              mode={visibilityMode}
+              onChange={setVisibilityMode}
+              onPeekChange={setPeekingBoard}
+            />
             <div className="flex items-stretch justify-center gap-1.5">
               <EvalBar scoreCp={evalCp} mate={evalMate} orientation={selected.playerColor} />
               <div className="flex-1 min-w-0 max-w-[min(calc(100%-34px),46dvh)]">
@@ -253,6 +261,7 @@ export function EndgamesView({
                   interactive={!thinking}
                   lastMove={lastMove}
                   arrows={hintArrow}
+                  visibilityMode={peekingBoard ? 'full' : visibilityMode}
                   onMove={handlePlayerMove}
                   maxWidthClass="max-w-full"
                 />

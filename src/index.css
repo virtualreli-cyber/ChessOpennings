@@ -197,6 +197,31 @@
   opacity: 0.92;
 }
 
+/* Gradual board visibility modes for blindfold & calculation training (Phase 3) */
+.lotus-board.vis-mode-faded piece {
+  opacity: 0.24;
+}
+
+.lotus-board.vis-mode-disks piece.white {
+  background-image: radial-gradient(circle at center, #faf6ee 0 56%, #334155 58% 68%, transparent 70%) !important;
+}
+
+.lotus-board.vis-mode-disks piece.black {
+  background-image: radial-gradient(circle at center, #1e293b 0 56%, #f8fafc 58% 68%, transparent 70%) !important;
+}
+
+.lotus-board.vis-mode-empty piece {
+  opacity: 0 !important;
+}
+
+.lotus-board.vis-mode-blind piece {
+  opacity: 0 !important;
+}
+
+.lotus-board.vis-mode-blind cg-board {
+  opacity: 0.14;
+}
+
 .pb-safe {
   padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
 }

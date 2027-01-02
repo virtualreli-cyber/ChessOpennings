@@ -11,7 +11,8 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
-import { ChessBoard } from './ChessBoard';
+import { ChessBoard, type BoardVisibilityMode } from './ChessBoard';
+import { BoardVisibilityBar } from './BoardVisibilityBar';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
 import {
   BUNDLED_LICHESS_PUZZLES,
@@ -61,6 +62,8 @@ export function LichessPuzzlesView({
   const [wrongBadgeSq, setWrongBadgeSq] = useState<string | null>(null);
   const [boardResetKey, setBoardResetKey] = useState<number>(0);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [visibilityMode, setVisibilityMode] = useState<BoardVisibilityMode>('full');
+  const [peekingBoard, setPeekingBoard] = useState(false);
 
   const timerRef = useRef<number | null>(null);
   const revertTimerRef = useRef<number | null>(null);
@@ -380,6 +383,13 @@ export function LichessPuzzlesView({
       </div>
 
       {/* Zero-scroll Chessboard with guaranteed wrong-move revert via boardResetKey */}
+      <div className="shrink-0 mb-1.5">
+        <BoardVisibilityBar
+          mode={visibilityMode}
+          onChange={setVisibilityMode}
+          onPeekChange={setPeekingBoard}
+        />
+      </div>
       <div className="shrink-0 flex justify-center">
         <ChessBoard
           fen={fen}
@@ -388,6 +398,7 @@ export function LichessPuzzlesView({
           lastMove={lastMove}
           arrows={hintArrow}
           boardResetKey={boardResetKey}
+          visibilityMode={peekingBoard ? 'full' : visibilityMode}
           squareBadge={
             status === 'solved' && lastMove
               ? { square: lastMove[1], kind: 'good' }

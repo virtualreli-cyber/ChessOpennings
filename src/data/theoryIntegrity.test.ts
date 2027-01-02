@@ -72,6 +72,25 @@ import {
   ALL_VISUALIZATION_SECTIONS,
   VISUALIZATION_CHAPTERS,
 } from './visualization';
+import {
+  ALL_SQUARES,
+  computeDrillMedal,
+  computeKnightDistanceAndPath,
+  extractVisDrillStats,
+  generateVisDrillQuestion,
+  getQuadrant,
+  getVisDrillChunkId,
+  isDarkSquare,
+  pieceAttacksEmptyBoard,
+  VIS_DRILL_CATALOG,
+} from '../engine/visualizationDrills';
+import {
+  CAR_MODE_DRILL_IDS,
+  CAR_MODE_MIX_POOL,
+  normalizeSpanishTranscript,
+  parseVoiceAnswerForQuestion,
+  parseVoiceControlCommand,
+} from '../engine/voiceAnswerParser';
 import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
 import { findMatchingCatalogLine } from '../engine/openingAlternatives';
 import {
@@ -2308,5 +2327,176 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
         }
       }
     }
+  });
+
+  it('verifies the Phase 2 Infinite Visualization Gym engine (64 squares, BFS knight distances, 200 generated questions & medals)', () => {
+    // 1. All 64 squares color & quadrant anchors
+    expect(ALL_SQUARES).toHaveLength(64);
+    expect(isDarkSquare('a1')).toBe(true);
+    expect(isDarkSquare('h1')).toBe(false);
+    expect(isDarkSquare('a8')).toBe(false);
+    expect(isDarkSquare('h8')).toBe(true);
+    expect(isDarkSquare('f7')).toBe(false);
+    expect(isDarkSquare('e4')).toBe(false);
+    expect(isDarkSquare('f6')).toBe(true);
+
+    expect(getQuadrant('a1')).toBe('SO');
+    expect(getQuadrant('h1')).toBe('SE');
+    expect(getQuadrant('a8')).toBe('NO');
+    expect(getQuadrant('h8')).toBe('NE');
+    expect(getQuadrant('f7')).toBe('NE');
+    expect(getQuadrant('e4')).toBe('SE');
+    expect(getQuadrant('f6')).toBe('NE');
+
+    // 2. Exact BFS knight distances & legal step-by-step paths
+    const knightChecks: Array<[string, string, number]> = [
+      ['a1', 'h8', 6],
+      ['a8', 'h1', 6],
+      ['a1', 'b1', 3],
+      ['a1', 'b2', 4],
+      ['d4', 'e5', 2],
+      ['d4', 'f6', 4],
+      ['d4', 'f5', 1],
+      ['g1', 'd5', 3],
+    ];
+    for (const [from, to, expected] of knightChecks) {
+      const res = computeKnightDistanceAndPath(from, to);
+      expect(res.distance, `Knight distance ${from}->${to}`).toBe(expected);
+      expect(res.path[0]).toBe(from);
+      expect(res.path[res.path.length - 1]).toBe(to);
+      expect(res.path.length).toBe(expected + 1);
+      for (let i = 0; i < res.path.length - 1; i++) {
+        expect(
+          pieceAttacksEmptyBoard('n', res.path[i], res.path[i + 1]),
+          `Illegal BFS knight hop ${res.path[i]}->${res.path[i + 1]}`,
+        ).toBe(true);
+      }
+    }
+
+    // 3. Piece attack geometry checks
+    expect(pieceAttacksEmptyBoard('b', 'c4', 'f7')).toBe(true);
+    expect(pieceAttacksEmptyBoard('b', 'c4', 'd6')).toBe(false);
+    expect(pieceAttacksEmptyBoard('n', 'd4', 'e5')).toBe(false);
+    expect(pieceAttacksEmptyBoard('n', 'd4', 'f5')).toBe(true);
+    expect(pieceAttacksEmptyBoard('r', 'a1', 'a8')).toBe(true);
+    expect(pieceAttacksEmptyBoard('q', 'd4', 'g7')).toBe(true);
+
+    // 4. Generate 20 questions for EACH of the 10 infinite drills (200 total!)
+    expect(VIS_DRILL_CATALOG).toHaveLength(10);
+    for (const meta of VIS_DRILL_CATALOG) {
+      for (let i = 0; i < 20; i++) {
+        const q = generateVisDrillQuestion(meta.id, {
+          orientation: i % 2 === 0 ? 'w' : 'b',
+          sequencePlies: i % 3 === 0 ? 4 : i % 3 === 1 ? 6 : 8,
+          memoryTier: i % 3 === 0 ? 'light' : i % 3 === 1 ? 'medium' : 'full',
+        });
+        expect(q.key.length).toBeGreaterThan(0);
+        expect(q.spokenPrompt.trim().length).toBeGreaterThan(0);
+        expect(q.explanation.trim().length).toBeGreaterThan(0);
+        if (q.inputKind === 'board_tap') {
+          expect(ALL_SQUARES).toContain(q.targetSquare);
+        } else {
+          expect(q.choices && (q.choices.length === 2 || q.choices.length === 4)).toBe(true);
+          expect(q.choices!.some((c) => c.id === q.correctChoiceId)).toBe(true);
+        }
+        if (q.previewFen) {
+          expect(() => new Chess(q.previewFen!)).not.toThrow();
+        }
+      }
+    }
+
+    // 5. Medals & stats extraction
+    expect(computeDrillMedal('square-color', 10)).toBe(0);
+    expect(computeDrillMedal('square-color', 15)).toBe(1);
+    expect(computeDrillMedal('square-color', 23)).toBe(2);
+    expect(computeDrillMedal('square-color', 32)).toBe(3);
+    expect(computeDrillMedal('position-memory', 3)).toBe(1);
+    expect(computeDrillMedal('position-memory', 5)).toBe(3);
+
+    const mockMap = new Map();
+    mockMap.set(getVisDrillChunkId('square-color'), {
+      chunkId: 'visdrill:square-color',
+      lineId: 'square-color',
+      repertoireId: 'vis-drills',
+      repetitions: 4,
+      easeFactor: 2.5,
+      intervalDays: 25,
+      baseMasterySteps: 6,
+      consecutiveDays: 14,
+      mastery: 60,
+      mistakesTotal: 2,
+      lastPracticedAt: Date.now(),
+      nextReviewAt: Date.now() + 86_400_000,
+    });
+    const st = extractVisDrillStats(mockMap, 'square-color');
+    expect(st).toEqual({ bestScore: 25, bestStreak: 14, sessions: 4, medalTier: 2 });
+  });
+
+  it('parses Spanish voice transcripts & commands accurately for Phase 3 Car Mode', () => {
+    const validIds = new Set(VIS_DRILL_CATALOG.map((d) => d.id));
+    for (const id of CAR_MODE_DRILL_IDS) expect(validIds.has(id)).toBe(true);
+    for (const id of CAR_MODE_MIX_POOL) expect(validIds.has(id)).toBe(true);
+
+    expect(normalizeSpanishTranscript('¡CLÁRA!')).toBe('clara');
+    expect(normalizeSpanishTranscript('Sí, ataca.')).toBe('si ataca');
+
+    expect(parseVoiceControlCommand('Pausa por favor')).toBe('pause');
+    expect(parseVoiceControlCommand('Repite otra vez')).toBe('repeat');
+    expect(parseVoiceControlCommand('Siguiente pregunta')).toBe('skip');
+    expect(parseVoiceControlCommand('clara')).toBeNull();
+
+    const qColor = generateVisDrillQuestion('square-color');
+    expect(parseVoiceAnswerForQuestion('¡CLÁRA!', qColor)).toBe('light');
+    expect(parseVoiceAnswerForQuestion('oscura', qColor)).toBe('dark');
+    expect(parseVoiceAnswerForQuestion('blanca', qColor)).toBe('light');
+    expect(parseVoiceAnswerForQuestion('hola mundo', qColor)).toBeNull();
+
+    const qSame = generateVisDrillQuestion('same-color');
+    expect(parseVoiceAnswerForQuestion('Sí, mismo color', qSame)).toBe('yes');
+    expect(parseVoiceAnswerForQuestion('no, distinto', qSame)).toBe('no');
+
+    const qAttack = generateVisDrillQuestion('piece-attack');
+    expect(parseVoiceAnswerForQuestion('No ataca', qAttack)).toBe('no');
+    expect(parseVoiceAnswerForQuestion('Sí ataca', qAttack)).toBe('yes');
+
+    const qQuad = generateVisDrillQuestion('quadrants');
+    expect(parseVoiceAnswerForQuestion('Noroeste', qQuad)).toBe('NO');
+    expect(parseVoiceAnswerForQuestion('arriba derecha', qQuad)).toBe('NE');
+    expect(parseVoiceAnswerForQuestion('suroeste', qQuad)).toBe('SO');
+    expect(parseVoiceAnswerForQuestion('SE', qQuad)).toBe('SE');
+
+    const qKnight = generateVisDrillQuestion('knight-distance');
+    expect(parseVoiceAnswerForQuestion('un salto', qKnight)).toBe('1');
+    expect(parseVoiceAnswerForQuestion('dos', qKnight)).toBe('2');
+    expect(parseVoiceAnswerForQuestion('3 saltos', qKnight)).toBe('3');
+    expect(parseVoiceAnswerForQuestion('cuatro saltos', qKnight)).toBe('4+');
+    expect(parseVoiceAnswerForQuestion('seis', qKnight)).toBe('4+');
+
+    const qRel = generateVisDrillQuestion('attack-relations');
+    expect(parseVoiceAnswerForQuestion('no hay ataque', qRel)).toBe('no');
+    expect(parseVoiceAnswerForQuestion('sí', qRel)).toBe('yes');
+
+    const qSeqNum = {
+      ...generateVisDrillQuestion('move-sequence', { sequencePlies: 6 }),
+      choices: [
+        { id: '0', label: '0 piezas' },
+        { id: '1', label: '1 pieza' },
+        { id: '2', label: '2 piezas' },
+        { id: '3', label: '3 piezas' },
+      ],
+    };
+    expect(parseVoiceAnswerForQuestion('dos piezas', qSeqNum)).toBe('2');
+
+    const qSeqPiece = {
+      ...generateVisDrillQuestion('move-sequence', { sequencePlies: 6 }),
+      choices: [
+        { id: 'Caballo negro', label: 'Caballo negro' },
+        { id: 'Peón blanco', label: 'Peón blanco' },
+        { id: 'Dama blanca', label: 'Dama blanca' },
+        { id: 'Casilla vacía', label: 'Casilla vacía' },
+      ],
+    };
+    expect(parseVoiceAnswerForQuestion('peón blanco', qSeqPiece)).toBe('Peón blanco');
+    expect(parseVoiceAnswerForQuestion('vacia', qSeqPiece)).toBe('Casilla vacía');
   });
 });

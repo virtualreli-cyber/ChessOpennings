@@ -17,7 +17,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { ChessBoard } from './ChessBoard';
+import { ChessBoard, type BoardVisibilityMode } from './ChessBoard';
+import { BoardVisibilityBar } from './BoardVisibilityBar';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
 import { OpeningTreeClassModal } from './OpeningTreeClassModal';
 import { buildRandomQuizItems, RandomQuizModal } from './RandomQuizModal';
@@ -143,6 +144,8 @@ export function OpeningTrainerView({
   const [explanationsOpen, setExplanationsOpen] = useState(initialOpenExplanations);
   const [treeOpenAtRoot, setTreeOpenAtRoot] = useState(false);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [visibilityMode, setVisibilityMode] = useState<BoardVisibilityMode>('full');
+  const [peekingBoard, setPeekingBoard] = useState(false);
 
   // Drill state
   const initialEff = computeEffectiveMastery(existingProgress);
@@ -839,6 +842,13 @@ export function OpeningTrainerView({
 
       {/* Zero-Scroll Middle Stack: Full-width Board + Glued Status Banner + Optional Pause Card */}
       <div className="flex-1 min-h-0 flex flex-col max-w-[540px] w-full mx-auto">
+        <div className="px-2 pb-1 shrink-0">
+          <BoardVisibilityBar
+            mode={visibilityMode}
+            onChange={setVisibilityMode}
+            onPeekChange={setPeekingBoard}
+          />
+        </div>
         <div className="px-1 sm:px-2 shrink-0 flex justify-center">
           <ChessBoard
             fen={fen}
@@ -848,6 +858,7 @@ export function OpeningTrainerView({
             arrows={drillArrows}
             hintSquare={drillHintSquare}
             boardResetKey={boardResetKey}
+            visibilityMode={peekingBoard ? 'full' : visibilityMode}
             squareBadge={
               status === 'wrong' && wrongFeedback
                 ? {

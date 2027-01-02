@@ -1080,6 +1080,39 @@ export function App() {
                 setSettings(updated);
                 scheduleBackgroundSync(authUser?.uid);
               }}
+              onSaveDrillSession={async ({ drillId, score, bestStreak, mistakes: drillMistakes }) => {
+                const now = Date.now();
+                const { computeDrillMedal, getVisDrillChunkId } = await import(
+                  './engine/visualizationDrills'
+                );
+                const chunkId = getVisDrillChunkId(drillId);
+                const prev = progressMap.get(chunkId);
+                const nextBest = Math.max(prev?.intervalDays ?? 0, score);
+                const nextStreak = Math.max(prev?.consecutiveDays ?? 0, bestStreak);
+                const medalTier = computeDrillMedal(drillId, nextBest);
+                const medalSteps = medalTier === 3 ? 10 : medalTier === 2 ? 6 : medalTier === 1 ? 3 : 0;
+                const nextSteps = Math.max(prev?.baseMasterySteps ?? 0, medalSteps);
+                const nextMastery = Math.max(prev?.mastery ?? 0, Math.round((nextSteps / 10) * 100));
+                await upsertChunkProgress({
+                  chunkId,
+                  lineId: drillId,
+                  repertoireId: 'vis-drills',
+                  repetitions: (prev?.repetitions ?? 0) + 1,
+                  easeFactor: 2.5,
+                  intervalDays: nextBest,
+                  baseMasterySteps: nextSteps,
+                  consecutiveDays: nextStreak,
+                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  mastery: nextMastery,
+                  mistakesTotal: (prev?.mistakesTotal ?? 0) + drillMistakes,
+                  lastPracticedAt: now,
+                  nextReviewAt: now + 86_400_000,
+                });
+                await refreshData();
+                const updated = await touchDailyStreak(true);
+                setSettings(updated);
+                scheduleBackgroundSync(authUser?.uid);
+              }}
             />
           ) : (
             <EndgamesView

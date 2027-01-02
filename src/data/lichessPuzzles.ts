@@ -315,3 +315,25 @@ export function pickNextLichessPuzzle(params: {
   const topSlice = sorted.slice(0, Math.min(8, sorted.length));
   return topSlice[Math.floor(Math.random() * topSlice.length)];
 }
+
+/**
+ * Samples a single random puzzle tuple from the compact 12k pack in O(1) memory,
+ * falling back to `BUNDLED_LICHESS_PUZZLES` if the pack isn't loaded yet.
+ */
+export function sampleRandomPuzzleFromPack(
+  pack: CompactPuzzlePack | null,
+  excludeId?: string,
+): LichessPuzzle | null {
+  if (pack && pack.puzzles.length > 0) {
+    for (let tries = 0; tries < 10; tries++) {
+      const tuple = pack.puzzles[Math.floor(Math.random() * pack.puzzles.length)];
+      if (tuple[0] === excludeId && pack.puzzles.length > 1) continue;
+      const hydrated = hydrateCompactPuzzle(tuple, pack.themes);
+      if (hydrated) return hydrated;
+    }
+  }
+  const pool = BUNDLED_LICHESS_PUZZLES.filter((p) => p.id !== excludeId);
+  const finalPool = pool.length > 0 ? pool : BUNDLED_LICHESS_PUZZLES;
+  if (finalPool.length === 0) return null;
+  return finalPool[Math.floor(Math.random() * finalPool.length)];
+}
