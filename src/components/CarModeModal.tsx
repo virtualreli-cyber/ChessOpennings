@@ -404,19 +404,19 @@ export function CarModeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 h-dvh w-screen bg-[#0B1220] text-white flex flex-col overflow-hidden overscroll-none select-none touch-manipulation"
+      className="fixed inset-0 z-50 h-dvh w-screen bg-[var(--page)] text-[var(--ink)] flex flex-col overflow-hidden overscroll-none select-none touch-manipulation"
       role="dialog"
       aria-modal="true"
     >
-      {/* High-contrast Car Mode Header */}
-      <header className="shrink-0 px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
+      {/* Adaptive Car Mode Header */}
+      <header className="shrink-0 px-4 py-3 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8500] to-[#FF4E00] flex items-center justify-center shrink-0">
             <Car className="w-5 h-5 text-white" />
           </div>
           <div className="min-w-0">
             <div className="text-sm font-black leading-tight">Modo Coche · Manos Libres</div>
-            <div className="text-[11px] text-white/70 truncate">
+            <div className="text-[11px] text-[var(--ink-70)] truncate">
               {selectedDrill === 'mix' ? 'Mixto Coche (6 ejercicios)' : activeMeta.title}
             </div>
           </div>
@@ -425,16 +425,16 @@ export function CarModeModal({
         <button
           type="button"
           onClick={() => void handleClose()}
-          className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"
+          className="w-10 h-10 rounded-full bg-[var(--inset)] hover:brightness-95 text-[var(--ink-70)] flex items-center justify-center shrink-0"
           aria-label="Salir del Modo Coche"
         >
           <X className="w-5 h-5" />
         </button>
       </header>
 
-      <div className="flex-1 min-h-0 max-w-[560px] w-full mx-auto px-4 py-3 flex flex-col gap-3 overflow-y-auto">
+      <div className="flex-1 min-h-0 max-w-[560px] w-full mx-auto px-4 pt-3 pb-6 flex flex-col gap-3 overflow-y-auto">
         {/* Mode Switcher: Radio (100% offline) vs Voice Mic */}
-        <div className="shrink-0 grid grid-cols-2 gap-2 rounded-2xl bg-white/10 p-1">
+        <div className="shrink-0 grid grid-cols-2 gap-2 rounded-2xl bg-[var(--inset)] p-1">
           <button
             type="button"
             onClick={() => {
@@ -444,7 +444,7 @@ export function CarModeModal({
             className={`h-11 rounded-xl text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition ${
               operation === 'radio'
                 ? 'bg-[#FF6600] text-white shadow'
-                : 'text-white/75 hover:text-white'
+                : 'text-[var(--ink-70)] hover:text-[var(--ink)]'
             }`}
           >
             <Radio className="w-4 h-4" />
@@ -460,7 +460,7 @@ export function CarModeModal({
             className={`h-11 rounded-xl text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition disabled:opacity-40 ${
               operation === 'voice'
                 ? 'bg-[#16A34A] text-white shadow'
-                : 'text-white/75 hover:text-white'
+                : 'text-[var(--ink-70)] hover:text-[var(--ink)]'
             }`}
           >
             {micSupported ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
@@ -469,13 +469,13 @@ export function CarModeModal({
         </div>
 
         {!micSupported && (
-          <div className="shrink-0 rounded-xl bg-amber-500/20 border border-amber-400/30 px-3 py-2 text-[11.5px] font-semibold text-amber-100">
+          <div className="shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2 text-[11.5px] font-semibold text-amber-800 dark:text-amber-200">
             Tu navegador no dispone de micrófono Web Speech. El Modo Radio funciona 100 % sin conexión.
           </div>
         )}
 
         {micError && (
-          <div className="shrink-0 rounded-xl bg-rose-500/20 border border-rose-400/30 px-3 py-2 text-[11.5px] font-semibold text-rose-100">
+          <div className="shrink-0 rounded-xl bg-rose-500/15 border border-rose-500/30 px-3 py-2 text-[11.5px] font-semibold text-rose-700 dark:text-rose-200">
             {micError}
           </div>
         )}
@@ -488,8 +488,8 @@ export function CarModeModal({
               onClick={() => setSelectedDrill('mix')}
               className={`px-3 py-1.5 rounded-xl text-[11.5px] font-black whitespace-nowrap border transition ${
                 selectedDrill === 'mix'
-                  ? 'bg-white text-[#0B1220] border-white'
-                  : 'bg-white/5 text-white/80 border-white/15'
+                  ? 'bg-[#4F46E5] text-white border-transparent shadow-sm'
+                  : 'bg-[var(--surface)] text-[var(--ink-70)] border-[var(--border)]'
               }`}
             >
               Mixto Coche
@@ -503,8 +503,8 @@ export function CarModeModal({
                   onClick={() => setSelectedDrill(id)}
                   className={`px-3 py-1.5 rounded-xl text-[11.5px] font-black whitespace-nowrap border transition ${
                     selectedDrill === id
-                      ? 'bg-white text-[#0B1220] border-white'
-                      : 'bg-white/5 text-white/80 border-white/15'
+                      ? 'bg-[#4F46E5] text-white border-transparent shadow-sm'
+                      : 'bg-[var(--surface)] text-[var(--ink-70)] border-[var(--border)]'
                   }`}
                 >
                   {m.title}
@@ -515,8 +515,8 @@ export function CarModeModal({
 
           <div className="flex items-center justify-between gap-2 flex-wrap">
             {operation === 'radio' ? (
-              <div className="inline-flex items-center gap-1 bg-white/10 rounded-xl p-0.5">
-                <span className="px-2 text-[11px] font-bold text-white/70">Pausa:</span>
+              <div className="inline-flex items-center gap-1 bg-[var(--inset)] rounded-xl p-0.5">
+                <span className="px-2 text-[11px] font-bold text-[var(--ink-70)]">Pausa:</span>
                 {PAUSE_OPTIONS.map((sec) => (
                   <button
                     key={sec}
@@ -525,7 +525,7 @@ export function CarModeModal({
                     className={`px-2.5 py-1 rounded-lg text-xs font-black transition ${
                       pauseSeconds === sec
                         ? 'bg-[#FF6600] text-white'
-                        : 'text-white/75 hover:text-white'
+                        : 'text-[var(--ink-70)] hover:text-[var(--ink)]'
                     }`}
                   >
                     {sec}s
@@ -534,9 +534,9 @@ export function CarModeModal({
               </div>
             ) : (
               <div className="inline-flex items-center gap-3 text-xs font-black num-t px-2">
-                <span className="text-emerald-400">✓ {score}</span>
-                <span className="text-rose-400">✗ {mistakes}</span>
-                <span className="inline-flex items-center gap-0.5 text-amber-400">
+                <span className="text-[#16A34A]">✓ {score}</span>
+                <span className="text-[#DC2626]">✗ {mistakes}</span>
+                <span className="inline-flex items-center gap-0.5 text-[#FF6600]">
                   <Flame className="w-3.5 h-3.5 fill-current" />
                   {streak}
                 </span>
@@ -548,8 +548,8 @@ export function CarModeModal({
               onClick={() => setBriefExplanation((v) => !v)}
               className={`px-3 py-1.5 rounded-xl text-[11.5px] font-black border transition ${
                 briefExplanation
-                  ? 'bg-indigo-500/30 border-indigo-400/50 text-indigo-100'
-                  : 'bg-white/5 border-white/15 text-white/70'
+                  ? 'bg-[#4F46E5]/12 border-[#4F46E5]/35 text-[#4F46E5] dark:text-indigo-300'
+                  : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-70)]'
               }`}
             >
               Explicación: {briefExplanation ? 'ON' : 'OFF'}
@@ -558,43 +558,43 @@ export function CarModeModal({
         </div>
 
         {/* High-Contrast Stimulus Card */}
-        <div className="flex-1 min-h-[170px] rounded-3xl bg-white/8 border border-white/15 px-5 py-6 flex flex-col items-center justify-center text-center gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 text-xs font-black uppercase tracking-wider text-white/90">
+        <div className="flex-1 min-h-[170px] lotus-card rounded-3xl border border-[var(--border)] px-5 py-6 flex flex-col items-center justify-center text-center gap-3 shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--inset)] text-xs font-black uppercase tracking-wider text-[var(--ink-70)]">
             {stage === 'listening' ? (
-              <Mic className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+              <Mic className="w-3.5 h-3.5 text-[#16A34A] animate-pulse" />
             ) : (
-              <Volume2 className={`w-3.5 h-3.5 ${stage === 'speaking_q' || stage === 'speaking_a' ? 'text-[#FF8500] animate-pulse' : 'text-white/70'}`} />
+              <Volume2 className={`w-3.5 h-3.5 ${stage === 'speaking_q' || stage === 'speaking_a' ? 'text-[#FF6600] animate-pulse' : 'text-[var(--ink-50)]'}`} />
             )}
             {stageBadge}
           </div>
 
-          <div className="text-sm font-bold text-white/80">{question.promptTitle}</div>
-          <div className="text-4xl sm:text-5xl font-black tracking-tight text-white break-words">
+          <div className="text-sm font-bold text-[var(--ink-70)]">{question.promptTitle}</div>
+          <div className="text-4xl sm:text-5xl font-black tracking-tight text-[var(--ink)] break-words">
             {question.promptHighlight}
           </div>
 
           {operation === 'radio' && stage === 'thinking' && (
-            <div className="w-full max-w-[280px] h-2.5 rounded-full bg-white/15 overflow-hidden mt-1">
+            <div className="w-full max-w-[280px] h-2.5 rounded-full bg-[var(--inset)] overflow-hidden mt-1">
               <div
-                className="h-full bg-[#FF8500] transition-all duration-100 linear"
+                className="h-full bg-[#FF6600] transition-all duration-100 linear"
                 style={{ width: `${thinkPct}%` }}
               />
             </div>
           )}
 
           {heardText && operation === 'voice' && (
-            <div className="text-xs font-semibold text-emerald-300">
+            <div className="text-xs font-semibold text-[#16A34A]">
               Oído: «{heardText}»
             </div>
           )}
 
           {revealed && (
             <div className="pt-2 space-y-1">
-              <div className="text-2xl font-black text-emerald-400">
+              <div className="text-2xl font-black text-[#16A34A]">
                 → {question.spokenAnswer}
               </div>
               {briefExplanation && (
-                <p className="text-xs sm:text-sm text-white/85 max-w-[420px] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[var(--ink-70)] max-w-[420px] leading-relaxed">
                   {question.explanation}
                 </p>
               )}
@@ -630,7 +630,7 @@ export function CarModeModal({
             <button
               type="button"
               onClick={handleRepeat}
-              className="min-h-[68px] rounded-2xl bg-white/12 hover:bg-white/20 text-white text-base font-black inline-flex items-center justify-center gap-2 active:scale-[0.98] transition"
+              className="min-h-[68px] rounded-2xl bg-[var(--surface)] border border-[var(--border)] hover:brightness-95 text-[var(--ink)] text-base font-black inline-flex items-center justify-center gap-2 active:scale-[0.98] transition shadow-sm"
             >
               <RotateCcw className="w-5 h-5" />
               Repetir
@@ -638,7 +638,7 @@ export function CarModeModal({
             <button
               type="button"
               onClick={handleSkip}
-              className="min-h-[68px] rounded-2xl bg-white/12 hover:bg-white/20 text-white text-base font-black inline-flex items-center justify-center gap-2 active:scale-[0.98] transition"
+              className="min-h-[68px] rounded-2xl bg-[var(--surface)] border border-[var(--border)] hover:brightness-95 text-[var(--ink)] text-base font-black inline-flex items-center justify-center gap-2 active:scale-[0.98] transition shadow-sm"
             >
               Siguiente
               <SkipForward className="w-5 h-5" />

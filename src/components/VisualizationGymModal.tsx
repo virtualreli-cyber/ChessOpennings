@@ -674,7 +674,7 @@ export function VisualizationGymModal({
       </header>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-h-0 max-w-[560px] w-full mx-auto px-3 py-2.5 flex flex-col gap-2.5 overflow-y-auto">
+      <div className="flex-1 min-h-0 max-w-[560px] w-full mx-auto px-3 pt-2.5 pb-6 flex flex-col gap-2.5 overflow-y-auto">
         {/* Drill-specific filter chips */}
         {drillId === 'coordinates' && (
           <div className="shrink-0 flex items-center justify-between gap-2">

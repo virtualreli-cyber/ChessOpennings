@@ -171,7 +171,7 @@ export function VisualizationView({
   );
 
   return (
-    <div className="w-full pb-8">
+    <div className="w-full pb-32">
       <div className="max-w-[680px] mx-auto px-3 pt-2.5 space-y-3">
         <div className="rounded-2xl bg-gradient-to-r from-[#3730A3] via-[#4F46E5] to-[#7C3AED] text-white px-4 py-3 shadow-sm space-y-1">
           <div className="flex items-center justify-between gap-2 text-[10.5px] font-black uppercase tracking-wider text-indigo-100">
@@ -227,22 +227,22 @@ export function VisualizationView({
           <button
             type="button"
             onClick={() => setCarModeOpen(true)}
-            className="w-full rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#334155] text-white px-4 py-3.5 shadow-md flex items-center justify-between gap-3 text-left active:scale-[0.99] transition"
+            className="w-full lotus-card rounded-2xl border border-[var(--border)] text-[var(--ink)] px-4 py-3.5 shadow-sm flex items-center justify-between gap-3 text-left active:scale-[0.99] transition"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#FF8500] to-[#FF4E00] flex items-center justify-center shrink-0 shadow">
                 <Car className="w-6 h-6 text-white" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-black leading-snug">
+                <div className="text-sm font-black leading-snug text-[var(--ink)]">
                   Modo Coche · Manos Libres
                 </div>
-                <div className="text-[12px] text-white/80 leading-snug">
+                <div className="text-[12px] text-[var(--ink-70)] leading-snug">
                   Auto-avance por audio offline (Radio) o responde con tu voz por micrófono.
                 </div>
               </div>
             </div>
-            <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/15 text-[11px] font-black">
+            <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full lotus-btn-orange text-[11px] font-black">
               <Headphones className="w-3.5 h-3.5" />
               Abrir
             </span>
