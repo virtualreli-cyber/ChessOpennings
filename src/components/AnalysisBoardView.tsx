@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   BarChart3,
@@ -33,18 +33,21 @@ import type {
   ImportedGameRecord,
   PieceColor,
   PositionAnalysis,
+  UserCustomLine,
 } from '../types/chess';
 
 interface AnalysisBoardViewProps {
   settings: AppSettings;
   externalPosition?: { fen: string; title: string; color: PieceColor; autoSparring?: boolean } | null;
   onClearExternal?: () => void;
+  onSaveCustomLine?: (custom: UserCustomLine, trainNow: boolean) => Promise<void> | void;
 }
 
 export function AnalysisBoardView({
   settings,
   externalPosition,
   onClearExternal,
+  onSaveCustomLine,
 }: AnalysisBoardViewProps) {
   const [boardMode, setBoardMode] = useState<'analysis' | 'sparring'>('analysis');
   const [orientation, setOrientation] = useState<PieceColor>('w');
@@ -95,45 +98,21 @@ export function AnalysisBoardView({
     onClearExternal?.();
   }, [externalPosition, onClearExternal]);
 
-  const runAnalysis = useCallback(
-    async (fen: string) => {
-      setBusy(true);
-      try {
-        const res = await stockfish.analyzePosition(fen, {
-          depth: settings.analysisDepth,
-          multiPv: 3,
-          onProgress: (p) => setAnalysis(p),
-        });
-        if (res.fen === fen && res.lines.length > 0) {
-          setAnalysis(res);
-        }
-      } catch {
-        // Ignore transient stop
-      } finally {
-        setBusy(false);
-      }
-    },
-    [settings.analysisDepth],
-  );
-
   useEffect(() => {
-    if (boardMode === 'analysis') {
-      void runAnalysis(currentFen);
-    } else {
-      const c = new Chess(currentFen);
-      if (!c.isGameOver() && c.turn() === playerColor) {
-        void stockfish
-          .analyzePosition(currentFen, { depth: 10, multiPv: 1 })
-          .then((res) => {
-            if (res.fen === currentFen && res.lines.length > 0) setAnalysis(res);
-          })
-          .catch(() => {});
-      }
+    if (boardMode !== 'sparring') return;
+    const c = new Chess(currentFen);
+    if (!c.isGameOver() && c.turn() === playerColor) {
+      void stockfish
+        .analyzePosition(currentFen, { depth: 10, multiPv: 1 })
+        .then((res) => {
+          if (res.fen === currentFen && res.lines.length > 0) setAnalysis(res);
+        })
+        .catch(() => {});
     }
     return () => {
       stockfish.stopCurrent();
     };
-  }, [boardMode, currentFen, playerColor, runAnalysis]);
+  }, [boardMode, currentFen, playerColor]);
 
   // If in sparring mode and it's Stockfish's turn, make Stockfish play!
   useEffect(() => {
@@ -295,6 +274,8 @@ export function AnalysisBoardView({
       <UnifiedLichessAnalyzer
         record={boardReviewRecord}
         depth={settings.analysisDepth}
+        settings={settings}
+        onSaveCustomLine={onSaveCustomLine}
         onClose={() => setBoardReviewRecord(null)}
       />
     );
@@ -339,6 +320,8 @@ export function AnalysisBoardView({
             title={label}
             subtitle="Análisis estilo Lichess · Stockfish 19 NNUE"
             depth={settings.analysisDepth}
+            settings={settings}
+            onSaveCustomLine={onSaveCustomLine}
           />
 
           {/* Quick-load end-of-theory positions from ANY of the 26 openings (180 lines!) */}

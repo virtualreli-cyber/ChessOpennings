@@ -1494,7 +1494,7 @@ export const PAWN_CHAPTERS_PART2: FundamentalChapter[] = [
                     "commonMistakes": {
                       "h2h3": "h3 pierde tiempo; cuando tus piezas ya sostienen la ruptura, retrasarla deja que las negras jueguen …d5 primero.",
                       "d1d2": "Dd2 no es mala, pero d4 ya reclama la ventaja central de inmediato.",
-                      "g3f5": "Cf5 antes de d4 permite …Bxf5 exf5 …d5 y son las negras quienes rompen el centro."
+                      "g3f5": "Cf5 antes de d4 permite …Axf5 exf5 …d5 y son las negras quienes rompen el centro."
                     },
                     "whyNotHint": "Rompe el centro simétrico con el peón de d apoyado por c3 y Cf3.",
                     "hintArrow": {
@@ -1919,10 +1919,9 @@ export const PAWN_CHAPTERS_PART2: FundamentalChapter[] = [
                   },
                   {
                     "acceptedUcis": [
-                      "e4e5",
-                      "e3f2"
+                      "e4e5"
                     ],
-                    "praise": "¡e5! (o consolidar Af2 antes de romper): tu mayoría central se pone en marcha y la cuña d5 se convierte en un peón pasado imparable.",
+                    "praise": "¡e5! Tu mayoría central se pone en marcha y la cuña d5 se convierte en un peón pasado muy peligroso.",
                     "commonMistakes": {
                       "d2c4": "Cc4 es posicional, pero aquí tu centro está completamente listo para estallar con e5."
                     },
@@ -2375,7 +2374,7 @@ export const PAWN_CHAPTERS_PART2: FundamentalChapter[] = [
                     ],
                     "praise": "¡Imparable! Ya sea abriendo la columna c con cxd6 o saltando con Cb5 hacia c7, tu ataque en el flanco de dama llega a toda velocidad.",
                     "commonMistakes": {
-                      "c5c6": "c6? cierra la posición y permite …b6 o …Nf6 dejando tu ataque bloqueado."
+                      "c5c6": "c6? cierra la posición y permite …b6 o …Cf6 dejando tu ataque bloqueado."
                     },
                     "whyNotHint": "Abre la columna c capturando en d6 o invade c7 saltando con el caballo de c3.",
                     "hintArrow": {
@@ -3587,15 +3586,13 @@ export const PAWN_CHAPTERS_PART2: FundamentalChapter[] = [
                   },
                   {
                     "acceptedUcis": [
-                      "b8d7",
-                      "b7b6",
-                      "f8f6"
+                      "b8d7"
                     ],
-                    "praise": "¡Gran coordinación! Con …Cd7 (reforzando e4 y preparando …Tf6-h6) o …b6 (liberando el alfil de c8), la muralla cobra vida ofensiva.",
+                    "praise": "¡Gran coordinación! Con …Cd7 refuerzas el control central, conectas tus piezas y preparas llevar la torre al ataque (…Tf6-h6) o liberar el alfil de c8.",
                     "commonMistakes": {
                       "e4c3": "…Cxc3? sin motivo cambia tu mejor pieza y refuerza el centro blanco."
                     },
-                    "whyNotHint": "Apoya tu ataque y libera el desarrollo con …Cd7, …b6 o el paso de torre …Tf6.",
+                    "whyNotHint": "Apoya tu ataque y libera el desarrollo con …Cd7.",
                     "hintArrow": {
                       "from": "b8",
                       "to": "d7",
@@ -5482,18 +5479,17 @@ export const PAWN_CHAPTERS_PART2: FundamentalChapter[] = [
                   },
                   {
                     "acceptedUcis": [
-                      "f4f5",
                       "g2g4",
                       "f3g5"
                     ],
-                    "praise": "¡Ataque modelo! Tras provocar …g6, la ruptura f5/g4 o el salto Cg5 destrozan el enroque debilitado sobre las casillas oscuras.",
+                    "praise": "¡Ataque modelo! Tras provocar …g6, el avance g4 o el salto Cg5 destrozan el enroque debilitado sobre las casillas oscuras.",
                     "commonMistakes": {
                       "c1e3": "Ae3 deja escapar la energía ofensiva justo cuando …g6 acaba de debilitar f6 y h6."
                     },
-                    "whyNotHint": "Explota la debilidad recién creada por …g6 lanzando la ruptura f5, avanzando g4 o saltando con Cg5.",
+                    "whyNotHint": "Explota la debilidad recién creada por …g6 avanzando g4 o saltando con Cg5.",
                     "hintArrow": {
-                      "from": "f4",
-                      "to": "f5",
+                      "from": "g2",
+                      "to": "g4",
                       "brush": "green"
                     }
                   }

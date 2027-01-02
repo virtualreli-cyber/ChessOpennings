@@ -2220,7 +2220,7 @@ export const CARO_KANN_ENRICHMENT: RepertoireEnrichmentMap = {
               {
                 san: 'Bg6',
                 explanation:
-                  'Si 5...Be4 6.f3 Bg6 7.h5 llega al mismo encierro; retirarse a g6 no salva al alfil.',
+                  'Si 5...Ae4 6.f3 Ag6 7.h5 llega al mismo encierro; retirarse a g6 no salva al alfil.',
                 arrows: [{ from: 'h4', to: 'h5', brush: 'red' }],
                 highlightSquares: [{ square: 'g6', brush: 'red' }],
               },
@@ -4810,7 +4810,7 @@ export const PETROV_ENRICHMENT: RepertoireEnrichmentMap = {
               {
                 san: 'Nxc3',
                 explanation:
-                  '7...Cxc3 8.bxc3 Bxc3 gana un peón limpio y destroza la estructura blanca.',
+                  '7...Cxc3 8.bxc3 Axc3 gana un peón limpio y destroza la estructura blanca.',
                 arrows: [{ from: 'b4', to: 'e1', brush: 'red' }],
                 highlightSquares: [{ square: 'c3', brush: 'green' }],
               },

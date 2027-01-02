@@ -44,7 +44,7 @@ export const OPENING_GUIDES: Record<string, OpeningGuide> = {
     repertoireId: 'spanish',
     introduction: [
       'La Apertura Española o Ruy López (1.e4 e5 2.Cf3 Cc6 3.Ab5) es la apertura clásica por excelencia: en lugar de lanzarse a por f7, las Blancas presionan de inmediato al defensor del peón de e5 (el caballo de c6) buscando ventaja estratégica duradera mediante coordinación pieza a pieza.',
-      'Las Negras disponen de dos grandes mundos: la defensa principal con 3...a6 4.Aa4 Cf6 5.O-O Be7 (que deriva en las ricas variantes cerradas Chigorin, Breyer y Zaitsev, o en el temible Gambito Marshall) y el contraataque inmediato con 3...Cf6 (la sólida Defensa Berlinesa). También existen armas directas como la Española Abierta (5...Cxe4) o el agudo Gambito Schliemann (3...f5).',
+      'Las Negras disponen de dos grandes mundos: la defensa principal con 3...a6 4.Aa4 Cf6 5.O-O Ae7 (que deriva en las ricas variantes cerradas Chigorin, Breyer y Zaitsev, o en el temible Gambito Marshall) y el contraataque inmediato con 3...Cf6 (la sólida Defensa Berlinesa). También existen armas directas como la Española Abierta (5...Cxe4) o el agudo Gambito Schliemann (3...f5).',
       'Con blancas puedes optar entre la paciencia posicional de las líneas principales (Te1, c3, h3, d4 y la clásica maniobra Cd2–f1–g3) o la claridad estructural inmediata de la Variante del Cambio (4.Axc6).',
     ],
     goldenRule:
@@ -215,7 +215,7 @@ export const OPENING_GUIDES: Record<string, OpeningGuide> = {
     keyIdeas: [
       'La simetría tiene un límite: busca siempre el momento exacto para romper el espejo antes de ceder la iniciativa.',
       'Con 4.d4 exd4 5.Cxd4 entras en posiciones abiertas donde la actividad y el enroque rápido mandan.',
-      'Contra 4.Ab5 Ab4, la clásica 5.O-O O-O 6.d3 d6 7.Bg5 exige saber manejar la clavada sobre los caballos.',
+      'Contra 4.Ab5 Ab4, la clásica 5.O-O O-O 6.d3 d6 7.Ag5 exige saber manejar la clavada sobre los caballos.',
       'El Gambito Belgrado (4.d4 exd4 5.Cd5) es un arma práctica excelente si tu rival no conoce la defensa exacta.',
     ],
   },
@@ -557,7 +557,7 @@ export const OPENING_GUIDES: Record<string, OpeningGuide> = {
       'Sin pelear todavía por las casillas centrales con peones, las Negras bloquean e5 con ...d6, atacan e4 con ...Cf6 y preparan ...Ag7. El tronco común deja lista la elección blanca de cómo atacar el fianchetto.',
     keyIdeas: [
       'No tengas prisa por enrocar si las Blancas arman Ae3, Dd2 y O-O-O: busca primero contrajuego con ...c6 y ...b5.',
-      'Contra el Ataque Austriaco (4.f4), el contraataque inmediato con ...c5 o ...O-O y ...Na6–c5 es esencial.',
+      'Contra el Ataque Austriaco (4.f4), el contraataque inmediato con ...c5 o ...O-O y ...Ca6–c5 es esencial.',
       'Evita jugar ...e6 antes de fianchettar el alfil: debilitarías innecesariamente tus casillas oscuras.',
       'A la mínima oportunidad de que el rival empuje e5 sin apoyo, golpea su base d4 y los peones adelantados.',
     ],

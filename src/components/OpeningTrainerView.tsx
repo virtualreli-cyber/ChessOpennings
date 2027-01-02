@@ -147,7 +147,11 @@ export function OpeningTrainerView({
   const [visibilityMode, setVisibilityMode] = useState<BoardVisibilityMode>('full');
   const [peekingBoard, setPeekingBoard] = useState(false);
 
-  // Drill state
+  // Drill state (always synced to the currently active chunk!)
+  const activeChunkProgress =
+    progressMap?.get(activeChunk.id) ??
+    (activeChunk.id === initialChunk.id ? existingProgress : undefined);
+  const activeEff = computeEffectiveMastery(activeChunkProgress);
   const initialEff = computeEffectiveMastery(existingProgress);
   const [drillPhase, setDrillPhase] = useState<DrillPhase>(() =>
     initialEff.steps >= 2 ? 'recall' : 'guided',
@@ -305,7 +309,11 @@ export function OpeningTrainerView({
   const handleSelectChunk = (chunk: TheoryChunk) => {
     setActiveChunk(chunk);
     setQuizOpen(false);
-    initDrillForChunk(chunk, 'guided');
+    const targetProg =
+      progressMap?.get(chunk.id) ??
+      (chunk.id === initialChunk.id ? existingProgress : undefined);
+    const targetEff = computeEffectiveMastery(targetProg);
+    initDrillForChunk(chunk, targetEff.steps >= 2 ? 'recall' : 'guided');
   };
 
   const playOpponentReplyOrFinish = (
@@ -610,15 +618,44 @@ export function OpeningTrainerView({
   };
 
   const completeChunkProgress = async (totalSessionMistakes: number) => {
+    const now = Date.now();
     const nextProgress = computeNextSm2Progress({
-      previous: existingProgress,
+      previous: activeChunkProgress,
       chunkId: activeChunk.id,
       lineId: line.id,
       repertoireId: line.repertoireId,
       mistakesInSession: totalSessionMistakes,
+      nowMs: now,
     });
 
     await upsertChunkProgress(nextProgress);
+
+    // Completing the full line refreshes all sub-chunks so they never decay and trap the line in "decayed"
+    if (activeChunk.isFullLine) {
+      const fullSteps = nextProgress.baseMasterySteps ?? Math.round(nextProgress.mastery / 10);
+      for (const sub of line.chunks) {
+        if (sub.isFullLine) continue;
+        const subPrev = progressMap?.get(sub.id);
+        const subEff = computeEffectiveMastery(subPrev, now);
+        const syncedSteps = Math.max(subEff.steps, fullSteps);
+        await upsertChunkProgress({
+          chunkId: sub.id,
+          lineId: line.id,
+          repertoireId: line.repertoireId,
+          repetitions: Math.max(subPrev?.repetitions ?? 0, 1),
+          easeFactor: Math.max(subPrev?.easeFactor ?? 2.5, nextProgress.easeFactor),
+          intervalDays: Math.max(subPrev?.intervalDays ?? 1, nextProgress.intervalDays),
+          baseMasterySteps: syncedSteps,
+          consecutiveDays: Math.max(subPrev?.consecutiveDays ?? 0, nextProgress.consecutiveDays ?? 0),
+          lastMasteryDay: nextProgress.lastMasteryDay,
+          mastery: syncedSteps * 10,
+          mistakesTotal: subPrev?.mistakesTotal ?? 0,
+          lastPracticedAt: now,
+          nextReviewAt: Math.max(subPrev?.nextReviewAt ?? 0, nextProgress.nextReviewAt),
+        });
+      }
+    }
+
     await onProgressUpdated();
     const updatedSettings = await touchDailyStreak(true);
     onStreakUpdated(updatedSettings);
@@ -713,7 +750,7 @@ export function OpeningTrainerView({
   const quizItems = useMemo(
     () =>
       buildRandomQuizItems(
-        [{ line, startPly: activeChunk.startPly, endPly: activeChunk.endPly }],
+        [{ line, startPly: activeChunk.startPly, endPly: activeChunk.endPly, chunkId: activeChunk.id }],
         5,
       ),
     [line, activeChunk],
@@ -1324,8 +1361,9 @@ export function OpeningTrainerView({
           newPositionsCount={totalPlayerStepsInChunk}
           masteryStepsAfter={Math.min(
             10,
-            Math.max(2, initialEff.steps + (initialEff.cappedToday ? 0 : 2)),
+            Math.max(2, activeEff.steps + (activeEff.cappedToday ? 0 : 2)),
           )}
+          customLines={customLines}
           onFinish={handleQuizFinished}
           onCancel={() => setQuizOpen(false)}
         />

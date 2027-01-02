@@ -397,15 +397,20 @@ export function FundamentalLessonModal({
       const replyUci = currentPracticeStep.opponentReplyUci;
       clearTimer();
       timerRef.current = window.setTimeout(() => {
+        let oppMv = null;
         const oppChess = new Chess(afterPlayerFen);
-        const oppMv = oppChess.move({
-          from: replyUci.slice(0, 2),
-          to: replyUci.slice(2, 4),
-          promotion:
-            replyUci.length === 5
-              ? (replyUci[4] as 'q' | 'r' | 'b' | 'n')
-              : undefined,
-        });
+        try {
+          oppMv = oppChess.move({
+            from: replyUci.slice(0, 2),
+            to: replyUci.slice(2, 4),
+            promotion:
+              replyUci.length === 5
+                ? (replyUci[4] as 'q' | 'r' | 'b' | 'n')
+                : undefined,
+          });
+        } catch {
+          oppMv = null;
+        }
         if (oppMv) {
           soundEngine.playMoveEvent({
             san: oppMv.san,
@@ -571,12 +576,44 @@ export function FundamentalLessonModal({
   const currentNumber = isTheory ? theoryIdx + 1 : exIdx + 1;
   const pct = Math.round((currentNumber / Math.max(1, totalSteps)) * 100);
 
-  // Build arrows & highlights for board
+  // Build arrows & highlights for board (ensure hint arrow matches a legal accepted move in current fen)
   const practiceArrows: CoachArrow[] = [];
   if (!isTheory) {
     if (wrongArrow && practiceState === 'wrong') practiceArrows.push(wrongArrow);
-    if (showHint && currentPracticeStep?.hintArrow) {
-      practiceArrows.push(currentPracticeStep.hintArrow);
+    if (showHint && currentPracticeStep) {
+      let resolvedHint: CoachArrow | null = null;
+      const tryUci = (from: string, to: string, promo?: 'q' | 'r' | 'b' | 'n') => {
+        try {
+          const probe = new Chess(fen);
+          return Boolean(probe.move({ from, to, promotion: promo }));
+        } catch {
+          return false;
+        }
+      };
+      if (
+        currentPracticeStep.hintArrow &&
+        tryUci(currentPracticeStep.hintArrow.from, currentPracticeStep.hintArrow.to)
+      ) {
+        resolvedHint = currentPracticeStep.hintArrow;
+      } else {
+        const legalAlt = currentPracticeStep.acceptedUcis.find(
+          (u) =>
+            u.length >= 4 &&
+            tryUci(
+              u.slice(0, 2),
+              u.slice(2, 4),
+              u.length === 5 ? (u[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+            ),
+        );
+        if (legalAlt) {
+          resolvedHint = {
+            from: legalAlt.slice(0, 2),
+            to: legalAlt.slice(2, 4),
+            brush: 'green',
+          };
+        }
+      }
+      if (resolvedHint) practiceArrows.push(resolvedHint);
     }
   }
 

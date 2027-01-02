@@ -293,31 +293,3 @@ export async function fetchLichessDailyPuzzle(): Promise<LichessPuzzle | null> {
     return null;
   }
 }
-
-/**
- * Fetches a fresh batch of live authentic puzzles from Lichess.org for any theme angle.
- */
-export async function fetchLichessLiveBatch(
-  angle = 'mix',
-  nb = 12,
-): Promise<LichessPuzzle[]> {
-  try {
-    const res = await fetch(
-      `${LICHESS_BASE}/puzzle/batch/${encodeURIComponent(angle)}?nb=${nb}`,
-      { headers: { Accept: 'application/json' } },
-    );
-    if (!res.ok) return [];
-    const data = (await res.json()) as { puzzles?: unknown[] };
-    const out: LichessPuzzle[] = [];
-    for (const item of data.puzzles ?? []) {
-      const parsed = parseLichessApiPuzzle(
-        item as Parameters<typeof parseLichessApiPuzzle>[0],
-        angle,
-      );
-      if (parsed) out.push(parsed);
-    }
-    return out;
-  } catch {
-    return [];
-  }
-}

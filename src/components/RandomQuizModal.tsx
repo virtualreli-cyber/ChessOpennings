@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import {
   ArrowLeft,
   BookOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   HelpCircle,
+  List,
   RotateCcw,
   Search,
   Shield,
@@ -15,9 +20,16 @@ import { ChessBoard } from './ChessBoard';
 import { OpeningTreeClassModal } from './OpeningTreeClassModal';
 import { StockfishInspectorModal } from './StockfishInspectorModal';
 import { findRepertoireById } from '../data/openings/repertoires';
+import { useBackHandler } from '../engine/backNavigation';
+import {
+  buildRepertoireWithCustomLines,
+  buildScratchRepertoire,
+} from '../engine/customLines';
 import {
   formatEval,
+  formatMoveNumber,
   getExpectedMoveUci,
+  getPositionAtPly,
   toSpanishSan,
 } from '../engine/chessNotation';
 import {
@@ -28,7 +40,7 @@ import {
 } from '../engine/quizBuilder';
 import { stockfish } from '../engine/stockfishService';
 import { soundEngine } from '../engine/soundEngine';
-import type { AppSettings, CoachArrow } from '../types/chess';
+import type { AppSettings, CoachArrow, UserCustomLine } from '../types/chess';
 
 export { buildRandomQuizItems, hydrateQuizItemFromRef };
 export type { QuizPositionItem, QuizProgressSnapshot };
@@ -49,6 +61,7 @@ interface RandomQuizModalProps {
     initialCount: number;
   };
   settings: AppSettings;
+  customLines?: UserCustomLine[];
   newPositionsCount?: number;
   masteryStepsAfter?: number;
   onProgressChange?: (snapshot: QuizProgressSnapshot) => void;
@@ -58,6 +71,7 @@ interface RandomQuizModalProps {
     correctFirstTry: number;
     accuracyPct: number;
     mistakesCount: number;
+    chunkResults: Array<{ chunkId: string; mistakes: number }>;
   }) => void;
   onCancel: () => void;
 }
@@ -77,6 +91,7 @@ export function RandomQuizModal({
   resumedFromSaved = false,
   initialProgress,
   settings,
+  customLines = [],
   newPositionsCount = 0,
   masteryStepsAfter,
   onProgressChange,
@@ -114,24 +129,72 @@ export function RandomQuizModal({
   const [showHintArrow, setShowHintArrow] = useState(false);
   const [explanationsOpen, setExplanationsOpen] = useState(false);
   const [inspectorFen, setInspectorFen] = useState<string | null>(null);
+  const [replayPly, setReplayPly] = useState<number | null>(null);
+  const [showPath, setShowPath] = useState(false);
+  const [isAnimatingSetup, setIsAnimatingSetup] = useState(false);
+
+  const testedMistakesByChunkRef = useRef<Map<string, number>>(new Map());
+  const advanceTimerRef = useRef<number | null>(null);
+
+  useBackHandler(!explanationsOpen && !inspectorFen, onCancel);
+
+  useEffect(() => {
+    return () => {
+      if (advanceTimerRef.current !== null) {
+        window.clearTimeout(advanceTimerRef.current);
+        advanceTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const current = queue[0] ?? null;
+
+  // Reset replay & path toggle whenever moving to a new card
+  useEffect(() => {
+    setReplayPly(null);
+    setShowPath(false);
+  }, [current?.id]);
 
   // Animate opponent's last move smoothly whenever entering a new card in 'ask' state
   useEffect(() => {
     if (cardState !== 'ask' || !current) return;
     if (current.prevFen && current.lastMove) {
+      setIsAnimatingSetup(true);
       setDisplayFen(current.prevFen);
       setDisplayLastMove(undefined);
       const timer = window.setTimeout(() => {
         setDisplayFen(current.fen);
         setDisplayLastMove(current.lastMove);
+        setIsAnimatingSetup(false);
       }, 210);
-      return () => window.clearTimeout(timer);
+      return () => {
+        window.clearTimeout(timer);
+        setIsAnimatingSetup(false);
+      };
     }
+    setIsAnimatingSetup(false);
     setDisplayFen(current.fen);
     setDisplayLastMove(current.lastMove);
   }, [current, cardState]);
+
+  const targetMoves = useMemo(
+    () => (current ? (current.line.rawMoves ?? current.line.plies) : []),
+    [current],
+  );
+  const isReplaying =
+    replayPly !== null && current !== null && replayPly < current.plyIndex;
+  const activeReplayPly = current ? (isReplaying && replayPly !== null ? replayPly : current.plyIndex) : 0;
+  const replayPos = useMemo(() => {
+    if (!current || !isReplaying || replayPly === null) return null;
+    return getPositionAtPly(targetMoves, replayPly);
+  }, [current, isReplaying, replayPly, targetMoves]);
+  const replayMoveLabel = useMemo(() => {
+    if (!isReplaying || replayPly === null) return '';
+    if (replayPly === 0) return 'Posición inicial';
+    const prevMove = targetMoves[replayPly - 1];
+    if (!prevMove) return `Jug. ${Math.floor(replayPly / 2) + 1}`;
+    return `${formatMoveNumber(replayPly - 1)} ${toSpanishSan(prevMove.san)}`;
+  }, [isReplaying, replayPly, targetMoves]);
 
   const expected = useMemo(
     () => (current ? getExpectedMoveUci(current.fen, current.expectedSan) : null),
@@ -202,7 +265,7 @@ export function RandomQuizModal({
   };
 
   const handleMove = async (from: string, to: string, promotion?: 'q' | 'r' | 'b' | 'n') => {
-    if (!current || !expected || cardState !== 'ask') return;
+    if (!current || !expected || cardState !== 'ask' || isReplaying || isAnimatingSetup) return;
     const playedUci = `${from}${to}${promotion ?? ''}`;
     const nextAttempts = totalAttempts + 1;
     setTotalAttempts(nextAttempts);
@@ -212,6 +275,12 @@ export function RandomQuizModal({
       const nextMistakes = totalMistakes + 1;
       const nextErrors = new Set(errorIds);
       nextErrors.add(current.id);
+      if (current.sourceChunkId) {
+        testedMistakesByChunkRef.current.set(
+          current.sourceChunkId,
+          (testedMistakesByChunkRef.current.get(current.sourceChunkId) ?? 0) + 1,
+        );
+      }
       setTotalMistakes(nextMistakes);
       setErrorIds(nextErrors);
 
@@ -270,6 +339,9 @@ export function RandomQuizModal({
     const nextErrors = new Set(errorIds);
     nextErrors.delete(current.id);
     setErrorIds(nextErrors);
+    if (current.sourceChunkId && !testedMistakesByChunkRef.current.has(current.sourceChunkId)) {
+      testedMistakesByChunkRef.current.set(current.sourceChunkId, 0);
+    }
 
     const nextDoubts = new Set(doubtIds);
     let nextCorrect = correctCount;
@@ -297,7 +369,9 @@ export function RandomQuizModal({
 
     setCardState('right_settled');
     const snapshotQueue = queue;
-    window.setTimeout(() => {
+    if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = window.setTimeout(() => {
+      advanceTimerRef.current = null;
       advanceAfterRight(snapshotQueue, {
         errorIds: nextErrors,
         doubtIds: nextDoubts,
@@ -403,6 +477,9 @@ export function RandomQuizModal({
                 correctFirstTry: correctCount,
                 accuracyPct,
                 mistakesCount: totalMistakes,
+                chunkResults: Array.from(testedMistakesByChunkRef.current.entries()).map(
+                  ([chunkId, mistakes]) => ({ chunkId, mistakes }),
+                ),
               })
             }
             className="w-full py-3.5 rounded-2xl bg-[#38BA3C] text-white text-sm font-black shadow-md"
@@ -415,18 +492,35 @@ export function RandomQuizModal({
   }
 
   const arrows: CoachArrow[] = [];
-  if (cardState === 'wrong') {
-    if (wrongArrow) arrows.push(wrongArrow);
-    if (expected) arrows.push({ from: expected.from, to: expected.to, brush: 'green' });
-  } else if (cardState === 'ask' && showHintArrow && expected) {
-    arrows.push({ from: expected.from, to: expected.to, brush: 'green' });
+  if (!isReplaying) {
+    if (cardState === 'wrong') {
+      if (wrongArrow) arrows.push(wrongArrow);
+      if (expected) arrows.push({ from: expected.from, to: expected.to, brush: 'green' });
+    } else if (cardState === 'ask' && showHintArrow && expected) {
+      arrows.push({ from: expected.from, to: expected.to, brush: 'green' });
+    }
   }
+
+  const effectiveBoardFen = isReplaying && replayPos ? replayPos.fen : displayFen;
+  const effectiveBoardLastMove = isReplaying && replayPos ? replayPos.lastMove : displayLastMove;
 
   const remainingToDo = Math.max(0, queue.length - errorIds.size);
 
   const activeOpeningName = current
     ? findRepertoireById(current.line.repertoireId)?.name ?? openingName
     : openingName;
+
+  const handleStepBackStart = () => setReplayPly(0);
+  const handleStepBack = () => {
+    if (!current) return;
+    setReplayPly(Math.max(0, activeReplayPly - 1));
+  };
+  const handleStepForward = () => {
+    if (!current) return;
+    const next = activeReplayPly + 1;
+    setReplayPly(next >= current.plyIndex ? null : next);
+  };
+  const handleStepToCurrent = () => setReplayPly(null);
 
   return (
     <div className="fixed inset-0 z-50 h-dvh bg-[var(--page)] flex flex-col overflow-hidden">
@@ -447,7 +541,9 @@ export function RandomQuizModal({
               {activeOpeningName}
             </h2>
             <p className="text-xs text-[var(--ink-70)] leading-snug break-words">
-              {current ? `${current.line.shortName} · ${current.line.eco}` : title}
+              {current
+                ? `${current.line.shortName} · ${current.line.eco} · Jug. ${Math.floor(current.plyIndex / 2) + 1}`
+                : title}
             </p>
           </div>
 
@@ -482,7 +578,12 @@ export function RandomQuizModal({
         )}
 
         {/* Prompt / Eval Strip */}
-        {cardState === 'wrong' && current ? (
+        {isReplaying ? (
+          <div className="py-2 px-3 rounded-xl text-center text-xs font-bold bg-[#2563EB]/12 text-[#1D4ED8] flex items-center justify-center gap-2 flex-wrap">
+            <span>Viendo: {replayMoveLabel}</span>
+            <span className="opacity-75">· Pulsa Actual para responder</span>
+          </div>
+        ) : cardState === 'wrong' && current ? (
           <div className="flex items-center justify-between text-xs px-1">
             <span>
               Jugada del motor:{' '}
@@ -523,21 +624,123 @@ export function RandomQuizModal({
       <div className="flex-1 min-h-0 flex flex-col justify-center max-w-[540px] w-full mx-auto px-1 sm:px-2">
         {current && (
           <ChessBoard
-            fen={displayFen}
+            fen={effectiveBoardFen}
             orientation={current.line.color}
-            interactive={cardState === 'ask'}
-            lastMove={displayLastMove}
+            interactive={cardState === 'ask' && !isReplaying && !isAnimatingSetup}
+            lastMove={effectiveBoardLastMove}
             arrows={arrows}
             squareBadge={
-              cardState === 'right_settled' && displayLastMove
-                ? { square: displayLastMove[1], kind: 'good' }
-                : cardState === 'wrong' && wrongArrow
-                  ? { square: wrongArrow.to, kind: 'wrong' }
-                  : null
+              isReplaying
+                ? null
+                : cardState === 'right_settled' && displayLastMove
+                  ? { square: displayLastMove[1], kind: 'good' }
+                  : cardState === 'wrong' && wrongArrow
+                    ? { square: wrongArrow.to, kind: 'wrong' }
+                    : null
             }
             onMove={handleMove}
-            maxWidthClass="max-w-[min(100%,48dvh)]"
+            maxWidthClass="max-w-[min(100%,44dvh)]"
           />
+        )}
+
+        {/* Compact Move-Replay Controls + Toggleable Move Sequence */}
+        {current && (
+          <div className="px-2 pt-2 space-y-1.5">
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 bg-[var(--inset)] p-0.5 rounded-xl">
+                <button
+                  type="button"
+                  onClick={handleStepBackStart}
+                  disabled={activeReplayPly === 0}
+                  className="w-8 h-7 rounded-lg flex items-center justify-center text-[var(--ink-70)] hover:bg-[var(--surface)] disabled:opacity-30"
+                  title="Ir al inicio"
+                  aria-label="Ir al inicio"
+                >
+                  <ChevronsLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStepBack}
+                  disabled={activeReplayPly === 0}
+                  className="w-8 h-7 rounded-lg flex items-center justify-center text-[var(--ink-70)] hover:bg-[var(--surface)] disabled:opacity-30"
+                  title="Jugada anterior"
+                  aria-label="Jugada anterior"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStepForward}
+                  disabled={!isReplaying}
+                  className="w-8 h-7 rounded-lg flex items-center justify-center text-[var(--ink-70)] hover:bg-[var(--surface)] disabled:opacity-30"
+                  title="Jugada siguiente"
+                  aria-label="Jugada siguiente"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStepToCurrent}
+                  disabled={!isReplaying}
+                  className={`h-7 px-2 rounded-lg flex items-center gap-1 text-[11px] font-black transition ${
+                    isReplaying
+                      ? 'bg-[#2563EB] text-white shadow-sm'
+                      : 'text-[var(--ink-50)] opacity-45'
+                  }`}
+                  title="Volver a la posición actual"
+                >
+                  <ChevronsRight className="w-3.5 h-3.5" />
+                  <span>Actual</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowPath((v) => !v)}
+                className={`h-8 px-2.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 border transition ${
+                  showPath
+                    ? 'bg-[#FF6600]/12 border-[#FF6600]/35 text-[#FF6600]'
+                    : 'bg-[var(--inset)] border-transparent text-[var(--ink-70)]'
+                }`}
+                title="Mostrar u ocultar las jugadas previas"
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>{showPath ? 'Ocultar' : 'Ver recorrido'}</span>
+              </button>
+            </div>
+
+            {showPath && (
+              <div className="max-h-14 overflow-y-auto px-2 py-1.5 rounded-xl bg-[var(--inset)] flex items-center flex-wrap gap-1 text-[11px] leading-tight">
+                {current.plyIndex === 0 ? (
+                  <span className="text-[var(--ink-50)] font-medium">Posición inicial</span>
+                ) : (
+                  targetMoves.slice(0, current.plyIndex).map((mv, idx) => {
+                    const targetPly = idx + 1;
+                    const isActive = isReplaying
+                      ? replayPly === targetPly
+                      : targetPly === current.plyIndex;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() =>
+                          setReplayPly(targetPly >= current.plyIndex ? null : targetPly)
+                        }
+                        className={`px-1.5 py-0.5 rounded-md font-bold num-t transition ${
+                          isActive
+                            ? 'bg-[#2563EB] text-white'
+                            : 'text-[var(--ink-70)] hover:bg-[var(--surface)]'
+                        }`}
+                      >
+                        {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}.` : ''}
+                        {toSpanishSan(mv.san)}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         {cardState === 'wrong' && expected && (
@@ -603,7 +806,9 @@ export function RandomQuizModal({
         <button
           type="button"
           onClick={() => {
-            if (cardState === 'wrong' && wrongFenAfter) {
+            if (isReplaying && replayPos) {
+              setInspectorFen(replayPos.fen);
+            } else if (cardState === 'wrong' && wrongFenAfter) {
               setInspectorFen(wrongFenAfter);
             } else if (current) {
               setInspectorFen(displayFen);
@@ -623,6 +828,14 @@ export function RandomQuizModal({
           >
             Siguiente
           </button>
+        ) : isReplaying ? (
+          <button
+            type="button"
+            onClick={handleStepToCurrent}
+            className="flex-1 h-11 rounded-2xl bg-[#2563EB] text-white text-xs font-black"
+          >
+            Volver a la jugada actual
+          </button>
         ) : (
           <button
             type="button"
@@ -639,7 +852,12 @@ export function RandomQuizModal({
       </footer>
 
       {explanationsOpen && current && (() => {
-        const rep = findRepertoireById(current.line.repertoireId);
+        const baseRep = findRepertoireById(current.line.repertoireId);
+        const rep = baseRep
+          ? buildRepertoireWithCustomLines(baseRep, customLines)
+          : current.line.isCustomUserLine
+            ? buildScratchRepertoire(current.line.color, customLines)
+            : undefined;
         if (!rep) return null;
         return (
           <OpeningTreeClassModal

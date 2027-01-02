@@ -99,7 +99,6 @@ export function buildOpeningTree(
   };
 
   const nodes: Record<string, OpeningTreeNode> = { root };
-  const lineMinOrder = new Map<string, number>();
 
   const sortedLines = [...repertoire.lines].sort(
     (a, b) => (a.difficultyOrder ?? 99) - (b.difficultyOrder ?? 99),
@@ -107,7 +106,6 @@ export function buildOpeningTree(
 
   for (const line of sortedLines) {
     const order = line.difficultyOrder ?? 99;
-    lineMinOrder.set(line.id, order);
     const enrich = enrichmentMap[line.id];
 
     root.lineIds.push(line.id);

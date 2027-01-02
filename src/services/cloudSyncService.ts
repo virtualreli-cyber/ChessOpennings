@@ -4,7 +4,6 @@ import {
   db,
   listAllCustomLinesForSync,
   listSavedQuizSessions,
-  listSolvedPuzzleIds,
   loadAllChunkProgress,
   loadSettings,
   saveSettings,
@@ -43,6 +42,12 @@ export interface CloudUserProfileDoc {
   puzzlesSolvedCount: number;
   activeRepertoireIds: string[];
   favoriteLineIds?: string[];
+  progressResetAt?: number;
+  aiConfigUpdatedAt?: number;
+  lichessProfileUpdatedAt?: number;
+  chessComProfileUpdatedAt?: number;
+  activeRepertoiresUpdatedAt?: number;
+  favoriteLinesUpdatedAt?: number;
   aiProvider?: 'off' | 'gemini' | 'groq';
   geminiApiKey?: string;
   geminiModel?: string;
@@ -116,6 +121,8 @@ export function mergeCloudAndLocalData(params: {
   remoteQuizSessions: SavedQuizSession[] | null;
   localSolvedIds: Set<string>;
   remoteSolvedIds: string[] | null;
+  localSolvedTimestamps?: Map<string, number>;
+  remotePuzzlesUpdatedAt?: number;
   localCustomLines?: UserCustomLine[];
   remoteCustomLines?: UserCustomLine[] | null;
 }): {
@@ -125,6 +132,7 @@ export function mergeCloudAndLocalData(params: {
   mergedQuizSessions: SavedQuizSession[];
   mergedSolvedIds: string[];
   mergedCustomLines: UserCustomLine[];
+  effectiveResetAt: number;
 } {
   const {
     localSettings,
@@ -137,78 +145,152 @@ export function mergeCloudAndLocalData(params: {
     remoteQuizSessions,
     localSolvedIds,
     remoteSolvedIds,
+    localSolvedTimestamps,
+    remotePuzzlesUpdatedAt = 0,
     localCustomLines = [],
     remoteCustomLines = null,
   } = params;
 
-  // 1. Merge settings cleanly (union practice days, preserve higher milestones & linked accounts)
+  const localResetAt = localSettings.progressResetAt ?? 0;
+  const remoteResetAt = remoteProfile?.progressResetAt ?? 0;
+  const effectiveResetAt = Math.max(localResetAt, remoteResetAt);
+  const localResetNewer = localResetAt > remoteResetAt;
+  const remoteResetNewer = remoteResetAt > localResetAt;
+
+  // 1. Merge settings cleanly (respecting explicit resets, unlinks, cleared API keys & removals)
   let mergedSettings: AppSettings = { ...DEFAULT_SETTINGS, ...localSettings };
   if (remoteProfile) {
-    const daySet = new Set<string>([
-      ...(localSettings.practiceDays ?? []),
-      ...(Array.isArray(remoteProfile.practiceDays) ? remoteProfile.practiceDays : []),
-    ]);
-    const practiceDays = Array.from(daySet).sort().slice(-365);
-
-    const localDay = localSettings.lastPracticeDay ?? '';
-    const remoteDay = remoteProfile.lastPracticeDay ?? '';
     let dailyStreak = localSettings.dailyStreak;
+    let bestStreak = localSettings.bestStreak ?? 0;
+    let practiceDays = Array.isArray(localSettings.practiceDays) ? localSettings.practiceDays : [];
     let lastPracticeDay = localSettings.lastPracticeDay;
-    if (remoteDay > localDay) {
-      dailyStreak = remoteProfile.dailyStreak ?? localSettings.dailyStreak;
+    let totalDrillsCompleted = localSettings.totalDrillsCompleted;
+    let puzzlesSolvedCount = localSettings.puzzlesSolvedCount;
+    let puzzleRating = localSettings.puzzleRating;
+
+    if (localResetNewer) {
+      // Local device performed a newer full reset: keep local stats (do NOT resurrect remote pre-reset milestones)
+      bestStreak = Math.max(bestStreak, dailyStreak);
+    } else if (remoteResetNewer) {
+      // Remote device performed a newer full reset: adopt remote post-reset stats (do NOT resurrect local pre-reset milestones)
+      dailyStreak = remoteProfile.dailyStreak ?? 0;
       lastPracticeDay = remoteProfile.lastPracticeDay ?? null;
-    } else if (remoteDay === localDay) {
-      dailyStreak = Math.max(localSettings.dailyStreak, remoteProfile.dailyStreak ?? 0);
+      bestStreak = Math.max(remoteProfile.bestStreak ?? 0, dailyStreak);
+      practiceDays = Array.isArray(remoteProfile.practiceDays)
+        ? remoteProfile.practiceDays.slice(-365)
+        : [];
+      totalDrillsCompleted = remoteProfile.totalDrillsCompleted ?? 0;
+      puzzlesSolvedCount = remoteProfile.puzzlesSolvedCount ?? 0;
+      puzzleRating = remoteProfile.puzzleRating ?? 1500;
+    } else {
+      const daySet = new Set<string>([
+        ...practiceDays,
+        ...(Array.isArray(remoteProfile.practiceDays) ? remoteProfile.practiceDays : []),
+      ]);
+      practiceDays = Array.from(daySet).sort().slice(-365);
+
+      const localDay = localSettings.lastPracticeDay ?? '';
+      const remoteDay = remoteProfile.lastPracticeDay ?? '';
+      if (remoteDay > localDay) {
+        dailyStreak = remoteProfile.dailyStreak ?? localSettings.dailyStreak;
+        lastPracticeDay = remoteProfile.lastPracticeDay ?? null;
+      } else if (remoteDay === localDay) {
+        dailyStreak = Math.max(localSettings.dailyStreak, remoteProfile.dailyStreak ?? 0);
+      }
+
+      bestStreak = Math.max(bestStreak, remoteProfile.bestStreak ?? 0, dailyStreak);
+
+      const useRemotePuzzleRating =
+        (remoteProfile.puzzlesSolvedCount ?? 0) > localSettings.puzzlesSolvedCount;
+      totalDrillsCompleted = Math.max(
+        localSettings.totalDrillsCompleted,
+        remoteProfile.totalDrillsCompleted ?? 0,
+      );
+      puzzlesSolvedCount = Math.max(
+        localSettings.puzzlesSolvedCount,
+        remoteProfile.puzzlesSolvedCount ?? 0,
+      );
+      puzzleRating = useRemotePuzzleRating
+        ? (remoteProfile.puzzleRating ?? localSettings.puzzleRating)
+        : localSettings.puzzleRating;
     }
-
-    const bestStreak = Math.max(
-      localSettings.bestStreak ?? 0,
-      remoteProfile.bestStreak ?? 0,
-      dailyStreak,
-    );
-
-    const useRemotePuzzleRating =
-      (remoteProfile.puzzlesSolvedCount ?? 0) > localSettings.puzzlesSolvedCount;
 
     const pickProfile = <T extends { linkedAt?: number } | null | undefined>(
       localP: T,
+      localTs: number,
       remoteP: T,
+      remoteTs: number,
     ): T => {
+      if (localTs > remoteTs) return (localP ?? null) as T;
+      if (remoteTs > localTs) return (remoteP ?? null) as T;
       if (localP && !remoteP) return localP;
       if (!localP && remoteP) return remoteP;
       if (!localP && !remoteP) return null as T;
       return (remoteP?.linkedAt ?? 0) > (localP?.linkedAt ?? 0) ? remoteP : localP;
     };
 
-    const activeRepSet = new Set<string>([
-      ...(Array.isArray(localSettings.activeRepertoireIds) ? localSettings.activeRepertoireIds : []),
-      ...(Array.isArray(remoteProfile.activeRepertoireIds) ? remoteProfile.activeRepertoireIds : []),
-    ]);
-    const favLineSet = new Set<string>([
-      ...(Array.isArray(localSettings.favoriteLineIds) ? localSettings.favoriteLineIds : []),
-      ...(Array.isArray(remoteProfile.favoriteLineIds) ? remoteProfile.favoriteLineIds : []),
-    ]);
+    const localActiveRepTs = localSettings.activeRepertoiresUpdatedAt ?? 0;
+    const remoteActiveRepTs = remoteProfile.activeRepertoiresUpdatedAt ?? 0;
+    const mergedActiveRepIds =
+      localActiveRepTs > remoteActiveRepTs
+        ? (Array.isArray(localSettings.activeRepertoireIds) ? localSettings.activeRepertoireIds : [])
+        : remoteActiveRepTs > localActiveRepTs
+          ? (Array.isArray(remoteProfile.activeRepertoireIds) ? remoteProfile.activeRepertoireIds : [])
+          : Array.from(
+              new Set<string>([
+                ...(Array.isArray(localSettings.activeRepertoireIds) ? localSettings.activeRepertoireIds : []),
+                ...(Array.isArray(remoteProfile.activeRepertoireIds) ? remoteProfile.activeRepertoireIds : []),
+              ]),
+            );
 
-    mergedSettings = {
-      ...mergedSettings,
-      dailyStreak,
-      bestStreak,
-      practiceDays,
-      lastPracticeDay,
-      totalDrillsCompleted: Math.max(
-        localSettings.totalDrillsCompleted,
-        remoteProfile.totalDrillsCompleted ?? 0,
-      ),
-      puzzlesSolvedCount: Math.max(
-        localSettings.puzzlesSolvedCount,
-        remoteProfile.puzzlesSolvedCount ?? 0,
-      ),
-      puzzleRating: useRemotePuzzleRating
-        ? (remoteProfile.puzzleRating ?? localSettings.puzzleRating)
-        : localSettings.puzzleRating,
-      activeRepertoireIds: Array.from(activeRepSet).slice(0, 50),
-      favoriteLineIds: Array.from(favLineSet).slice(0, 200),
-      aiProvider:
+    const localFavTs = localSettings.favoriteLinesUpdatedAt ?? 0;
+    const remoteFavTs = remoteProfile.favoriteLinesUpdatedAt ?? 0;
+    const mergedFavoriteIds =
+      localFavTs > remoteFavTs
+        ? (Array.isArray(localSettings.favoriteLineIds) ? localSettings.favoriteLineIds : [])
+        : remoteFavTs > localFavTs
+          ? (Array.isArray(remoteProfile.favoriteLineIds) ? remoteProfile.favoriteLineIds : [])
+          : Array.from(
+              new Set<string>([
+                ...(Array.isArray(localSettings.favoriteLineIds) ? localSettings.favoriteLineIds : []),
+                ...(Array.isArray(remoteProfile.favoriteLineIds) ? remoteProfile.favoriteLineIds : []),
+              ]),
+            );
+
+    const localAiTs = localSettings.aiConfigUpdatedAt ?? 0;
+    const remoteAiTs = remoteProfile.aiConfigUpdatedAt ?? 0;
+    let mergedAiProvider: 'off' | 'gemini' | 'groq';
+    let mergedGeminiKey: string;
+    let mergedGeminiModel: string;
+    let mergedGroqKey: string;
+    let mergedGroqModel: string;
+
+    if (remoteAiTs > localAiTs) {
+      mergedAiProvider =
+        remoteProfile.aiProvider === 'gemini' || remoteProfile.aiProvider === 'groq'
+          ? remoteProfile.aiProvider
+          : 'off';
+      mergedGeminiKey =
+        typeof remoteProfile.geminiApiKey === 'string' ? remoteProfile.geminiApiKey.trim() : '';
+      mergedGeminiModel =
+        typeof remoteProfile.geminiModel === 'string' ? remoteProfile.geminiModel.trim() : '';
+      mergedGroqKey =
+        typeof remoteProfile.groqApiKey === 'string' ? remoteProfile.groqApiKey.trim() : '';
+      mergedGroqModel =
+        typeof remoteProfile.groqModel === 'string' && remoteProfile.groqModel.trim().length > 0
+          ? remoteProfile.groqModel.trim()
+          : 'openai/gpt-oss-120b';
+    } else if (localAiTs > remoteAiTs) {
+      mergedAiProvider =
+        localSettings.aiProvider === 'gemini' || localSettings.aiProvider === 'groq'
+          ? localSettings.aiProvider
+          : 'off';
+      mergedGeminiKey = localSettings.geminiApiKey?.trim() ?? '';
+      mergedGeminiModel = localSettings.geminiModel?.trim() ?? '';
+      mergedGroqKey = localSettings.groqApiKey?.trim() ?? '';
+      mergedGroqModel = localSettings.groqModel?.trim() || 'openai/gpt-oss-120b';
+    } else {
+      mergedAiProvider =
         localSettings.aiProvider === 'gemini' ||
         localSettings.aiProvider === 'groq' ||
         localSettings.aiProvider === 'off'
@@ -217,40 +299,77 @@ export function mergeCloudAndLocalData(params: {
               remoteProfile.aiProvider === 'groq' ||
               remoteProfile.aiProvider === 'off'
             ? remoteProfile.aiProvider
-            : 'off',
-      geminiApiKey:
+            : 'off';
+      mergedGeminiKey =
         localSettings.geminiApiKey?.trim() ||
         (typeof remoteProfile.geminiApiKey === 'string' ? remoteProfile.geminiApiKey.trim() : '') ||
-        '',
-      geminiModel:
+        '';
+      mergedGeminiModel =
         localSettings.geminiModel?.trim() ||
         (typeof remoteProfile.geminiModel === 'string' ? remoteProfile.geminiModel.trim() : '') ||
-        '',
-      groqApiKey:
+        '';
+      mergedGroqKey =
         localSettings.groqApiKey?.trim() ||
         (typeof remoteProfile.groqApiKey === 'string' ? remoteProfile.groqApiKey.trim() : '') ||
-        '',
-      groqModel:
+        '';
+      mergedGroqModel =
         localSettings.groqModel?.trim() ||
         (typeof remoteProfile.groqModel === 'string' ? remoteProfile.groqModel.trim() : '') ||
-        'openai/gpt-oss-120b',
+        'openai/gpt-oss-120b';
+    }
+
+    const localLiTs = localSettings.lichessProfileUpdatedAt ?? 0;
+    const remoteLiTs = remoteProfile.lichessProfileUpdatedAt ?? 0;
+    const localCcTs = localSettings.chessComProfileUpdatedAt ?? 0;
+    const remoteCcTs = remoteProfile.chessComProfileUpdatedAt ?? 0;
+
+    mergedSettings = {
+      ...mergedSettings,
+      dailyStreak,
+      bestStreak,
+      practiceDays,
+      lastPracticeDay,
+      totalDrillsCompleted,
+      puzzlesSolvedCount,
+      puzzleRating,
+      activeRepertoireIds: mergedActiveRepIds.slice(0, 50),
+      favoriteLineIds: mergedFavoriteIds.slice(0, 200),
+      aiProvider: mergedAiProvider,
+      geminiApiKey: mergedGeminiKey,
+      geminiModel: mergedGeminiModel,
+      groqApiKey: mergedGroqKey,
+      groqModel: mergedGroqModel,
       lichessProfile: pickProfile(
         localSettings.lichessProfile,
+        localLiTs,
         (remoteProfile.lichessProfile as AppSettings['lichessProfile']) ?? null,
+        remoteLiTs,
       ),
       chessComProfile: pickProfile(
         localSettings.chessComProfile,
+        localCcTs,
         (remoteProfile.chessComProfile as AppSettings['chessComProfile']) ?? null,
+        remoteCcTs,
       ),
+      progressResetAt: effectiveResetAt,
+      aiConfigUpdatedAt: Math.max(localAiTs, remoteAiTs),
+      lichessProfileUpdatedAt: Math.max(localLiTs, remoteLiTs),
+      chessComProfileUpdatedAt: Math.max(localCcTs, remoteCcTs),
+      activeRepertoiresUpdatedAt: Math.max(localActiveRepTs, remoteActiveRepTs),
+      favoriteLinesUpdatedAt: Math.max(localFavTs, remoteFavTs),
     };
   }
 
-  // 2. Merge chunk progress (latest practice timestamp or higher mastery wins)
+  // 2. Merge chunk progress (latest practice timestamp wins; drop entries <= effectiveResetAt)
   const chunkMap = new Map<string, ChunkProgress>();
-  for (const c of localChunks) chunkMap.set(c.chunkId, c);
+  for (const c of localChunks) {
+    if (effectiveResetAt > 0 && (c.lastPracticedAt ?? 0) <= effectiveResetAt) continue;
+    chunkMap.set(c.chunkId, c);
+  }
   if (remoteChunks) {
     for (const [id, rc] of Object.entries(remoteChunks)) {
       if (!rc || typeof rc !== 'object') continue;
+      if (effectiveResetAt > 0 && (rc.lastPracticedAt ?? 0) <= effectiveResetAt) continue;
       const existing = chunkMap.get(id);
       if (
         !existing ||
@@ -263,10 +382,14 @@ export function mergeCloudAndLocalData(params: {
     }
   }
 
-  // 3. Merge mistakes by ID (most recent updatedAt wins)
+  // 3. Merge mistakes by ID (most recent updatedAt wins; drop entries <= effectiveResetAt)
   const mistakeMap = new Map<string, MistakeRecord>();
-  for (const m of localMistakes) mistakeMap.set(m.id, m);
+  for (const m of localMistakes) {
+    if (effectiveResetAt > 0 && (m.updatedAt ?? 0) <= effectiveResetAt) continue;
+    mistakeMap.set(m.id, m);
+  }
   for (const rm of remoteMistakes ?? []) {
+    if (effectiveResetAt > 0 && (rm.updatedAt ?? 0) <= effectiveResetAt) continue;
     const existing = mistakeMap.get(rm.id);
     if (!existing || rm.updatedAt > existing.updatedAt) {
       mistakeMap.set(rm.id, rm);
@@ -276,24 +399,44 @@ export function mergeCloudAndLocalData(params: {
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 150);
 
-  // 4. Merge saved quiz sessions by scopeKey (most recent updatedAt wins)
+  // 4. Merge saved quiz sessions by scopeKey (most recent updatedAt wins; preserve empty-remainingRefs tombstones on tie!)
   const sessionMap = new Map<string, SavedQuizSession>();
-  for (const s of localQuizSessions) sessionMap.set(s.scopeKey, s);
+  for (const s of localQuizSessions) {
+    if (effectiveResetAt > 0 && (s.updatedAt ?? 0) <= effectiveResetAt) continue;
+    sessionMap.set(s.scopeKey, s);
+  }
   for (const rs of remoteQuizSessions ?? []) {
+    if (effectiveResetAt > 0 && (rs.updatedAt ?? 0) <= effectiveResetAt) continue;
     const existing = sessionMap.get(rs.scopeKey);
-    if (!existing || rs.updatedAt > existing.updatedAt) {
+    const rsEmpty = !Array.isArray(rs.remainingRefs) || rs.remainingRefs.length === 0;
+    const exEmpty = !existing || !Array.isArray(existing.remainingRefs) || existing.remainingRefs.length === 0;
+    if (
+      !existing ||
+      rs.updatedAt > existing.updatedAt ||
+      (rs.updatedAt === existing.updatedAt && rsEmpty && !exEmpty)
+    ) {
       sessionMap.set(rs.scopeKey, rs);
     }
   }
   const mergedQuizSessions = Array.from(sessionMap.values())
-    .filter((s) => Array.isArray(s.remainingRefs) && s.remainingRefs.length > 0)
     .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 20);
+    .slice(0, 30);
 
-  // 5. Merge solved puzzle IDs (union up to 12,000)
-  const solvedSet = new Set<string>(localSolvedIds);
+  // 5. Merge solved puzzle IDs (respecting effectiveResetAt!)
+  const solvedSet = new Set<string>();
+  for (const id of localSolvedIds) {
+    if (effectiveResetAt > 0) {
+      const ts = localSolvedTimestamps?.get(id) ?? 0;
+      if (remoteResetNewer && ts <= effectiveResetAt) continue;
+    }
+    solvedSet.add(id);
+  }
   for (const id of remoteSolvedIds ?? []) {
-    if (typeof id === 'string' && id.length > 0) solvedSet.add(id);
+    if (typeof id !== 'string' || id.length === 0) continue;
+    if (effectiveResetAt > 0 && localResetNewer && remotePuzzlesUpdatedAt <= effectiveResetAt) {
+      continue;
+    }
+    solvedSet.add(id);
   }
   const mergedSolvedIds = Array.from(solvedSet).slice(0, 12000);
 
@@ -326,6 +469,7 @@ export function mergeCloudAndLocalData(params: {
     mergedQuizSessions,
     mergedSolvedIds,
     mergedCustomLines,
+    effectiveResetAt,
   };
 }
 
@@ -386,6 +530,12 @@ function buildProfileDoc(uid: string, s: AppSettings, now: number): CloudUserPro
           .filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 80)
           .slice(0, 200)
       : [],
+    progressResetAt: safeNonNegInt(s.progressResetAt, 0),
+    aiConfigUpdatedAt: safeNonNegInt(s.aiConfigUpdatedAt, 0),
+    lichessProfileUpdatedAt: safeNonNegInt(s.lichessProfileUpdatedAt, 0),
+    chessComProfileUpdatedAt: safeNonNegInt(s.chessComProfileUpdatedAt, 0),
+    activeRepertoiresUpdatedAt: safeNonNegInt(s.activeRepertoiresUpdatedAt, 0),
+    favoriteLinesUpdatedAt: safeNonNegInt(s.favoriteLinesUpdatedAt, 0),
     aiProvider:
       s.aiProvider === 'gemini' || s.aiProvider === 'groq' ? s.aiProvider : 'off',
     geminiApiKey: typeof s.geminiApiKey === 'string' ? s.geminiApiKey.trim().slice(0, 200) : '',
@@ -434,7 +584,7 @@ export async function syncAllWithCloud(uid: string): Promise<{
     localChunks,
     localMistakes,
     localQuizSessions,
-    localSolvedIds,
+    localSolvedRows,
     localCustomLines,
     remoteProfileSnap,
     remoteProgressSnap,
@@ -445,13 +595,20 @@ export async function syncAllWithCloud(uid: string): Promise<{
     loadAllChunkProgress(),
     db.mistakes.toArray(),
     listSavedQuizSessions(),
-    listSolvedPuzzleIds(),
+    db.solvedPuzzles.toArray(),
     listAllCustomLinesForSync(),
     getDoc(profileRef),
     getDoc(progressRef),
     getDoc(puzzlesRef),
     getDoc(customLinesRef),
   ]);
+
+  const localSolvedIds = new Set(
+    localSolvedRows.filter((r) => r.solved).map((r) => r.puzzleId),
+  );
+  const localSolvedTimestamps = new Map(
+    localSolvedRows.filter((r) => r.solved).map((r) => [r.puzzleId, r.solvedAt ?? 0]),
+  );
 
   const remoteProfile = remoteProfileSnap.exists()
     ? (remoteProfileSnap.data() as Partial<CloudUserProfileDoc>)
@@ -477,12 +634,42 @@ export async function syncAllWithCloud(uid: string): Promise<{
     remoteQuizSessions: remoteProgress?.savedQuizSessions ?? null,
     localSolvedIds,
     remoteSolvedIds: remotePuzzles?.solvedIds ?? null,
+    localSolvedTimestamps,
+    remotePuzzlesUpdatedAt: remotePuzzles?.updatedAt ?? 0,
     localCustomLines,
     remoteCustomLines: remoteCustomLinesDoc?.lines ?? null,
   });
 
-  // 1. Persist merged result into local IndexedDB
-  await saveSettings(merged.mergedSettings);
+  // 1. Persist merged result into local IndexedDB (preserving deletion/reset timestamps!)
+  await saveSettings(merged.mergedSettings, { preserveTimestamps: true });
+
+  // If a full reset is active on either device, purge any stale local pre-reset records
+  if (merged.effectiveResetAt > 0) {
+    const keepChunkIds = new Set(merged.mergedChunks.map((c) => c.chunkId));
+    const staleChunks = localChunks
+      .filter((c) => !keepChunkIds.has(c.chunkId))
+      .map((c) => c.chunkId);
+    if (staleChunks.length > 0) await db.chunkProgress.bulkDelete(staleChunks);
+
+    const keepMistakeIds = new Set(merged.mergedMistakes.map((m) => m.id));
+    const staleMistakes = localMistakes
+      .filter((m) => !keepMistakeIds.has(m.id))
+      .map((m) => m.id);
+    if (staleMistakes.length > 0) await db.mistakes.bulkDelete(staleMistakes);
+
+    const keepQuizKeys = new Set(merged.mergedQuizSessions.map((s) => s.scopeKey));
+    const staleQuizzes = localQuizSessions
+      .filter((s) => !keepQuizKeys.has(s.scopeKey))
+      .map((s) => s.scopeKey);
+    if (staleQuizzes.length > 0) await db.savedQuizSessions.bulkDelete(staleQuizzes);
+
+    const keepSolved = new Set(merged.mergedSolvedIds);
+    const staleSolved = localSolvedRows
+      .filter((r) => r.solved && !keepSolved.has(r.puzzleId))
+      .map((r) => r.puzzleId);
+    if (staleSolved.length > 0) await db.solvedPuzzles.bulkDelete(staleSolved);
+  }
+
   if (merged.mergedChunks.length > 0) {
     await db.chunkProgress.bulkPut(merged.mergedChunks);
   }
@@ -498,12 +685,13 @@ export async function syncAllWithCloud(uid: string): Promise<{
   if (merged.mergedSolvedIds.length > 0) {
     const missing = merged.mergedSolvedIds.filter((id) => !localSolvedIds.has(id));
     if (missing.length > 0) {
+      const stampAt = Math.max(Date.now(), merged.effectiveResetAt + 1);
       await db.solvedPuzzles.bulkPut(
         missing.map((puzzleId) => ({
           puzzleId,
           solved: true,
           ratingDelta: 0,
-          solvedAt: Date.now(),
+          solvedAt: stampAt,
         })),
       );
     }
@@ -521,7 +709,7 @@ export async function syncAllWithCloud(uid: string): Promise<{
     uid,
     chunks: stripUndefinedDeep(chunksRecord),
     mistakes: stripUndefinedDeep(merged.mergedMistakes.slice(0, 150)),
-    savedQuizSessions: stripUndefinedDeep(merged.mergedQuizSessions.slice(0, 20)),
+    savedQuizSessions: stripUndefinedDeep(merged.mergedQuizSessions.slice(0, 30)),
     updatedAt: now,
   };
   const puzzlesDoc: CloudPuzzlesDoc = {

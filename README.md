@@ -12,9 +12,9 @@ PWA móvil-first de entrenamiento determinista de aperturas, táctica y finales 
 - **Curso completo y extendido de Fundamentos estilo Lotus Chess (10 Capítulos · 20 Secciones · 80 Lecciones)**:
   - 4 partes progresivas por sección (**Teoría 1 → Práctica 1 → Teoría 2 → Desafío**) con avance automático continuo y guardado inmediato tras cada parte.
   - **Teoría interactiva paso a paso** sobre el tablero con flechas, casillas resaltadas y narración en español (2 voces femeninas + 2 masculinas) + **prácticas guiadas deterministas** con explicación instantánea de por qué falla cada error.
-- **26 Aperturas principales (13 Blancas + 13 Negras) · 180 líneas verificadas (3.600+ semijugadas)**:
-  - **Con Blancas (13)**: Italiana, Española (Ruy López), Sistema Londres, Gambito de Dama, Escocesa, Inglesa, Catalana, Vienesa, Gambito de Rey, Cuatro Caballos, Reti, Ataque Trompowsky y Apertura del Alfil.
-  - **Con Negras (13)**: Caro-Kann, Siciliana, Francesa, Eslava, India de Rey, Nimzoindia, Escandinava, Petrov (Rusa), Grünfeld, Pirc, Holandesa, Alekhine y Benoni Moderna.
+- **32 Aperturas principales (17 Blancas + 15 Negras) · 216 líneas verificadas (5.642 semijugadas)**:
+  - **Con Blancas (17)**: Italiana, Española (Ruy López), Sistema Londres, Gambito de Dama, Escocesa, Inglesa, Catalana, Vienesa, Gambito de Rey, Cuatro Caballos, Reti, Ataque Trompowsky, Apertura del Alfil, Bird, Sistema Colle, Larsen y Ataque de Rey Indio.
+  - **Con Negras (15)**: Caro-Kann, Siciliana, Francesa, Eslava, India de Rey, Nimzoindia, Escandinava, Petrov (Rusa), Grünfeld, Pirc, Holandesa, Alekhine, Benoni Moderna, India de Dama y Defensa Moderna.
   - **Carrusel activo estilo Lotus**: muestra únicamente las aperturas añadidas o iniciadas por el usuario con tarjeta `+ Añadir aperturas` por color hacia un catálogo multi-selección.
 - **Método Lotus Chess completo**:
   - Sistema de **posiciones únicas dominadas** y **6 rangos proporcionales** (*Inicial → Leyenda*).
@@ -34,6 +34,6 @@ PWA móvil-first de entrenamiento determinista de aperturas, táctica y finales 
 ```bash
 npm install
 npm run dev            # Servidor de desarrollo
-npm test               # Suite determinista Vitest (15 tests: teoría, Fundamentos, 12k puzzles, Mi juego, sync)
+npm test               # Suite determinista Vitest (32 tests: teoría, Fundamentos, Peones, Visualización, 12k puzzles, Mi juego, sync)
 npm run build          # Compilación estricta TypeScript + PWA lista para GitHub Pages
 ```

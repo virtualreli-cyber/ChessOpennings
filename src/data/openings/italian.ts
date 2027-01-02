@@ -19,7 +19,7 @@ const ITALIAN_BLUEPRINTS: CompactLineBlueprint[] = [
     tagline: 'Desarrollo tranquilo con c3, d3 y maniobra Cbd2-f1-g3',
     plans: {
       resumenPosicion:
-        'El Giuoco Pianissimo es el rostro más sólido y flexible de la Apertura Italiana. En lugar de abrir el centro de inmediato, las Blancas consolidan e4 con d3, protegen su alfil de c4 con c3 y Bb3, y preparan la clásica maniobra de caballo Cbd2-f1-g3 junto a la ruptura central d4 en el momento ideal.',
+        'El Giuoco Pianissimo es el rostro más sólido y flexible de la Apertura Italiana. En lugar de abrir el centro de inmediato, las Blancas consolidan e4 con d3, protegen su alfil de c4 con c3 y Ab3, y preparan la clásica maniobra de caballo Cbd2-f1-g3 junto a la ruptura central d4 en el momento ideal.',
       estructuraPeones:
         'Centro simétrico cerrado/semicerrado (e4/d3 contra e5/d6); ambos bandos conservan sus peones intactos preparando rupturas futuras en d4 (Blancas) o d5/f5 (Negras).',
       planesBlancas: [

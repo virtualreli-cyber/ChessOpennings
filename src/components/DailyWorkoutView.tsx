@@ -303,7 +303,7 @@ export function DailyWorkoutView({
           <Shield className="w-5 h-5 text-[#D97706]" />
           <div className="text-xs sm:text-sm font-black">Peones</div>
           <div className="text-[10.5px] text-[var(--ink-50)]">
-            6 cap. · 48 lecciones
+            5 cap. · 44 lecciones
           </div>
         </button>
 

@@ -3175,7 +3175,6 @@ export const ITALIAN_ENRICHMENT: RepertoireEnrichmentMap = {
               },
             ],
             memoryRule: 'En cuanto veas 5...Cxd5? tras 4.Cg5 d5 5.exd5, sacrifica sin dudar con 6.Cxf7! Rxf7 7.Df3+.',
-            transposesToLineId: 'it-fried-liver',
           },
         ],
       },

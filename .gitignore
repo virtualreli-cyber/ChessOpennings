@@ -9,3 +9,5 @@ coverage/
 *.mov
 *.webm
 *.m4v
+*.zip
+scripts/sf19-audit-report.json

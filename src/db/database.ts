@@ -110,9 +110,37 @@ export async function loadSettings(): Promise<AppSettings> {
   return { ...DEFAULT_SETTINGS, ...found };
 }
 
-export async function saveSettings(partial: Partial<AppSettings>): Promise<AppSettings> {
+export async function saveSettings(
+  partial: Partial<AppSettings>,
+  options?: { preserveTimestamps?: boolean },
+): Promise<AppSettings> {
   const current = await loadSettings();
-  const next: AppSettings = { ...current, ...partial, id: 'singleton' };
+  const now = Date.now();
+  const autoStamps: Partial<AppSettings> = {};
+  if (!options?.preserveTimestamps) {
+    const aiChanged =
+      'aiProvider' in partial ||
+      'geminiApiKey' in partial ||
+      'geminiModel' in partial ||
+      'groqApiKey' in partial ||
+      'groqModel' in partial;
+    if (aiChanged && partial.aiConfigUpdatedAt === undefined) {
+      autoStamps.aiConfigUpdatedAt = now;
+    }
+    if ('lichessProfile' in partial && partial.lichessProfileUpdatedAt === undefined) {
+      autoStamps.lichessProfileUpdatedAt = now;
+    }
+    if ('chessComProfile' in partial && partial.chessComProfileUpdatedAt === undefined) {
+      autoStamps.chessComProfileUpdatedAt = now;
+    }
+    if ('activeRepertoireIds' in partial && partial.activeRepertoiresUpdatedAt === undefined) {
+      autoStamps.activeRepertoiresUpdatedAt = now;
+    }
+    if ('favoriteLineIds' in partial && partial.favoriteLinesUpdatedAt === undefined) {
+      autoStamps.favoriteLinesUpdatedAt = now;
+    }
+  }
+  const next: AppSettings = { ...current, ...partial, ...autoStamps, id: 'singleton' };
   await db.settings.put(next);
   return next;
 }
@@ -299,7 +327,14 @@ export async function saveQuizSession(session: SavedQuizSession): Promise<void> 
 }
 
 export async function deleteQuizSession(scopeKey: string): Promise<void> {
-  await db.savedQuizSessions.delete(scopeKey);
+  const existing = await db.savedQuizSessions.get(scopeKey);
+  if (!existing) return;
+  // Soft-delete tombstone (remainingRefs: []) so cloud sync does not resurrect finished/discarded sessions
+  await db.savedQuizSessions.put({
+    ...existing,
+    remainingRefs: [],
+    updatedAt: Date.now(),
+  });
 }
 
 // ============================================================================
@@ -404,5 +439,6 @@ export async function resetAllProgress(): Promise<void> {
     totalDrillsCompleted: 0,
     puzzleRating: 1500,
     puzzlesSolvedCount: 0,
+    progressResetAt: Date.now(),
   });
 }

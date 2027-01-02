@@ -46,7 +46,6 @@ export interface PlySideline {
   whyTempting: string;
   steps: PlySidelineStep[];
   memoryRule: string;
-  transposesToLineId?: string;
 }
 
 export interface OpeningPlanVisuals {
@@ -406,6 +405,18 @@ export interface AppSettings {
   activeRepertoireIds?: string[];
   /** Line IDs (official or custom) starred as favorites by this user */
   favoriteLineIds?: string[];
+  /** Epoch ms of latest full progress reset (prevents cloud sync from resurrecting wiped progress) */
+  progressResetAt?: number;
+  /** Epoch ms when AI provider / API keys / models were last modified */
+  aiConfigUpdatedAt?: number;
+  /** Epoch ms when Lichess profile was linked or unlinked */
+  lichessProfileUpdatedAt?: number;
+  /** Epoch ms when Chess.com profile was linked or unlinked */
+  chessComProfileUpdatedAt?: number;
+  /** Epoch ms when activeRepertoireIds was last modified */
+  activeRepertoiresUpdatedAt?: number;
+  /** Epoch ms when favoriteLineIds was last modified */
+  favoriteLinesUpdatedAt?: number;
   /** Active AI coach provider for «¿Y si...?» explanations (off = deterministic Stockfish only) */
   aiProvider?: 'off' | 'gemini' | 'groq';
   /** Optional user-supplied Google AI Studio (Gemini) API key (never committed) */
@@ -449,6 +460,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   puzzlesSolvedCount: 0,
   activeRepertoireIds: [],
   favoriteLineIds: [],
+  progressResetAt: 0,
+  aiConfigUpdatedAt: 0,
+  lichessProfileUpdatedAt: 0,
+  chessComProfileUpdatedAt: 0,
+  activeRepertoiresUpdatedAt: 0,
+  favoriteLinesUpdatedAt: 0,
   aiProvider: 'off',
   geminiApiKey: '',
   geminiModel: '',

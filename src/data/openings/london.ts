@@ -51,7 +51,7 @@ const LONDON_BLUEPRINTS: CompactLineBlueprint[] = [
     tagline: 'Absorbe la presión rápida sobre d4 manteniendo la estructura limpia del Londres',
     plans: {
       resumenPosicion:
-        'Muchos jugadores reaccionan de inmediato con 2...c5 para desafiar el centro del Londres. Las Blancas mantienen la calma con e3, c3, Cd2 y Ngf3, neutralizando la presión sobre d4 y conservando todos sus planes temáticos.',
+        'Muchos jugadores reaccionan de inmediato con 2...c5 para desafiar el centro del Londres. Las Blancas mantienen la calma con e3, c3, Cd2 y Cgf3, neutralizando la presión sobre d4 y conservando todos sus planes temáticos.',
       estructuraPeones:
         'Pirámide blanca c3-d4-e3 frente a la tensión negra c5-d5-e6; cualquier cambio ...cxd4 permite a las Blancas recapturar con exd4 abriendo la columna e.',
       planesBlancas: [

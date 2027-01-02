@@ -130,9 +130,15 @@ export function ChessBoard({
   const onMoveRef = useRef(onMove);
   const fenRef = useRef(fen);
   const [pendingPromo, setPendingPromo] = useState<PendingPromotion | null>(null);
+  const [cancelBump, setCancelBump] = useState<number>(0);
 
   onMoveRef.current = onMove;
   fenRef.current = fen;
+
+  // Clear any open promotion dialog if the board position/interactivity changes externally
+  useEffect(() => {
+    setPendingPromo(null);
+  }, [fen, interactive, boardResetKey]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -265,6 +271,7 @@ export function ChessBoard({
     highlightSquares,
     zoneSquares,
     boardResetKey,
+    cancelBump,
   ]);
 
   const handlePromoPick = (promo: 'q' | 'r' | 'b' | 'n') => {
@@ -276,7 +283,9 @@ export function ChessBoard({
 
   const handlePromoCancel = () => {
     setPendingPromo(null);
-    apiRef.current?.set({ fen });
+    // Increment cancelBump so the full sync useEffect restores the pawn to the 7th/2nd rank
+    // and restores turnColor, movable.dests, lastMove, and check state in Chessground.
+    setCancelBump((b) => b + 1);
   };
 
   const badgePos = squareBadge ? squareToPercent(squareBadge.square, orientation) : null;

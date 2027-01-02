@@ -506,7 +506,6 @@ export const VIENNA_ENRICHMENT: RepertoireEnrichmentMap = {
             ],
             memoryRule:
               'Tras 3.Ac4 Cxe4?, NUNCA captures el caballo: juega 4.Dh5! atacando mate en f7 y el peón de e5.',
-            transposesToLineId: 'vi-frankenstein-dracula',
           },
         ],
       },

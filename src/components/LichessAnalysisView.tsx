@@ -384,6 +384,7 @@ export function LichessAnalysisView({
           settings={settings}
           externalPosition={externalPosition}
           onClearExternal={onClearExternal}
+          onSaveCustomLine={onSaveCustomLine}
         />
       ) : (
         <div className="space-y-3.5">

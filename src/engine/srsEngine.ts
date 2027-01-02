@@ -184,6 +184,7 @@ export function computeRepertoirePositionStats(
   for (const chunkIds of index.values()) {
     let bestSteps = 0;
     let hasPracticed = false;
+    let hasFreshPracticed = false;
     let anyOverdue = false;
 
     for (const cid of chunkIds) {
@@ -192,13 +193,17 @@ export function computeRepertoirePositionStats(
       hasPracticed = true;
       const eff = computeEffectiveMastery(prog, nowMs);
       if (eff.steps > bestSteps) bestSteps = eff.steps;
-      if (eff.needsReview) anyOverdue = true;
+      if (eff.needsReview) {
+        anyOverdue = true;
+      } else if (prog.repetitions > 0) {
+        hasFreshPracticed = true;
+      }
     }
 
     sumSteps += bestSteps;
     if (bestSteps >= 2) learnedPositions += 1;
     if (bestSteps >= 8) masteredPositions += 1;
-    if (hasPracticed && anyOverdue) needsReviewPositions += 1;
+    if (hasPracticed && anyOverdue && !hasFreshPracticed) needsReviewPositions += 1;
   }
 
   return {
@@ -495,6 +500,17 @@ export function computeLineMastery(
 ): { pct: number; stepsOutOf10: number; needsReview: boolean; decayedAny: boolean } {
   if (line.chunks.length === 0) {
     return { pct: 0, stepsOutOf10: 0, needsReview: false, decayedAny: false };
+  }
+  const fullChunk = line.chunks.find((c) => c.isFullLine);
+  const fullProg = fullChunk ? progressMap.get(fullChunk.id) : undefined;
+  if (fullProg && fullProg.repetitions > 0) {
+    const eff = computeEffectiveMastery(fullProg, nowMs);
+    return {
+      pct: Math.round(eff.steps * 10),
+      stepsOutOf10: eff.steps,
+      needsReview: eff.needsReview,
+      decayedAny: eff.decayedSteps > 0,
+    };
   }
   let sumSteps = 0;
   let needsReview = false;

@@ -16,9 +16,10 @@ import { OpeningsHomeView } from './components/OpeningsHomeView';
 import {
   buildRandomQuizItems,
   hydrateQuizItemFromRef,
-  loadRecentMasteryPositionIds,
+  loadRecentMasteryPositionList,
   recordRecentMasteryPositionIds,
   type QuizPositionItem,
+  type QuizPositionPriority,
   type QuizProgressSnapshot,
 } from './engine/quizBuilder';
 import {
@@ -56,6 +57,7 @@ import {
   computeGlobalPositionStats,
   computeNextSm2Progress,
   computeRepertoirePositionStats,
+  formatDayKey,
 } from './engine/srsEngine';
 import { soundEngine } from './engine/soundEngine';
 import { speechNarrator } from './engine/speechNarrator';
@@ -479,7 +481,16 @@ export function App() {
           for (const ref of saved.remainingRefs) {
             const line = findAnyOpeningLineById(ref.lineId, customLines);
             if (!line) continue;
-            const item = hydrateQuizItemFromRef(line, ref.plyIndex);
+            const coveringChunk =
+              line.chunks.find(
+                (c) =>
+                  saved.involvedChunkIds.includes(c.id) &&
+                  ref.plyIndex >= c.startPly &&
+                  ref.plyIndex < c.endPly,
+              ) ??
+              line.chunks.find((c) => c.isFullLine && saved.involvedChunkIds.includes(c.id)) ??
+              line.chunks.find((c) => ref.plyIndex >= c.startPly && ref.plyIndex < c.endPly);
+            const item = hydrateQuizItemFromRef(line, ref.plyIndex, coveringChunk?.id);
             if (item) restoredItems.push(item);
           }
           if (restoredItems.length > 0) {
@@ -519,8 +530,17 @@ export function App() {
           : filterRepertoireId === 'custom-black'
             ? buildScratchRepertoire('b', customLines)
             : undefined;
-      const sources: Array<{ line: OpeningLine; startPly: number; endPly: number }> = [];
+      const sources: Array<{ line: OpeningLine; startPly: number; endPly: number; chunkId?: string }> = [];
       const involvedChunkIds: string[] = [];
+      const priorityMap = new Map<string, QuizPositionPriority>();
+
+      // Seed unresolved mistake counts so positions the user gets wrong surface first
+      const unresolvedFailCounts = new Map<string, number>();
+      for (const m of mistakes) {
+        if (m.resolved) continue;
+        const posKey = `${m.lineId}:${m.plyIndex}`;
+        unresolvedFailCounts.set(posKey, Math.max(unresolvedFailCounts.get(posKey) ?? 0, Math.max(1, m.failCount)));
+      }
 
       const practiced = Array.from(progressMap.values())
         .filter(
@@ -529,6 +549,8 @@ export function App() {
             p.repertoireId !== 'fundamentals' &&
             p.repertoireId !== 'endgames' &&
             p.repertoireId !== 'pawn-structures' &&
+            p.repertoireId !== 'visualization' &&
+            p.repertoireId !== 'vis-drills' &&
             (!filterRepertoireId || p.repertoireId === filterRepertoireId),
         )
         .sort((a, b) => {
@@ -551,23 +573,48 @@ export function App() {
               line: found.line,
               startPly: found.chunk.startPly,
               endPly: found.chunk.endPly,
+              chunkId: found.chunk.id,
             });
             involvedChunkIds.push(found.chunk.id);
+            const eff = computeEffectiveMastery(p, now);
+            const moves = found.line.rawMoves ?? found.line.plies;
+            for (let ply = found.chunk.startPly; ply < found.chunk.endPly && ply < moves.length; ply++) {
+              const isWhite = ply % 2 === 0;
+              const isPlayer =
+                (found.line.color === 'w' && isWhite) || (found.line.color === 'b' && !isWhite);
+              if (!isPlayer) continue;
+              const posKey = `${found.line.id}:${ply}`;
+              const prevMeta = priorityMap.get(posKey);
+              const failCount = unresolvedFailCounts.get(posKey) ?? 0;
+              if (
+                !prevMeta ||
+                failCount > prevMeta.failCount ||
+                (eff.needsReview && !prevMeta.needsReview) ||
+                (eff.needsReview === prevMeta.needsReview && eff.steps < prevMeta.masterySteps)
+              ) {
+                priorityMap.set(posKey, {
+                  failCount,
+                  needsReview: eff.needsReview,
+                  masterySteps: eff.steps,
+                  lastPracticedAt: p.lastPracticedAt,
+                });
+              }
+            }
           }
         }
       } else {
         const seedLines = targetRep ? targetRep.lines.slice(0, 3) : ALL_OPENING_LINES.slice(0, 3);
         for (const line of seedLines) {
           const c = line.chunks[0];
-          sources.push({ line, startPly: c.startPly, endPly: c.endPly });
+          sources.push({ line, startPly: c.startPly, endPly: c.endPly, chunkId: c.id });
           involvedChunkIds.push(c.id);
         }
       }
 
       const maxCount =
         kind === 'rank_test' ? Math.max(12, dynamic.targetCount) : dynamic.targetCount;
-      const recentIds = loadRecentMasteryPositionIds();
-      const items = buildRandomQuizItems(sources, maxCount, recentIds);
+      const recentList = loadRecentMasteryPositionList();
+      const items = buildRandomQuizItems(sources, maxCount, recentList, priorityMap);
       recordRecentMasteryPositionIds(items.map((it) => it.id));
       const openingLabel = targetRep?.name ?? 'Repertorio General';
       const subtitle =
@@ -588,7 +635,7 @@ export function App() {
         resumedFromSaved: false,
       });
     },
-    [progressMap, customLines],
+    [progressMap, customLines, mistakes],
   );
 
   const handleGlobalQuizProgressChange = useCallback(
@@ -625,13 +672,22 @@ export function App() {
     [globalQuiz],
   );
 
-  const handleGlobalQuizFinish = async (stats: { mistakesCount: number }) => {
+  const handleGlobalQuizFinish = async (stats: {
+    mistakesCount: number;
+    chunkResults?: Array<{ chunkId: string; mistakes: number }>;
+  }) => {
     if (!globalQuiz) return;
     await deleteQuizSession(globalQuiz.scopeKey);
-    const perChunkMistakes = Math.round(
-      stats.mistakesCount / Math.max(1, globalQuiz.involvedChunkIds.length),
-    );
-    for (const chunkId of globalQuiz.involvedChunkIds) {
+    const testedResults =
+      stats.chunkResults && stats.chunkResults.length > 0
+        ? stats.chunkResults
+        : globalQuiz.involvedChunkIds.map((chunkId) => ({
+            chunkId,
+            mistakes: Math.round(
+              stats.mistakesCount / Math.max(1, globalQuiz.involvedChunkIds.length),
+            ),
+          }));
+    for (const { chunkId, mistakes: chunkMistakes } of testedResults) {
       const found = findAnyChunkById(chunkId, customLines);
       if (!found) continue;
       const nextProg = computeNextSm2Progress({
@@ -639,7 +695,7 @@ export function App() {
         chunkId,
         lineId: found.line.id,
         repertoireId: found.line.repertoireId,
-        mistakesInSession: perChunkMistakes,
+        mistakesInSession: chunkMistakes,
       });
       await upsertChunkProgress(nextProg);
     }
@@ -941,7 +997,7 @@ export function App() {
                   intervalDays: 30,
                   baseMasterySteps: 10,
                   consecutiveDays: (prev?.consecutiveDays ?? 0) + 1,
-                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  lastMasteryDay: formatDayKey(now),
                   mastery: 100,
                   mistakesTotal: prev?.mistakesTotal ?? 0,
                   lastPracticedAt: now,
@@ -1040,7 +1096,7 @@ export function App() {
                   intervalDays: 30,
                   baseMasterySteps: 10,
                   consecutiveDays: (prev?.consecutiveDays ?? 0) + 1,
-                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  lastMasteryDay: formatDayKey(now),
                   mastery: 100,
                   mistakesTotal: prev?.mistakesTotal ?? 0,
                   lastPracticedAt: now,
@@ -1069,7 +1125,7 @@ export function App() {
                   intervalDays: 30,
                   baseMasterySteps: 10,
                   consecutiveDays: (prev?.consecutiveDays ?? 0) + 1,
-                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  lastMasteryDay: formatDayKey(now),
                   mastery: 100,
                   mistakesTotal: prev?.mistakesTotal ?? 0,
                   lastPracticedAt: now,
@@ -1102,7 +1158,7 @@ export function App() {
                   intervalDays: nextBest,
                   baseMasterySteps: nextSteps,
                   consecutiveDays: nextStreak,
-                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  lastMasteryDay: formatDayKey(now),
                   mastery: nextMastery,
                   mistakesTotal: (prev?.mistakesTotal ?? 0) + drillMistakes,
                   lastPracticedAt: now,
@@ -1131,7 +1187,7 @@ export function App() {
                   intervalDays: 30,
                   baseMasterySteps: 10,
                   consecutiveDays: (prev?.consecutiveDays ?? 0) + 1,
-                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  lastMasteryDay: formatDayKey(now),
                   mastery: 100,
                   mistakesTotal: prev?.mistakesTotal ?? 0,
                   lastPracticedAt: now,
@@ -1244,6 +1300,7 @@ export function App() {
               initialProgress={globalQuiz.initialProgress}
               masteryStepsAfter={projectedMasterySteps}
               settings={settings}
+              customLines={customLines}
               onProgressChange={handleGlobalQuizProgressChange}
               onRestartSession={() =>
                 void handleLaunchMasterySession(

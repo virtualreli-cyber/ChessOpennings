@@ -160,7 +160,6 @@ export const LONDON_ENRICHMENT: RepertoireEnrichmentMap = {
             ],
             memoryRule:
               'Contra ...Db6, nunca juegues Tb1 ni b3 prematuro: responde Db3 y, ante ...c4, retira a Dc2 preparando b3.',
-            transposesToLineId: 'lo-vs-qb6',
           },
         ],
       },

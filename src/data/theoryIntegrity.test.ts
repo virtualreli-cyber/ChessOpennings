@@ -40,6 +40,7 @@ import {
   computeDynamicFlashcardCount,
   computeEffectiveMastery,
   computeGlobalPositionStats,
+  computeLineMastery,
   computeLotusRank,
   computeLotusRankByPositions,
   computeNextSm2Progress,
@@ -2498,5 +2499,283 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     };
     expect(parseVoiceAnswerForQuestion('peón blanco', qSeqPiece)).toBe('Peón blanco');
     expect(parseVoiceAnswerForQuestion('vacia', qSeqPiece)).toBe('Casilla vacía');
+  });
+
+  it('guarantees ALL alternate acceptedUcis paths in Pawn Structures are legal & explainGuidedPracticeMistake never crashes', () => {
+    for (const ch of PAWN_STRUCTURE_CHAPTERS) {
+      for (const sec of ch.sections) {
+        for (const les of sec.lessons) {
+          for (const ex of les.exercises ?? []) {
+            const dfs = (stepIdx: number, fen: string) => {
+              const st = ex.steps[stepIdx];
+              if (!st) return;
+              for (const uci of st.acceptedUcis) {
+                const c = new Chess(fen);
+                const mv = c.move({
+                  from: uci.slice(0, 2),
+                  to: uci.slice(2, 4),
+                  promotion:
+                    uci.length === 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal acceptedUci ${uci} in ${les.id}/${ex.id} step ${stepIdx}`).not.toBeNull();
+                if (stepIdx + 1 < ex.steps.length && st.opponentReplyUci) {
+                  const r = st.opponentReplyUci;
+                  const rmv = c.move({
+                    from: r.slice(0, 2),
+                    to: r.slice(2, 4),
+                    promotion: r.length === 5 ? (r[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                  });
+                  expect(rmv, `Illegal reply ${r} in ${les.id}/${ex.id} step ${stepIdx}`).not.toBeNull();
+                  dfs(stepIdx + 1, c.fen());
+                }
+              }
+            };
+            dfs(0, ex.fen);
+          }
+        }
+      }
+    }
+
+    // Must not throw even when given an illegal candidate acceptedUci or invalid move
+    const res = explainGuidedPracticeMistake({
+      fenBefore: 'r2q1rk1/pp1nbp1p/2p1p1p1/3pPP2/3P4/2PB1N2/PP4PP/R1BQ1RK1 w - - 0 12',
+      from: 'a2',
+      to: 'a3',
+      step: {
+        acceptedUcis: ['f4f5', 'g2g4'],
+        praise: 'ok',
+        whyNotHint: 'Avanza g4.',
+      },
+    });
+    expect(res.playedSanEs).toBe('a3');
+    expect(res.reason.length).toBeGreaterThan(5);
+  });
+
+  it('prevents cloud sync from resurrecting reset progress, cleared API keys, unlinked accounts, removed favorites & deleted quiz sessions', () => {
+    const merged = mergeCloudAndLocalData({
+      localSettings: {
+        ...DEFAULT_SETTINGS,
+        dailyStreak: 0,
+        bestStreak: 0,
+        practiceDays: [],
+        lastPracticeDay: null,
+        totalDrillsCompleted: 0,
+        puzzlesSolvedCount: 0,
+        puzzleRating: 1500,
+        progressResetAt: 5000,
+        aiProvider: 'off',
+        geminiApiKey: '',
+        groqApiKey: '',
+        aiConfigUpdatedAt: 5000,
+        lichessProfile: null,
+        lichessProfileUpdatedAt: 5000,
+        chessComProfile: null,
+        chessComProfileUpdatedAt: 5000,
+        activeRepertoireIds: ['italian'],
+        activeRepertoiresUpdatedAt: 5000,
+        favoriteLineIds: [],
+        favoriteLinesUpdatedAt: 5000,
+      },
+      remoteProfile: {
+        dailyStreak: 12,
+        bestStreak: 20,
+        practiceDays: ['2026-12-20', '2026-12-21'],
+        lastPracticeDay: '2026-12-21',
+        totalDrillsCompleted: 99,
+        puzzlesSolvedCount: 40,
+        puzzleRating: 1750,
+        progressResetAt: 1000,
+        aiProvider: 'gemini',
+        geminiApiKey: 'AIzaOLD',
+        groqApiKey: 'gsk_OLD',
+        aiConfigUpdatedAt: 2000,
+        lichessProfile: { username: 'OldLi', primaryElo: 1700, linkedAt: 1000 },
+        lichessProfileUpdatedAt: 2000,
+        chessComProfile: { username: 'OldCC', primaryElo: 1650, linkedAt: 1000 },
+        chessComProfileUpdatedAt: 2000,
+        activeRepertoireIds: ['italian', 'french'],
+        activeRepertoiresUpdatedAt: 2000,
+        favoriteLineIds: ['it-giuoco-pianissimo'],
+        favoriteLinesUpdatedAt: 2000,
+      },
+      localChunks: [],
+      remoteChunks: {
+        oldChunk: {
+          chunkId: 'oldChunk',
+          lineId: 'it-giuoco-pianissimo',
+          repertoireId: 'italian',
+          repetitions: 5,
+          easeFactor: 2.5,
+          intervalDays: 7,
+          mastery: 80,
+          mistakesTotal: 0,
+          lastPracticedAt: 3000,
+          nextReviewAt: 9000,
+        },
+      },
+      localMistakes: [],
+      remoteMistakes: [
+        {
+          id: 'oldMistake',
+          lineId: 'it-giuoco-pianissimo',
+          lineName: 'Italiana',
+          chunkId: 'oldChunk',
+          plyIndex: 2,
+          fen: 'start',
+          expectedSan: 'Nf3',
+          lastWrongSan: 'Bc4',
+          failCount: 1,
+          resolved: false,
+          updatedAt: 3000,
+        },
+      ],
+      localQuizSessions: [
+        {
+          scopeKey: 'mastery:global',
+          kind: 'mastery',
+          openingName: 'General',
+          title: 'Mejora tu dominio',
+          subtitle: '0',
+          involvedChunkIds: [],
+          remainingRefs: [],
+          errorIds: [],
+          doubtIds: [],
+          correctCount: 8,
+          totalAttempts: 8,
+          totalMistakes: 0,
+          initialCount: 8,
+          updatedAt: 7000,
+        },
+      ],
+      remoteQuizSessions: [
+        {
+          scopeKey: 'mastery:global',
+          kind: 'mastery',
+          openingName: 'General',
+          title: 'Mejora tu dominio',
+          subtitle: '4',
+          involvedChunkIds: ['c1'],
+          remainingRefs: [{ lineId: 'it-giuoco-pianissimo', plyIndex: 2 }],
+          errorIds: [],
+          doubtIds: [],
+          correctCount: 4,
+          totalAttempts: 4,
+          totalMistakes: 0,
+          initialCount: 8,
+          updatedAt: 6000,
+        },
+      ],
+      localSolvedIds: new Set<string>(),
+      remoteSolvedIds: ['pz1', 'pz2'],
+      remotePuzzlesUpdatedAt: 4000,
+    });
+
+    expect(merged.mergedSettings.dailyStreak).toBe(0);
+    expect(merged.mergedSettings.bestStreak).toBe(0);
+    expect(merged.mergedSettings.totalDrillsCompleted).toBe(0);
+    expect(merged.mergedSettings.puzzlesSolvedCount).toBe(0);
+    expect(merged.mergedSettings.aiProvider).toBe('off');
+    expect(merged.mergedSettings.geminiApiKey).toBe('');
+    expect(merged.mergedSettings.groqApiKey).toBe('');
+    expect(merged.mergedSettings.lichessProfile).toBeNull();
+    expect(merged.mergedSettings.chessComProfile).toBeNull();
+    expect(merged.mergedSettings.activeRepertoireIds).toEqual(['italian']);
+    expect(merged.mergedSettings.favoriteLineIds).toEqual([]);
+    expect(merged.mergedChunks).toEqual([]);
+    expect(merged.mergedMistakes).toEqual([]);
+    expect(merged.mergedSolvedIds).toEqual([]);
+    expect(merged.mergedQuizSessions[0]?.remainingRefs).toEqual([]);
+  });
+
+  it('prevents decayed sub-chunks from trapping a freshly mastered full line in decayed/overdue state', () => {
+    const rep = findRepertoireById('italian')!;
+    const line = rep.lines[0];
+    const fullChunk = line.chunks.find((c) => c.isFullLine)!;
+    const subChunk = line.chunks.find((c) => !c.isFullLine)!;
+    const now = Date.now();
+    const map = new Map([
+      [
+        subChunk.id,
+        {
+          chunkId: subChunk.id,
+          lineId: line.id,
+          repertoireId: rep.id,
+          repetitions: 1,
+          easeFactor: 2.5,
+          intervalDays: 1,
+          baseMasterySteps: 2,
+          consecutiveDays: 1,
+          lastMasteryDay: '2026-01-01',
+          mastery: 20,
+          mistakesTotal: 0,
+          lastPracticedAt: now - 20 * 86_400_000,
+          nextReviewAt: now - 19 * 86_400_000,
+        },
+      ],
+      [
+        fullChunk.id,
+        {
+          chunkId: fullChunk.id,
+          lineId: line.id,
+          repertoireId: rep.id,
+          repetitions: 4,
+          easeFactor: 2.6,
+          intervalDays: 7,
+          baseMasterySteps: 8,
+          consecutiveDays: 4,
+          lastMasteryDay: '2027-01-02',
+          mastery: 80,
+          mistakesTotal: 0,
+          lastPracticedAt: now,
+          nextReviewAt: now + 7 * 86_400_000,
+        },
+      ],
+    ]);
+
+    const lm = computeLineMastery(line, map, now);
+    expect(lm.decayedAny).toBe(false);
+    expect(lm.needsReview).toBe(false);
+    expect(lm.stepsOutOf10).toBe(8);
+
+    const posStats = computeRepertoirePositionStats(rep, map, now);
+    expect(posStats.needsReviewPositions).toBe(0);
+    expect(posStats.learnedPositions).toBeGreaterThan(0);
+  });
+
+  it('prioritizes unresolved mistakes and cycles small pools without exhausting items in buildRandomQuizItems', () => {
+    const line = findRepertoireById('italian')!.lines[0];
+    const fullChunk = line.chunks.find((c) => c.isFullLine)!;
+    const mistakePly = line.color === 'w' ? 4 : 5;
+    const mistakeId = `${line.id}:${mistakePly}`;
+    const priorityMap = new Map([
+      [
+        mistakeId,
+        {
+          failCount: 3,
+          needsReview: false,
+          masterySteps: 4,
+          lastPracticedAt: Date.now() - 1000,
+        },
+      ],
+    ]);
+
+    const allPossible = buildRandomQuizItems(
+      [{ line, startPly: fullChunk.startPly, endPly: fullChunk.endPly, chunkId: fullChunk.id }],
+      50,
+    );
+    expect(allPossible.length).toBeGreaterThan(4);
+    expect(allPossible.every((it) => it.sourceChunkId === fullChunk.id)).toBe(true);
+
+    // Passing ALL IDs as recently seen must still return a full batch and put unresolved mistake first
+    const recentIds = allPossible.map((it) => it.id);
+    const batch = buildRandomQuizItems(
+      [{ line, startPly: fullChunk.startPly, endPly: fullChunk.endPly, chunkId: fullChunk.id }],
+      5,
+      recentIds,
+      priorityMap,
+    );
+    expect(batch.length).toBe(5);
+    expect(batch[0].id).toBe(mistakeId);
+    expect(batch[0].sourceChunkId).toBe(fullChunk.id);
   });
 });

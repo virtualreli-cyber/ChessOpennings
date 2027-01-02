@@ -465,7 +465,7 @@ export const ALEKHINE_ENRICHMENT: RepertoireEnrichmentMap = {
               {
                 san: 'Kxd1',
                 explanation:
-                  'Tras 9...C6d7 (o 9...N8d7) el peón adelantado de c5 cae o queda aislado y tu alfil de g7 domina el tablero.',
+                  'Tras 9...C6d7 (o 9...C8d7) el peón adelantado de c5 cae o queda aislado y tu alfil de g7 domina el tablero.',
                 arrows: [{ from: 'b6', to: 'd7', brush: 'blue' }],
                 highlightSquares: [{ square: 'c5', brush: 'red' }],
               },
@@ -3716,7 +3716,6 @@ export const SLAV_ENRICHMENT: RepertoireEnrichmentMap = {
             ],
             memoryRule:
               'Ante 6.Ce5 responde 6...e6 y 7...Ab4, listo para golpear con ...Axe4! si empujan 8.e4.',
-            transposesToLineId: 'slav-modern',
           },
         ],
       },

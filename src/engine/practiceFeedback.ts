@@ -38,8 +38,22 @@ export function explainGuidedPracticeMistake(params: {
   const { fenBefore, from, to, promotion, step } = params;
   const uci = `${from}${to}${promotion ?? ''}`;
 
-  const chess = new Chess(fenBefore);
-  const mv = chess.move({ from, to, promotion });
+  let chess: Chess;
+  try {
+    chess = new Chess(fenBefore);
+  } catch {
+    return {
+      playedSanEs: `${from}-${to}`,
+      reason: `Esa jugada no es legal. ${step.whyNotHint}`,
+    };
+  }
+
+  let mv = null;
+  try {
+    mv = chess.move({ from, to, promotion });
+  } catch {
+    mv = null;
+  }
   if (!mv) {
     return {
       playedSanEs: `${from}-${to}`,
@@ -65,8 +79,27 @@ export function explainGuidedPracticeMistake(params: {
     };
   }
 
+  // Pick the first accepted UCI that is actually legal in `fenBefore`
+  const expectedUci = step.acceptedUcis.find((candidate) => {
+    if (!candidate || candidate.length < 4) return false;
+    try {
+      const probe = new Chess(fenBefore);
+      return Boolean(
+        probe.move({
+          from: candidate.slice(0, 2),
+          to: candidate.slice(2, 4),
+          promotion:
+            candidate.length === 5
+              ? (candidate[4] as 'q' | 'r' | 'b' | 'n')
+              : undefined,
+        }),
+      );
+    } catch {
+      return false;
+    }
+  });
+
   // 3. Suboptimal promotion check (e.g. promoting to queen/rook when knight/queen needed)
-  const expectedUci = step.acceptedUcis[0];
   if (
     expectedUci &&
     expectedUci.length === 5 &&
@@ -81,20 +114,24 @@ export function explainGuidedPracticeMistake(params: {
 
   // 4. Did the user miss an immediate checkmate that was available?
   if (expectedUci && expectedUci.length >= 4) {
-    const checkMateProbe = new Chess(fenBefore);
-    const expMv = checkMateProbe.move({
-      from: expectedUci.slice(0, 2),
-      to: expectedUci.slice(2, 4),
-      promotion:
-        expectedUci.length === 5
-          ? (expectedUci[4] as 'q' | 'r' | 'b' | 'n')
-          : undefined,
-    });
-    if (expMv && checkMateProbe.isCheckmate()) {
-      return {
-        playedSanEs,
-        reason: `${playedSanEs} no da jaque mate y deja escapar al rey rival. ${step.whyNotHint}`,
-      };
+    try {
+      const checkMateProbe = new Chess(fenBefore);
+      const expMv = checkMateProbe.move({
+        from: expectedUci.slice(0, 2),
+        to: expectedUci.slice(2, 4),
+        promotion:
+          expectedUci.length === 5
+            ? (expectedUci[4] as 'q' | 'r' | 'b' | 'n')
+            : undefined,
+      });
+      if (expMv && checkMateProbe.isCheckmate()) {
+        return {
+          playedSanEs,
+          reason: `${playedSanEs} no da jaque mate y deja escapar al rey rival. ${step.whyNotHint}`,
+        };
+      }
+    } catch {
+      // Ignore unexpected illegal candidate UCI
     }
   }
 
@@ -124,9 +161,13 @@ export function explainGuidedPracticeMistake(params: {
 
   // 6. Did the opponent now have an immediate checkmate against the user?
   const oppMate = oppReplies.find((r) => {
-    const probe = new Chess(chess.fen());
-    probe.move(r);
-    return probe.isCheckmate();
+    try {
+      const probe = new Chess(chess.fen());
+      probe.move(r);
+      return probe.isCheckmate();
+    } catch {
+      return false;
+    }
   });
   if (oppMate) {
     return {
