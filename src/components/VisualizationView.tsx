@@ -142,7 +142,6 @@ export function VisualizationView({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-black leading-snug text-[var(--ink)]">{drill.title}</h3>
-              <p className="text-[12px] text-[var(--ink-70)] leading-snug">{drill.subtitle}</p>
             </div>
           </div>
 
@@ -195,23 +194,15 @@ export function VisualizationView({
   return (
     <div className="w-full pb-32">
       <div className="max-w-[680px] mx-auto px-3 pt-2.5 space-y-3">
-        <div className="rounded-2xl bg-gradient-to-r from-[#3730A3] via-[#4F46E5] to-[#7C3AED] text-white px-4 py-3 shadow-sm space-y-1">
-          <div className="flex items-center justify-between gap-2 text-[10.5px] font-black uppercase tracking-wider text-indigo-100">
-            <span className="inline-flex items-center gap-1.5">
-              <Eye className="w-3.5 h-3.5" />
-              Visualización · 8 Lecciones + 10 Ejercicios Infinitos
-            </span>
-            <span className="inline-flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded-full num-t">
-              <Trophy className="w-3 h-3" />
-              {totalMedals}/{VIS_DRILL_CATALOG.length * 3}
-            </span>
-          </div>
-          <h2 className="text-base sm:text-lg font-black leading-snug">
-            Entrena tu tablero mental sin conexión ni IA
+        <div className="rounded-2xl bg-gradient-to-r from-[#3730A3] via-[#4F46E5] to-[#7C3AED] text-white px-4 py-3 shadow-sm flex items-center justify-between gap-2">
+          <h2 className="text-base sm:text-lg font-black leading-snug inline-flex items-center gap-2">
+            <Eye className="w-4 h-4" />
+            Visualización
           </h2>
-          <p className="text-[13px] text-white/95 leading-relaxed">
-            Curso de 8 lecciones, 10 ejercicios infinitos con botones gigantes y Modo Coche manos libres (radio offline y voz).
-          </p>
+          <span className="inline-flex items-center gap-1 bg-white/15 px-2.5 py-1 rounded-full text-[11px] font-black num-t">
+            <Trophy className="w-3.5 h-3.5" />
+            {totalMedals}/{VIS_DRILL_CATALOG.length * 3}
+          </span>
         </div>
 
         {/* Internal tab switcher matching EndgamesView */}
@@ -263,7 +254,7 @@ export function VisualizationView({
                   Modo Coche · Manos Libres
                 </div>
                 <div className="text-[12px] text-[var(--ink-70)] leading-snug">
-                  Elige los tipos, pulsa Empezar y responde por radio offline o con tu voz (espera ilimitada).
+                  Radio offline y voz
                 </div>
               </div>
             </div>
@@ -284,9 +275,6 @@ export function VisualizationView({
                   <h3 className="text-sm font-black leading-snug text-[var(--ink)]">
                     Mezcla personalizada ({selectedMixTopics.length})
                   </h3>
-                  <p className="text-[11.5px] text-[var(--ink-70)] leading-snug">
-                    Combina solo los tipos que quieras (ej. color, alfil y caballo).
-                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">

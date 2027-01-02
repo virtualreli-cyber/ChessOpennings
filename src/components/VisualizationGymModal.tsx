@@ -563,11 +563,6 @@ export function VisualizationGymModal({
               <Play className="w-8 h-8 fill-current ml-0.5" />
             </div>
             <h3 className="text-xl font-black text-[var(--ink)]">{headerTitle}</h3>
-            <p className="text-sm text-[var(--ink-70)] leading-relaxed">
-              {isMixMode
-                ? 'Te saldrán preguntas aleatorias únicamente de los tipos que has seleccionado.'
-                : meta.subtitle}
-            </p>
 
             {isMixMode && topicPool && (
               <div className="flex flex-wrap justify-center gap-1.5 pt-1">

@@ -2545,6 +2545,17 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
         ],
       }),
     ).toEqual(['mmm', 'clara']);
+
+    // Continuous mode: reads only new finalized results from resultIndex onward
+    const r0 = Object.assign([{ transcript: 'ruido viejo' }], { isFinal: true });
+    const r1 = Object.assign([{ transcript: 'parcial' }], { isFinal: false });
+    const r2 = Object.assign([{ transcript: 'oscura' }], { isFinal: true });
+    expect(
+      extractTranscriptAlternatives({
+        resultIndex: 1,
+        results: [r0, r1, r2],
+      }),
+    ).toEqual(['oscura']);
   });
 
   it('guarantees ALL alternate acceptedUcis paths in Pawn Structures are legal & explainGuidedPracticeMistake never crashes', () => {

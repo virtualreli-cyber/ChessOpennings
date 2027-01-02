@@ -47,8 +47,13 @@ export interface BrowserSpeechRecognitionResultItem {
   confidence?: number;
 }
 
+export interface BrowserSpeechRecognitionResult extends ArrayLike<BrowserSpeechRecognitionResultItem> {
+  isFinal?: boolean;
+}
+
 export interface BrowserSpeechRecognitionEvent {
-  results: ArrayLike<ArrayLike<BrowserSpeechRecognitionResultItem>>;
+  resultIndex?: number;
+  results: ArrayLike<BrowserSpeechRecognitionResult>;
 }
 
 export interface BrowserSpeechRecognition {
@@ -81,14 +86,18 @@ export function isSpeechRecognitionSupported(): boolean {
 
 export function extractTranscriptAlternatives(
   ev: BrowserSpeechRecognitionEvent,
+  fromIndex?: number,
 ): string[] {
   const out: string[] = [];
   if (!ev.results || ev.results.length === 0) return out;
-  const firstResult = ev.results[0];
-  if (!firstResult) return out;
-  for (let i = 0; i < firstResult.length; i++) {
-    const t = firstResult[i]?.transcript?.trim();
-    if (t && !out.includes(t)) out.push(t);
+  const startIdx = Math.max(0, fromIndex ?? ev.resultIndex ?? 0);
+  for (let r = startIdx; r < ev.results.length; r++) {
+    const res = ev.results[r];
+    if (!res || res.isFinal === false) continue;
+    for (let i = 0; i < res.length; i++) {
+      const t = res[i]?.transcript?.trim();
+      if (t && !out.includes(t)) out.push(t);
+    }
   }
   return out;
 }

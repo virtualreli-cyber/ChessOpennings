@@ -20,6 +20,7 @@ import { speechNarrator } from '../engine/speechNarrator';
 import {
   generateVisTopicQuestion,
   getVisMixTopicMeta,
+  type VisDrillChoice,
   type VisDrillId,
   type VisDrillQuestion,
   type VisMixTopicId,
@@ -53,13 +54,42 @@ interface CarModeModalProps {
   onClose: () => void;
 }
 
-const PAUSE_OPTIONS = [2, 3, 4, 6] as const;
+const PAUSE_OPTIONS: Array<{ value: number; label: string }> = [
+  { value: 2, label: '2s' },
+  { value: 3, label: '3s' },
+  { value: 4, label: '4s' },
+  { value: 6, label: '6s' },
+  { value: 0, label: 'Ilimitado' },
+];
 const VOICE_WAIT_OPTIONS: Array<{ value: VoiceWaitOption; label: string }> = [
   { value: 10, label: '10s' },
   { value: 20, label: '20s' },
   { value: 30, label: '30s' },
   { value: 0, label: 'Ilimitado' },
 ];
+
+function radioChoiceClasses(
+  tone: VisDrillChoice['tone'],
+  state: 'idle' | 'correct' | 'wrong' | 'dim',
+): string {
+  if (state === 'correct') return 'bg-[#16A34A] text-white border-[#15803D] shadow-md';
+  if (state === 'wrong') return 'bg-[#DC2626] text-white border-[#B91C1C] shadow-md';
+  if (state === 'dim') {
+    return 'bg-[var(--inset)] text-[var(--ink-50)] border-[var(--border)] opacity-55';
+  }
+  switch (tone) {
+    case 'light':
+      return 'bg-[#FAF6EE] text-[#1E293B] border-[#D6CBB8] shadow-sm active:scale-[0.98]';
+    case 'dark':
+      return 'bg-[#1E293B] text-white border-[#0F172A] shadow-sm active:scale-[0.98]';
+    case 'yes':
+      return 'bg-[#16A34A] text-white border-[#15803D] shadow-sm active:scale-[0.98]';
+    case 'no':
+      return 'bg-[#DC2626] text-white border-[#B91C1C] shadow-sm active:scale-[0.98]';
+    default:
+      return 'bg-[var(--surface)] text-[var(--ink)] border-[var(--border)] shadow-sm active:scale-[0.98]';
+  }
+}
 
 interface WakeLockSentinelLike {
   release: () => Promise<void>;
@@ -87,7 +117,7 @@ export function CarModeModal({
   });
   const [pauseSeconds, setPauseSeconds] = useState<number>(3);
   const [voiceWaitSeconds, setVoiceWaitSeconds] = useState<VoiceWaitOption>(0);
-  const [briefExplanation, setBriefExplanation] = useState<boolean>(true);
+  const [briefExplanation, setBriefExplanation] = useState<boolean>(false);
   const [started, setStarted] = useState<boolean>(false);
   const [running, setRunning] = useState<boolean>(false);
 
@@ -97,6 +127,8 @@ export function CarModeModal({
     generateVisTopicQuestion(selectedTopics[0], { puzzlePack }),
   );
   const [revealed, setRevealed] = useState<boolean>(false);
+  const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
+  const [lastAnswerOk, setLastAnswerOk] = useState<boolean | null>(null);
   const [thinkPct, setThinkPct] = useState<number>(0);
   const [listenRemaining, setListenRemaining] = useState<number | null>(null);
   const [heardText, setHeardText] = useState<string>('');
@@ -223,88 +255,163 @@ export function CarModeModal({
       step();
     });
 
-  const listenSingleChunk = (
+  /**
+   * Keeps ONE continuous SpeechRecognition session open (no 10s stop/restart beeps!)
+   * and evaluates each new finalized result in place. Ignores ambient noise and
+   * unrelated words without closing the mic until:
+   * - A meaningful command or valid answer for `currentQ` is recognized
+   * - The finite wait timeout expires (never scheduled when `voiceWaitSeconds === 0`)
+   * - The loop is aborted (`runIdRef` changes) or a fatal mic permission error occurs.
+   *
+   * If the browser/OS forcibly ends the continuous session after extended silence,
+   * it restarts once automatically with adaptive backoff to avoid rapid beep loops.
+   */
+  const runContinuousMicSession = (
     myRunId: number,
-    chunkMaxMs: number,
-  ): Promise<{ alternatives: string[]; error?: string; fatal?: boolean }> =>
+    currentQ: VisDrillQuestion,
+    remainingMs: number | null,
+  ): Promise<
+    | { kind: 'command'; command: 'pause' | 'repeat' | 'skip'; transcript: string }
+    | { kind: 'answer'; choiceId: string; transcript: string }
+    | { kind: 'timeout' }
+    | { kind: 'ended'; durationMs: number; sawNoSpeech: boolean }
+    | { kind: 'aborted' }
+    | { kind: 'fatal'; error: string }
+  > =>
     new Promise((resolve) => {
       const Ctor = getSpeechRecognitionCtor();
       if (!Ctor) {
         resolve({
-          alternatives: [],
+          kind: 'fatal',
           error: 'Tu navegador no soporta reconocimiento de voz.',
-          fatal: true,
         });
         return;
       }
+
+      const startedAt = Date.now();
       let settled = false;
-      const done = (res: { alternatives: string[]; error?: string; fatal?: boolean }) => {
+      let sawNoSpeech = false;
+      let processedCount = 0;
+      let timeoutTimer: number | null = null;
+
+      const finish = (
+        outcome:
+          | { kind: 'command'; command: 'pause' | 'repeat' | 'skip'; transcript: string }
+          | { kind: 'answer'; choiceId: string; transcript: string }
+          | { kind: 'timeout' }
+          | { kind: 'ended'; durationMs: number; sawNoSpeech: boolean }
+          | { kind: 'aborted' }
+          | { kind: 'fatal'; error: string },
+        stopMic: boolean,
+      ) => {
         if (settled) return;
         settled = true;
-        activeRecRef.current = null;
-        window.clearTimeout(timer);
-        resolve(res);
+        if (timeoutTimer !== null) {
+          window.clearTimeout(timeoutTimer);
+          timeoutTimer = null;
+        }
+        const cur = activeRecRef.current;
+        if (cur === rec) activeRecRef.current = null;
+        if (stopMic) {
+          try {
+            rec.stop();
+          } catch {
+            try {
+              rec.abort();
+            } catch {
+              // ignore
+            }
+          }
+        }
+        resolve(outcome);
       };
 
       const rec = new Ctor();
       rec.lang = 'es-ES';
+      rec.continuous = true;
       rec.interimResults = false;
       rec.maxAlternatives = 5;
       activeRecRef.current = rec;
 
-      const timer = window.setTimeout(() => {
-        try {
-          rec.stop();
-        } catch {
-          // ignore
-        }
-        done({ alternatives: [] });
-      }, chunkMaxMs);
+      // Only set a timeout when user chose a finite wait (10s / 20s / 30s).
+      // In "Ilimitado" (remainingMs === null) the mic stays open continuously!
+      if (remainingMs !== null) {
+        timeoutTimer = window.setTimeout(() => {
+          finish({ kind: 'timeout' }, true);
+        }, Math.max(500, remainingMs));
+      }
 
       rec.onresult = (ev) => {
-        done({ alternatives: extractTranscriptAlternatives(ev) });
+        if (settled || runIdRef.current !== myRunId) return;
+        const fromIdx = Math.max(ev.resultIndex ?? 0, processedCount);
+        const alts = extractTranscriptAlternatives(ev, fromIdx);
+        if (ev.results && ev.results.length > processedCount) {
+          processedCount = ev.results.length;
+        }
+        if (alts.length === 0) return;
+
+        const resolved = resolveMeaningfulVoiceInput(alts, currentQ);
+        if (resolved.kind === 'command' || resolved.kind === 'answer') {
+          setHeardText(resolved.transcript);
+          setHeardWasNoise(false);
+          finish(resolved, true);
+          return;
+        }
+        // Ignore ambient noise / unrelated words WITHOUT closing the microphone
+        setHeardText(resolved.transcript);
+        setHeardWasNoise(true);
       };
+
       rec.onerror = (ev) => {
         if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-          done({
-            alternatives: [],
-            error: 'Permiso de micrófono denegado.',
-            fatal: true,
-          });
+          finish(
+            {
+              kind: 'fatal',
+              error: 'Permiso de micrófono denegado.',
+            },
+            false,
+          );
           return;
         }
         if (ev.error === 'audio-capture') {
-          done({
-            alternatives: [],
-            error: 'No se detectó ningún micrófono disponible.',
-            fatal: true,
-          });
+          finish(
+            {
+              kind: 'fatal',
+              error: 'No se detectó ningún micrófono disponible.',
+            },
+            false,
+          );
           return;
         }
-        // no-speech / network / aborted are recoverable so the outer loop retries seamlessly
-        done({ alternatives: [] });
+        if (ev.error === 'no-speech') {
+          // Do NOT stop a continuous session on no-speech; wait for onend if the engine ends it.
+          sawNoSpeech = true;
+          return;
+        }
+        if (ev.error === 'aborted' && runIdRef.current !== myRunId) {
+          finish({ kind: 'aborted' }, false);
+        }
       };
+
       rec.onend = () => {
-        done({ alternatives: [] });
+        if (runIdRef.current !== myRunId) {
+          finish({ kind: 'aborted' }, false);
+          return;
+        }
+        finish({ kind: 'ended', durationMs: Date.now() - startedAt, sawNoSpeech }, false);
       };
 
       try {
         if (runIdRef.current !== myRunId) {
-          done({ alternatives: [] });
+          finish({ kind: 'aborted' }, false);
           return;
         }
         rec.start();
       } catch {
-        done({ alternatives: [] });
+        finish({ kind: 'ended', durationMs: Date.now() - startedAt, sawNoSpeech: false }, false);
       }
     });
 
-  /**
-   * Keeps listening across browser silence gaps and ignores unrelated noise until either:
-   * - A meaningful command or valid answer for `currentQ` is recognized
-   * - The finite wait timeout expires (skipped when `voiceWaitSeconds === 0`, i.e. unlimited)
-   * - The loop is aborted (`runIdRef` changes) or a fatal mic permission error occurs.
-   */
   const listenForMeaningfulSpeech = async (
     myRunId: number,
     currentQ: VisDrillQuestion,
@@ -318,6 +425,7 @@ export function CarModeModal({
     const unlimited = voiceWaitSeconds === 0;
     const deadline = unlimited ? Number.POSITIVE_INFINITY : Date.now() + voiceWaitSeconds * 1000;
     let countdownTimer: number | null = null;
+    let consecutiveQuickEnds = 0;
 
     if (!unlimited) {
       setListenRemaining(voiceWaitSeconds);
@@ -331,37 +439,26 @@ export function CarModeModal({
 
     try {
       while (runIdRef.current === myRunId) {
-        const remainingMs = deadline - Date.now();
-        if (!unlimited && remainingMs <= 0) {
+        const remainingMs = unlimited ? null : deadline - Date.now();
+        if (remainingMs !== null && remainingMs <= 0) {
           return { kind: 'timeout' };
         }
-        const chunkMs = unlimited ? 10000 : Math.min(10000, Math.max(1200, remainingMs));
-        const res = await listenSingleChunk(myRunId, chunkMs);
-        if (runIdRef.current !== myRunId) return { kind: 'aborted' };
-
-        if (res.fatal) {
-          return { kind: 'fatal', error: res.error || 'Error de micrófono.' };
+        const outcome = await runContinuousMicSession(myRunId, currentQ, remainingMs);
+        if (runIdRef.current !== myRunId || outcome.kind === 'aborted') {
+          return { kind: 'aborted' };
         }
-
-        if (res.alternatives.length > 0) {
-          const resolved = resolveMeaningfulVoiceInput(res.alternatives, currentQ);
-          if (resolved.kind === 'command') {
-            setHeardText(resolved.transcript);
-            setHeardWasNoise(false);
-            return resolved;
-          }
-          if (resolved.kind === 'answer') {
-            setHeardText(resolved.transcript);
-            setHeardWasNoise(false);
-            return resolved;
-          }
-          // Ignore ambient noise / unrelated words and keep listening!
-          setHeardText(resolved.transcript);
-          setHeardWasNoise(true);
+        if (outcome.kind !== 'ended') {
+          return outcome;
         }
-
-        // Small throttle to prevent tight restart loops if the browser stops immediately
-        const ok = await sleepWithAbort(260, myRunId);
+        // Only reached if the browser/OS forcibly closed the continuous session.
+        // Back off when it closes quickly so Android/Chrome never rapid-chimes.
+        if (outcome.durationMs < 2000) {
+          consecutiveQuickEnds += 1;
+        } else {
+          consecutiveQuickEnds = 0;
+        }
+        const retryDelayMs = Math.min(2500, 350 + consecutiveQuickEnds * 600);
+        const ok = await sleepWithAbort(retryDelayMs, myRunId);
         if (!ok) return { kind: 'aborted' };
       }
       return { kind: 'aborted' };
@@ -395,6 +492,8 @@ export function CarModeModal({
         if (currentTopic) setActiveTopicId(currentTopic);
         setQuestion(currentQ);
         setRevealed(false);
+        setSelectedChoiceId(null);
+        setLastAnswerOk(null);
         setThinkPct(0);
         setHeardText('');
         setHeardWasNoise(false);
@@ -410,6 +509,9 @@ export function CarModeModal({
         }
 
         if (operation === 'voice' && micSupported) {
+          // Small settle pause after TTS stops so mobile audio focus switches cleanly once
+          const settledAudio = await sleepWithAbort(180, myRunId);
+          if (!settledAudio) return;
           setStage('listening');
           const outcome = await listenForMeaningfulSpeech(myRunId, currentQ);
           if (runIdRef.current !== myRunId || outcome.kind === 'aborted') return;
@@ -468,8 +570,12 @@ export function CarModeModal({
           }
           // Otherwise timeout → fall through to reveal the answer gently
         } else {
-          // Radio Mode (100% offline auto-advance)
+          // Radio Mode (100% offline; supports tapping buttons and unlimited wait)
           setStage('thinking');
+          if (pauseSeconds === 0) {
+            // Wait indefinitely until user taps an answer button, "Ver respuesta", "Siguiente", etc.
+            return;
+          }
           const completed = await sleepWithAbort(pauseSeconds * 1000, myRunId, setThinkPct);
           if (!completed) return;
         }
@@ -562,21 +668,80 @@ export function CarModeModal({
     void startLoopFrom(undefined);
   };
 
+  const handleRadioChoice = async (choiceId: string) => {
+    if (operation !== 'radio' || revealed) return;
+    stopEverything();
+    const myRunId = runIdRef.current;
+    const isOk = choiceId === question.correctChoiceId;
+    setSelectedChoiceId(choiceId);
+    setLastAnswerOk(isOk);
+    setRevealed(true);
+    setThinkPct(100);
+    setStage('speaking_a');
+
+    if (isOk) {
+      soundEngine.playSuccess();
+      setScore((s) => s + 1);
+      setStreak((st) => {
+        const next = st + 1;
+        setBestStreak((b) => Math.max(b, next));
+        return next;
+      });
+      const text = briefExplanation
+        ? `¡Correcto! ${question.spokenAnswer}.`
+        : '¡Correcto!';
+      await speechNarrator.speakTextAsync(text, { forceSpeak: true });
+    } else {
+      soundEngine.playError();
+      setMistakes((m) => m + 1);
+      setStreak(0);
+      const text = briefExplanation
+        ? `No, era ${question.spokenAnswer}. ${question.explanation}`
+        : `No, era ${question.spokenAnswer}.`;
+      await speechNarrator.speakTextAsync(text, { forceSpeak: true });
+    }
+
+    if (runIdRef.current !== myRunId) return;
+    const waited = await sleepWithAbort(pauseSeconds === 0 ? 750 : 1000, myRunId);
+    if (!waited || !running) return;
+    void startLoopFrom(undefined);
+  };
+
+  const handleRevealRadioAnswer = async () => {
+    if (operation !== 'radio' || revealed) return;
+    stopEverything();
+    const myRunId = runIdRef.current;
+    setRevealed(true);
+    setThinkPct(100);
+    setStage('speaking_a');
+    const answerText = briefExplanation
+      ? `${question.spokenAnswer}. ${question.explanation}`
+      : question.spokenAnswer;
+    await speechNarrator.speakTextAsync(answerText, { forceSpeak: true });
+    if (runIdRef.current !== myRunId) return;
+    if (pauseSeconds !== 0 && running) {
+      const gapOk = await sleepWithAbort(1100, myRunId);
+      if (gapOk) void startLoopFrom(undefined);
+    }
+  };
+
   const activeTopicMeta = getVisMixTopicMeta(activeTopicId);
   const stageBadge =
     stage === 'speaking_q'
       ? 'Leyendo pregunta…'
       : stage === 'thinking'
-        ? `Piensa… (${pauseSeconds}s)`
+        ? pauseSeconds === 0
+          ? 'Tiempo ilimitado'
+          : `Piensa… (${pauseSeconds}s)`
         : stage === 'listening'
           ? listenRemaining === null
-            ? 'Escuchando · tiempo ilimitado'
+            ? 'Escuchando · ilimitado'
             : `Escuchando… (${listenRemaining}s)`
           : stage === 'speaking_a'
             ? 'Respuesta'
             : stage === 'paused'
               ? 'En pausa'
-              : 'Listo para empezar';
+              : 'Listo';
 
   return (
     <div
@@ -663,7 +828,7 @@ export function CarModeModal({
 
           {!micSupported && (
             <div className="shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2 text-[11.5px] font-semibold text-amber-800 dark:text-amber-200">
-              Tu navegador no dispone de micrófono Web Speech. El Modo Radio funciona 100 % sin conexión.
+              Micrófono no disponible en este navegador.
             </div>
           )}
 
@@ -719,9 +884,6 @@ export function CarModeModal({
                 );
               })}
             </div>
-            <p className="text-[11px] text-[var(--ink-50)] leading-snug">
-              Elige uno o varios tipos: saldrán preguntas aleatorias solo de lo que marques.
-            </p>
           </div>
 
           {/* Timing & explanation settings */}
@@ -729,21 +891,23 @@ export function CarModeModal({
             {operation === 'radio' ? (
               <div className="space-y-1.5">
                 <div className="text-xs font-black uppercase tracking-wider text-[var(--ink-50)]">
-                  Pausa para pensar (Modo Radio)
+                  Tiempo para responder (Radio)
                 </div>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {PAUSE_OPTIONS.map((sec) => (
+                <div className="flex gap-1.5">
+                  {PAUSE_OPTIONS.map((opt) => (
                     <button
-                      key={sec}
+                      key={opt.value}
                       type="button"
-                      onClick={() => setPauseSeconds(sec)}
-                      className={`h-10 rounded-xl text-xs font-black border transition ${
-                        pauseSeconds === sec
+                      onClick={() => setPauseSeconds(opt.value)}
+                      className={`h-10 rounded-xl text-xs font-black border transition whitespace-nowrap ${
+                        opt.value === 0 ? 'flex-[1.7] min-w-[78px] px-2' : 'flex-1 px-1.5'
+                      } ${
+                        pauseSeconds === opt.value
                           ? 'bg-[#FF6600] text-white border-transparent shadow-sm'
                           : 'bg-[var(--inset)] text-[var(--ink-70)] border-transparent'
                       }`}
                     >
-                      {sec}s
+                      {opt.label}
                     </button>
                   ))}
                 </div>
@@ -751,15 +915,17 @@ export function CarModeModal({
             ) : (
               <div className="space-y-1.5">
                 <div className="text-xs font-black uppercase tracking-wider text-[var(--ink-50)]">
-                  Tiempo para responder por voz
+                  Tiempo para responder (Voz)
                 </div>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="flex gap-1.5">
                   {VOICE_WAIT_OPTIONS.map((opt) => (
                     <button
                       key={opt.value}
                       type="button"
                       onClick={() => setVoiceWaitSeconds(opt.value)}
-                      className={`h-10 rounded-xl text-xs font-black border transition ${
+                      className={`h-10 rounded-xl text-xs font-black border transition whitespace-nowrap ${
+                        opt.value === 0 ? 'flex-[1.6] min-w-[78px] px-2' : 'flex-1 px-1.5'
+                      } ${
                         voiceWaitSeconds === opt.value
                           ? 'bg-[#16A34A] text-white border-transparent shadow-sm'
                           : 'bg-[var(--inset)] text-[var(--ink-70)] border-transparent'
@@ -769,9 +935,6 @@ export function CarModeModal({
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-[var(--ink-50)] leading-snug">
-                  En <strong>Ilimitado</strong> el micrófono ignora el ruido y espera todo lo necesario hasta oír una respuesta válida o los comandos «pausa», «repite» o «siguiente».
-                </p>
               </div>
             )}
 
@@ -784,7 +947,7 @@ export function CarModeModal({
                   : 'bg-[var(--inset)] border-transparent text-[var(--ink-70)]'
               }`}
             >
-              <span>Explicación breve tras la respuesta</span>
+              <span>Explicación tras respuesta</span>
               <span className="uppercase">{briefExplanation ? 'ON' : 'OFF'}</span>
             </button>
           </div>
@@ -811,21 +974,21 @@ export function CarModeModal({
             </div>
           )}
 
-          {operation === 'voice' && (
-            <div className="shrink-0 flex items-center justify-between px-1 text-xs font-black num-t">
-              <div className="inline-flex items-center gap-3">
-                <span className="text-[#16A34A]">✓ {score}</span>
-                <span className="text-[#DC2626]">✗ {mistakes}</span>
-                <span className="inline-flex items-center gap-0.5 text-[#FF6600]">
-                  <Flame className="w-3.5 h-3.5 fill-current" />
-                  {streak}
-                </span>
-              </div>
-              <span className="text-[11px] font-bold text-[var(--ink-50)]">
-                Espera: {voiceWaitSeconds === 0 ? 'Ilimitada' : `${voiceWaitSeconds}s`}
+          <div className="shrink-0 flex items-center justify-between px-1 text-xs font-black num-t">
+            <div className="inline-flex items-center gap-3">
+              <span className="text-[#16A34A]">✓ {score}</span>
+              <span className="text-[#DC2626]">✗ {mistakes}</span>
+              <span className="inline-flex items-center gap-0.5 text-[#FF6600]">
+                <Flame className="w-3.5 h-3.5 fill-current" />
+                {streak}
               </span>
             </div>
-          )}
+            <span className="text-[11px] font-bold text-[var(--ink-50)]">
+              {(operation === 'voice' ? voiceWaitSeconds : pauseSeconds) === 0
+                ? 'Ilimitado'
+                : `${operation === 'voice' ? voiceWaitSeconds : pauseSeconds}s`}
+            </span>
+          </div>
 
           {/* High-Contrast Stimulus Card */}
           <div className="flex-1 min-h-[170px] lotus-card rounded-3xl border border-[var(--border)] px-5 py-6 flex flex-col items-center justify-center text-center gap-3 shadow-sm">
@@ -856,7 +1019,7 @@ export function CarModeModal({
               {question.promptHighlight}
             </div>
 
-            {operation === 'radio' && stage === 'thinking' && (
+            {operation === 'radio' && stage === 'thinking' && pauseSeconds > 0 && (
               <div className="w-full max-w-[280px] h-2.5 rounded-full bg-[var(--inset)] overflow-hidden mt-1">
                 <div
                   className="h-full bg-[#FF6600] transition-all duration-100 linear"
@@ -872,14 +1035,18 @@ export function CarModeModal({
                 }`}
               >
                 {heardWasNoise
-                  ? `Oído «${heardText}» — sigo escuchando una respuesta válida…`
+                  ? `Ignorado: «${heardText}»`
                   : `Oído: «${heardText}»`}
               </div>
             )}
 
             {revealed && (
               <div className="pt-2 space-y-1">
-                <div className="text-2xl font-black text-[#16A34A]">
+                <div
+                  className={`text-2xl font-black ${
+                    lastAnswerOk === false ? 'text-[#DC2626]' : 'text-[#16A34A]'
+                  }`}
+                >
                   → {question.spokenAnswer}
                 </div>
                 {briefExplanation && (
@@ -891,29 +1058,74 @@ export function CarModeModal({
             )}
           </div>
 
+          {/* Radio Mode Giant Answer Buttons */}
+          {operation === 'radio' && question.choices && question.choices.length > 0 && (
+            <div className="shrink-0 grid grid-cols-2 gap-2.5">
+              {question.choices.map((ch) => {
+                let state: 'idle' | 'correct' | 'wrong' | 'dim' = 'idle';
+                if (revealed) {
+                  if (ch.id === question.correctChoiceId) state = 'correct';
+                  else if (ch.id === selectedChoiceId) state = 'wrong';
+                  else state = 'dim';
+                }
+                const isBinary = question.choices!.length === 2;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    disabled={revealed}
+                    onClick={() => void handleRadioChoice(ch.id)}
+                    className={`border-2 rounded-2xl px-3 flex flex-col items-center justify-center gap-0.5 transition ${
+                      isBinary ? 'min-h-[88px] sm:min-h-[100px]' : 'min-h-[68px] sm:min-h-[76px]'
+                    } ${radioChoiceClasses(ch.tone, state)}`}
+                  >
+                    <span className={`font-black leading-tight text-center ${isBinary ? 'text-xl sm:text-2xl' : 'text-sm sm:text-base'}`}>
+                      {ch.label}
+                    </span>
+                    {ch.sublabel && (
+                      <span className="text-[10.5px] font-bold opacity-85 text-center">
+                        {ch.sublabel}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Giant Hands-Free Ergonomic Controls */}
           <div className="shrink-0 space-y-2.5 pb-safe">
-            <button
-              type="button"
-              onClick={handleToggleRun}
-              className={`w-full min-h-[112px] sm:min-h-[124px] rounded-3xl text-2xl font-black inline-flex items-center justify-center gap-3 shadow-xl active:scale-[0.98] transition ${
-                running
-                  ? 'bg-gradient-to-r from-[#DC2626] to-[#EA580C] text-white'
-                  : 'bg-gradient-to-r from-[#16A34A] to-[#22C55E] text-white'
-              }`}
-            >
-              {running ? (
-                <>
-                  <Pause className="w-8 h-8 fill-current" />
-                  PAUSAR
-                </>
-              ) : (
-                <>
-                  <Play className="w-8 h-8 fill-current" />
-                  REANUDAR
-                </>
-              )}
-            </button>
+            {operation === 'radio' && pauseSeconds === 0 && !revealed ? (
+              <button
+                type="button"
+                onClick={() => void handleRevealRadioAnswer()}
+                className="w-full min-h-[64px] rounded-2xl lotus-btn-peach text-base font-black inline-flex items-center justify-center gap-2 active:scale-[0.98] transition"
+              >
+                Ver respuesta
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleToggleRun}
+                className={`w-full min-h-[84px] sm:min-h-[96px] rounded-3xl text-2xl font-black inline-flex items-center justify-center gap-3 shadow-xl active:scale-[0.98] transition ${
+                  running
+                    ? 'bg-gradient-to-r from-[#DC2626] to-[#EA580C] text-white'
+                    : 'bg-gradient-to-r from-[#16A34A] to-[#22C55E] text-white'
+                }`}
+              >
+                {running ? (
+                  <>
+                    <Pause className="w-7 h-7 fill-current" />
+                    PAUSAR
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-7 h-7 fill-current" />
+                    REANUDAR
+                  </>
+                )}
+              </button>
+            )}
 
             <div className="grid grid-cols-2 gap-2.5">
               <button
