@@ -456,7 +456,7 @@ class SpeechNarratorService {
     const prevEnabled = this.enabled;
     this.enabled = true;
     this.speakText(
-      'Hola, soy tu entrenador de ChessOpennings. Vamos a dominar tus aperturas con explicaciones claras.',
+      'Hola, soy tu entrenador de Chess Opening. Vamos a dominar tus aperturas y tu cálculo mental con explicaciones claras.',
       { voiceURI: voiceURI ?? this.preferredVoiceURI },
     );
     this.enabled = prevEnabled;

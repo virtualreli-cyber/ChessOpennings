@@ -121,7 +121,7 @@ export function SettingsView({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `chessopennings-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `chess-opening-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       setBackupMessage({ kind: 'ok', text: 'Copia de seguridad descargada correctamente.' });

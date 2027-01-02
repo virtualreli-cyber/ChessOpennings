@@ -271,6 +271,30 @@ export function FundamentalLessonModal({
   const currentExercise = exercises[exIdx];
   const currentPracticeStep = currentExercise?.steps[stepIdx];
 
+  // Auto-read practice/challenge prompt & feedback when voiceAutoPlay is enabled
+  useEffect(() => {
+    if (isTheory || !currentExercise || !settings.voiceNarrationEnabled || !settings.voiceAutoPlay || finished) {
+      return;
+    }
+    if (practiceState === 'ask' && stepIdx === 0) {
+      speechNarrator.speakText(currentExercise.prompt);
+    } else if (practiceState === 'wrong' && feedbackText) {
+      speechNarrator.speakText(feedbackText);
+    } else if (practiceState === 'ex_done' && feedbackText) {
+      speechNarrator.speakText(feedbackText);
+    }
+  }, [
+    isTheory,
+    currentExercise,
+    exIdx,
+    stepIdx,
+    practiceState,
+    feedbackText,
+    settings.voiceNarrationEnabled,
+    settings.voiceAutoPlay,
+    finished,
+  ]);
+
   const loadExercise = (nextIdx: number) => {
     clearTimer();
     const ex = exercises[nextIdx];
@@ -590,29 +614,42 @@ export function FundamentalLessonModal({
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {isTheory && currentTheory && settings.voiceNarrationEnabled && speechNarrator.isSupported() && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isSpeaking) speechNarrator.stop();
-                    else if (theoryDemoState?.activeDemoMove) {
-                      speechNarrator.speakText(theoryDemoState.activeDemoMove.caption);
-                    } else {
-                      speechNarrator.speakText(
-                        `${currentTheory.headline}. ${currentTheory.explanation}`,
-                      );
-                    }
-                  }}
-                  className="w-8 h-8 rounded-full lotus-btn-peach flex items-center justify-center"
-                  title="Narrar explicación"
-                >
-                  {isSpeaking ? (
-                    <VolumeX className="w-4 h-4" />
-                  ) : (
-                    <Volume2 className="w-4 h-4" />
-                  )}
-                </button>
-              )}
+              {settings.voiceNarrationEnabled &&
+                speechNarrator.isSupported() &&
+                ((isTheory && currentTheory) || (!isTheory && currentExercise)) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isSpeaking) {
+                        speechNarrator.stop();
+                        return;
+                      }
+                      if (isTheory && currentTheory) {
+                        if (theoryDemoState?.activeDemoMove) {
+                          speechNarrator.speakText(theoryDemoState.activeDemoMove.caption);
+                        } else {
+                          speechNarrator.speakText(
+                            `${currentTheory.headline}. ${currentTheory.explanation}`,
+                          );
+                        }
+                      } else if (currentExercise) {
+                        if ((practiceState === 'wrong' || practiceState === 'ex_done') && feedbackText) {
+                          speechNarrator.speakText(feedbackText);
+                        } else {
+                          speechNarrator.speakText(currentExercise.prompt);
+                        }
+                      }
+                    }}
+                    className="w-8 h-8 rounded-full lotus-btn-peach flex items-center justify-center"
+                    title={isTheory ? 'Narrar explicación' : 'Narrar ejercicio o feedback'}
+                  >
+                    {isSpeaking ? (
+                      <VolumeX className="w-4 h-4" />
+                    ) : (
+                      <Volume2 className="w-4 h-4" />
+                    )}
+                  </button>
+                )}
 
               <button
                 type="button"

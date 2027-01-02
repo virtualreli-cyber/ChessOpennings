@@ -67,6 +67,11 @@ import {
   ALL_FUNDAMENTAL_SECTIONS,
   FUNDAMENTALS_CHAPTERS,
 } from './fundamentals';
+import {
+  ALL_VISUALIZATION_LESSONS,
+  ALL_VISUALIZATION_SECTIONS,
+  VISUALIZATION_CHAPTERS,
+} from './visualization';
 import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
 import { findMatchingCatalogLine } from '../engine/openingAlternatives';
 import {
@@ -1489,6 +1494,7 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
       ...FUNDAMENTALS_CHAPTERS,
       ...ENDGAME_CHAPTERS,
       ...PAWN_STRUCTURE_CHAPTERS,
+      ...VISUALIZATION_CHAPTERS,
     ];
     for (const ch of allChapters) {
       for (const sec of ch.sections) {
@@ -2191,5 +2197,116 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     expect(diagMissed.netMaterialDeltaForDeviator).toBe(0);
     expect(diagMissed.materialSummary).toContain('Sin cambio neto de material');
     expect(diagMissed.evalSwingSummary).toContain('OPORTUNIDAD PERDIDA');
+  });
+
+  it('verifies 100% chess.js legality across ALL 4 Chapters / 8 Sections / 24 Lessons of the Visualization & Calculation Course', () => {
+    expect(VISUALIZATION_CHAPTERS).toHaveLength(4);
+    expect(ALL_VISUALIZATION_SECTIONS).toHaveLength(8);
+    expect(ALL_VISUALIZATION_LESSONS).toHaveLength(24);
+
+    const seenLessonIds = new Set<string>();
+    const seenExerciseIds = new Set<string>();
+
+    for (let cIdx = 0; cIdx < VISUALIZATION_CHAPTERS.length; cIdx++) {
+      expect(VISUALIZATION_CHAPTERS[cIdx].number).toBe(cIdx + 1);
+    }
+
+    for (let sIdx = 0; sIdx < ALL_VISUALIZATION_SECTIONS.length; sIdx++) {
+      const sec = ALL_VISUALIZATION_SECTIONS[sIdx];
+      expect(sec.number).toBe(sIdx + 1);
+      expect(sec.lessons).toHaveLength(3);
+      expect(sec.lessons.map((l) => l.kind)).toEqual(['theory', 'practice', 'challenge']);
+
+      for (const lesson of sec.lessons) {
+        expect(seenLessonIds.has(lesson.id), `Duplicate vis lesson id ${lesson.id}`).toBe(false);
+        seenLessonIds.add(lesson.id);
+
+        if (lesson.kind === 'theory') {
+          expect(lesson.theorySteps && lesson.theorySteps.length).toBeGreaterThanOrEqual(3);
+          for (const slide of lesson.theorySteps ?? []) {
+            const c = new Chess(slide.fen);
+            expect(c.fen()).toBeTruthy();
+
+            // Check raw arrows from occupied squares satisfy piece geometry
+            for (const a of slide.arrows ?? []) {
+              const p = c.get(a.from as never);
+              if (p) {
+                expect(
+                  isSingleStepPieceGeometry(p.type, p.color, a.from, a.to),
+                  `Invalid vis arrow ${a.from}->${a.to} for ${p.color}${p.type} in ${lesson.id}`,
+                ).toBe(true);
+              }
+            }
+
+            if (slide.demoMoves && slide.demoMoves.length > 0) {
+              const demoChess = new Chess(slide.fen);
+              for (const dm of slide.demoMoves) {
+                expect(dm.caption.trim().length).toBeGreaterThan(10);
+                const mv = demoChess.move({
+                  from: dm.uci.slice(0, 2),
+                  to: dm.uci.slice(2, 4),
+                  promotion:
+                    dm.uci.length === 5 ? (dm.uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal vis demoMove "${dm.uci}" in ${lesson.id}`).not.toBeNull();
+              }
+            }
+          }
+        } else {
+          expect(lesson.exercises && lesson.exercises.length).toBeGreaterThanOrEqual(2);
+          for (const ex of lesson.exercises ?? []) {
+            expect(seenExerciseIds.has(ex.id), `Duplicate vis ex id ${ex.id}`).toBe(false);
+            seenExerciseIds.add(ex.id);
+            const cur = new Chess(ex.fen);
+            expect(cur.fen()).toBeTruthy();
+
+            for (const step of ex.steps) {
+              expect(step.acceptedUcis.length).toBeGreaterThanOrEqual(1);
+              for (const uci of step.acceptedUcis) {
+                const probe = new Chess(cur.fen());
+                const mv = probe.move({
+                  from: uci.slice(0, 2),
+                  to: uci.slice(2, 4),
+                  promotion: uci.length === 5 ? (uci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal vis acceptedUci "${uci}" in ${ex.id}`).not.toBeNull();
+              }
+              for (const wrongUci of Object.keys(step.commonMistakes ?? {})) {
+                const probe = new Chess(cur.fen());
+                const mv = probe.move({
+                  from: wrongUci.slice(0, 2),
+                  to: wrongUci.slice(2, 4),
+                  promotion:
+                    wrongUci.length === 5 ? (wrongUci[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+                });
+                expect(mv, `Illegal vis commonMistake "${wrongUci}" in ${ex.id}`).not.toBeNull();
+              }
+
+              // Advance using first accepted UCI + optional opponent reply
+              const first = step.acceptedUcis[0];
+              cur.move({
+                from: first.slice(0, 2),
+                to: first.slice(2, 4),
+                promotion: first.length === 5 ? (first[4] as 'q' | 'r' | 'b' | 'n') : undefined,
+              });
+              if (step.opponentReplyUci) {
+                const rep = cur.move({
+                  from: step.opponentReplyUci.slice(0, 2),
+                  to: step.opponentReplyUci.slice(2, 4),
+                  promotion:
+                    step.opponentReplyUci.length === 5
+                      ? (step.opponentReplyUci[4] as 'q' | 'r' | 'b' | 'n')
+                      : undefined,
+                });
+                expect(
+                  rep,
+                  `Illegal vis opponentReplyUci "${step.opponentReplyUci}" in ${ex.id}`,
+                ).not.toBeNull();
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });

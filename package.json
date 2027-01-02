@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "ChessOpennings — Entrenador PWA de aperturas y finales estilo Lotus Chess con teoría profunda, narración jugada a jugada y Stockfish 19 NNUE.",
+  "description": "Chess Opening — Entrenador PWA de aperturas, visualización, cálculo mental y finales estilo Lotus Chess con narración jugada a jugada y Stockfish 19 NNUE.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

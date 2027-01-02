@@ -344,7 +344,7 @@ export async function exportLocalBackupJson(): Promise<string> {
     ]);
   return JSON.stringify(
     {
-      app: 'ChessOpennings',
+      app: 'Chess Opening',
       version: 2,
       exportedAt: new Date().toISOString(),
       settings,
@@ -369,8 +369,8 @@ export async function importLocalBackupJson(rawJson: string): Promise<{ restored
     solvedPuzzles?: SolvedPuzzleRecord[];
     customLines?: UserCustomLine[];
   };
-  if (data.app !== 'ChessOpennings') {
-    throw new Error('El archivo no es una copia de seguridad válida de ChessOpennings.');
+  if (data.app !== 'Chess Opening' && data.app !== 'ChessOpennings') {
+    throw new Error('El archivo no es una copia de seguridad válida de Chess Opening.');
   }
   if (data.settings) await saveSettings(data.settings);
   if (Array.isArray(data.chunkProgress) && data.chunkProgress.length > 0) {

@@ -1,9 +1,12 @@
-# ChessOpennings
+# Chess Opening
 
 PWA móvil-first de entrenamiento determinista de aperturas, táctica y finales de ajedrez inspirada fielmente en **Lotus Chess**, con teoría profunda verificada por **Stockfish 19 NNUE WASM**, **12.000 puzzles reales de Lichess.org**, diagnóstico de partidas de **Lichess + Chess.com**, sincronización en la nube con **Firebase** y soporte **100% Offline**.
 
 ## Características principales
 
+- **Curso completo de Visualización y Cálculo Mental (4 Capítulos · 8 Secciones · 24 Lecciones)**:
+  - Basado en el método progresivo de 8 lecciones: color de casillas (paridad y `ACE-G`), diagonales del alfil, saltos y distancia del caballo, memoria de posición (*chunking*), seguimiento de secuencias como *diff*, contabilidad de material («cementerio») y patrones tácticos a ciegas (*LPDO*, alineaciones y *CCT*).
+  - Narración por voz en español integrada en teoría, práctica y desafíos.
 - **Curso completo y extendido de Fundamentos estilo Lotus Chess (10 Capítulos · 20 Secciones · 80 Lecciones)**:
   - 4 partes progresivas por sección (**Teoría 1 → Práctica 1 → Teoría 2 → Desafío**) con avance automático continuo y guardado inmediato tras cada parte.
   - **Teoría interactiva paso a paso** sobre el tablero con flechas, casillas resaltadas y narración en español (2 voces femeninas + 2 masculinas) + **prácticas guiadas deterministas** con explicación instantánea de por qué falla cada error.

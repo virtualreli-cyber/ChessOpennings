@@ -208,7 +208,7 @@ export function OfflineStatusCard({ isOnline }: OfflineStatusCardProps) {
           <Smartphone className="w-4 h-4 text-[#FF6600] shrink-0 mt-0.5" />
           <span>
             En iPhone/iPad (Safari) pulsa <strong>Compartir → Añadir a pantalla de inicio</strong>{' '}
-            para abrir ChessOpennings a pantalla completa incluso en modo avión.
+            para abrir Chess Opening a pantalla completa incluso en modo avión.
           </span>
         </div>
       )}

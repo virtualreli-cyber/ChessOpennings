@@ -92,6 +92,9 @@ const PawnStructuresView = lazy(() =>
 const EndgamesView = lazy(() =>
   import('./components/EndgamesView').then((m) => ({ default: m.EndgamesView })),
 );
+const VisualizationView = lazy(() =>
+  import('./components/VisualizationView').then((m) => ({ default: m.VisualizationView })),
+);
 const LichessPuzzlesView = lazy(() =>
   import('./components/LichessPuzzlesView').then((m) => ({ default: m.LichessPuzzlesView })),
 );
@@ -121,7 +124,7 @@ function ViewFallback() {
 }
 
 type MainTab = 'learn' | 'mygame' | 'analyze' | 'puzzles';
-type LearnSubTab = 'fundamentals' | 'openings' | 'pawns' | 'endgames' | 'workout';
+type LearnSubTab = 'fundamentals' | 'openings' | 'pawns' | 'endgames' | 'visualization' | 'workout';
 
 export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('learn');
@@ -800,7 +803,7 @@ export function App() {
                   <rect x="122" y="396" width="268" height="34" rx="17" />
                 </svg>
               </div>
-              <span className="text-lg font-black tracking-tight">ChessOpennings</span>
+              <span className="text-lg font-black tracking-tight">Chess Opening</span>
             </button>
           )}
 
@@ -875,6 +878,7 @@ export function App() {
                 { id: 'openings', label: 'Aperturas' },
                 { id: 'pawns', label: 'Peones' },
                 { id: 'endgames', label: 'Finales' },
+                { id: 'visualization', label: 'Visualización' },
                 { id: 'workout', label: 'Diario' },
               ] as const
             ).map((t) => {
@@ -1031,6 +1035,35 @@ export function App() {
                   chunkId,
                   lineId: section.id,
                   repertoireId: 'pawn-structures',
+                  repetitions: (prev?.repetitions ?? 0) + 1,
+                  easeFactor: 2.5,
+                  intervalDays: 30,
+                  baseMasterySteps: 10,
+                  consecutiveDays: (prev?.consecutiveDays ?? 0) + 1,
+                  lastMasteryDay: new Date(now).toISOString().slice(0, 10),
+                  mastery: 100,
+                  mistakesTotal: prev?.mistakesTotal ?? 0,
+                  lastPracticedAt: now,
+                  nextReviewAt: now + 30 * 86_400_000,
+                });
+                await refreshData();
+                const updated = await touchDailyStreak(true);
+                setSettings(updated);
+                scheduleBackgroundSync(authUser?.uid);
+              }}
+            />
+          ) : learnSubTab === 'visualization' ? (
+            <VisualizationView
+              settings={settings}
+              progressMap={progressMap}
+              onCompleteLesson={async (lesson, section) => {
+                const now = Date.now();
+                const chunkId = `vis:${lesson.id}`;
+                const prev = progressMap.get(chunkId);
+                await upsertChunkProgress({
+                  chunkId,
+                  lineId: section.id,
+                  repertoireId: 'visualization',
                   repetitions: (prev?.repetitions ?? 0) + 1,
                   easeFactor: 2.5,
                   intervalDays: 30,

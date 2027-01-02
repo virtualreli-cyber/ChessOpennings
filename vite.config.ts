@@ -45,8 +45,8 @@ export default defineConfig(({ mode }) => {
           'data/puzzles-12k.json',
         ],
         manifest: {
-          name: 'ChessOpennings — Maestro de Aperturas',
-          short_name: 'ChessOpennings',
+          name: 'Chess Opening — Entrenador de Ajedrez',
+          short_name: 'Chess Opening',
           description:
             'Entrenamiento determinista de aperturas, fundamentos y finales al estilo Lotus Chess con teoría profunda, narración jugada a jugada, 12.000 puzzles de Lichess y Stockfish 19 NNUE.',
           theme_color: '#F6F4F1',

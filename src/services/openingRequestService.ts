@@ -9,7 +9,7 @@ import type { AppSettings, PieceColor } from '../types/chess';
  */
 
 export const OPENING_REQUEST_RECIPIENT = 'virtual.reli@gmail.com';
-export const OPENING_REQUEST_SUBJECT = '[ChessOpennings] Petición de apertura o línea';
+export const OPENING_REQUEST_SUBJECT = '[Chess Opening] Petición de apertura o línea';
 const FORMSUBMIT_AJAX_ENDPOINT = `https://formsubmit.co/ajax/${OPENING_REQUEST_RECIPIENT}`;
 
 const STORAGE_KEY_SENT = 'chessopennings_sent_requests_v1';
@@ -78,7 +78,7 @@ export function buildStandardRequestPayload(
   const sentAt = new Date().toISOString();
 
   const body = [
-    'Nueva petición desde ChessOpennings',
+    'Nueva petición desde Chess Opening',
     `Solicitante: ${requester}`,
     `Tipo: ${input.requestType === 'apertura' ? 'Apertura' : 'Línea / Variante'}`,
     `Solicitado: ${input.openingOrLineName}`,
