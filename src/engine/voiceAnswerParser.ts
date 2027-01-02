@@ -1,7 +1,12 @@
-import type { VisDrillId, VisDrillQuestion } from './visualizationDrills';
+import {
+  VIS_MIX_TOPICS,
+  type VisDrillId,
+  type VisDrillQuestion,
+  type VisMixTopicId,
+} from './visualizationDrills';
 
 /**
- * Pure TypeScript Spanish voice answer & command parser for Car Mode (Phase 3).
+ * Pure TypeScript Spanish voice answer & command parser for Car Mode.
  * Zero React/DOM dependencies (except the browser capability helper) so it is 100% unit-testable.
  */
 
@@ -22,6 +27,17 @@ export const CAR_MODE_MIX_POOL: readonly VisDrillId[] = [
   'piece-attack',
   'knight-distance',
   'attack-relations',
+];
+
+/** All granular topics compatible with hands-free audio/voice play in Car Mode. */
+export const CAR_MODE_TOPICS: readonly VisMixTopicId[] = VIS_MIX_TOPICS.filter(
+  (t) => t.voiceCompatible,
+).map((t) => t.id);
+
+export const CAR_MODE_DEFAULT_MIX_TOPICS: readonly VisMixTopicId[] = [
+  'square-color',
+  'bishop-diagonals',
+  'knight-jumps',
 ];
 
 export type VoiceControlCommand = 'pause' | 'repeat' | 'skip';
@@ -63,6 +79,20 @@ export function isSpeechRecognitionSupported(): boolean {
   return getSpeechRecognitionCtor() !== null;
 }
 
+export function extractTranscriptAlternatives(
+  ev: BrowserSpeechRecognitionEvent,
+): string[] {
+  const out: string[] = [];
+  if (!ev.results || ev.results.length === 0) return out;
+  const firstResult = ev.results[0];
+  if (!firstResult) return out;
+  for (let i = 0; i < firstResult.length; i++) {
+    const t = firstResult[i]?.transcript?.trim();
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
 export function normalizeSpanishTranscript(raw: string): string {
   return raw
     .toLowerCase()
@@ -98,10 +128,10 @@ function parseSquareColor(norm: string): 'light' | 'dark' | null {
 }
 
 function parseYesNo(norm: string): 'yes' | 'no' | null {
-  const hasNo = /\b(no|falso|distinto|distinta|diferente|ninguna|ninguno|nunca|sin ataque|no ataca)\b/.test(
+  const hasNo = /\b(no|falso|distinto|distinta|diferente|ninguna|ninguno|nunca|sin ataque|no ataca|no esta)\b/.test(
     norm,
   );
-  const hasYes = /\b(si|correcto|verdadero|ataca|mismo|igual|hay ataque|afirmativo|claro que si)\b/.test(
+  const hasYes = /\b(si|correcto|verdadero|ataca|mismo|igual|hay ataque|afirmativo|claro que si|si esta)\b/.test(
     norm,
   );
   if (hasNo && !hasYes) return 'no';
@@ -128,7 +158,7 @@ function parseQuadrant(norm: string): 'NO' | 'NE' | 'SO' | 'SE' | null {
 }
 
 function parseKnightDistance(norm: string): '1' | '2' | '3' | '4+' | null {
-  if (/\b(4|cuatro|5|cinco|6|seis|mas|cuatro o mas)\b/.test(norm)) return '4+';
+  if (/\b(4|cuatro|5|cinco|6|seis|mas|cuatro o mas|mas de tres)\b/.test(norm)) return '4+';
   if (/\b(3|tres)\b/.test(norm)) return '3';
   if (/\b(2|dos)\b/.test(norm)) return '2';
   if (/\b(1|uno|un|una)\b/.test(norm)) return '1';
@@ -163,7 +193,6 @@ function parseMoveSequence(norm: string, question: VisDrillQuestion): string | n
   }
 
   // Case 2: piece description choices ("Peón blanco", "Dama negra", "Casilla vacía", ...)
-  // First try exact normalized match on both piece + color
   const wantsEmpty = /\b(vacia|vacio|nada|libre)\b/.test(norm);
   if (wantsEmpty) {
     const empty = choices.find((c) => normalizeSpanishTranscript(c.label).includes('vacia'));
@@ -229,4 +258,29 @@ export function parseVoiceAnswerForQuestion(
     default:
       return null;
   }
+}
+
+export type MeaningfulVoiceResult =
+  | { kind: 'command'; command: VoiceControlCommand; transcript: string }
+  | { kind: 'answer'; choiceId: string; transcript: string }
+  | { kind: 'noise'; transcript: string };
+
+/**
+ * Evaluates all speech recognition alternatives in order and returns the first
+ * meaningful control command or valid answer for `question`. Anything else is
+ * classified as `'noise'` so the microphone keeps listening in unlimited/long mode.
+ */
+export function resolveMeaningfulVoiceInput(
+  alternatives: string[],
+  question: VisDrillQuestion,
+): MeaningfulVoiceResult {
+  for (const raw of alternatives) {
+    const cmd = parseVoiceControlCommand(raw);
+    if (cmd) return { kind: 'command', command: cmd, transcript: raw };
+  }
+  for (const raw of alternatives) {
+    const ans = parseVoiceAnswerForQuestion(raw, question);
+    if (ans !== null) return { kind: 'answer', choiceId: ans, transcript: raw };
+  }
+  return { kind: 'noise', transcript: alternatives[0] ?? '' };
 }

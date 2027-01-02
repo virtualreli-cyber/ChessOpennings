@@ -35,6 +35,161 @@ export type VisDrillId =
 export type VisDrillInputKind = 'binary' | 'quad' | 'board_tap';
 export type VisDrillModeKind = 'timed60' | 'rounds5';
 
+/**
+ * Granular selectable exercise topics for custom random mixes in both
+ * Gimnasio Infinito and Modo Coche (without breaking existing VisDrillId storage).
+ */
+export type VisMixTopicId =
+  | 'square-color'
+  | 'same-color'
+  | 'quadrants'
+  | 'bishop-diagonals'
+  | 'knight-jumps'
+  | 'rook-lines'
+  | 'queen-lines'
+  | 'knight-distance'
+  | 'attack-relations'
+  | 'move-sequence'
+  | 'coordinates'
+  | 'position-memory'
+  | 'blind-tactic';
+
+export interface VisMixTopicMeta {
+  id: VisMixTopicId;
+  label: string;
+  shortLabel: string;
+  drillId: VisDrillId;
+  pieceFilter?: SlidingOrKnightPiece;
+  voiceCompatible: boolean;
+  accentColor: string;
+}
+
+export const VIS_MIX_TOPICS: VisMixTopicMeta[] = [
+  {
+    id: 'square-color',
+    label: 'Color de casillas',
+    shortLabel: 'Color',
+    drillId: 'square-color',
+    voiceCompatible: true,
+    accentColor: '#4F46E5',
+  },
+  {
+    id: 'same-color',
+    label: '¿Mismo color?',
+    shortLabel: 'Mismo color',
+    drillId: 'same-color',
+    voiceCompatible: true,
+    accentColor: '#6366F1',
+  },
+  {
+    id: 'quadrants',
+    label: 'Cuadrantes',
+    shortLabel: 'Cuadrantes',
+    drillId: 'quadrants',
+    voiceCompatible: true,
+    accentColor: '#0284C7',
+  },
+  {
+    id: 'bishop-diagonals',
+    label: 'Diagonales del alfil',
+    shortLabel: 'Alfil',
+    drillId: 'piece-attack',
+    pieceFilter: 'b',
+    voiceCompatible: true,
+    accentColor: '#7C3AED',
+  },
+  {
+    id: 'knight-jumps',
+    label: 'Saltos del caballo',
+    shortLabel: 'Saltos C',
+    drillId: 'piece-attack',
+    pieceFilter: 'n',
+    voiceCompatible: true,
+    accentColor: '#9333EA',
+  },
+  {
+    id: 'rook-lines',
+    label: 'Líneas de la torre',
+    shortLabel: 'Torre',
+    drillId: 'piece-attack',
+    pieceFilter: 'r',
+    voiceCompatible: true,
+    accentColor: '#6D28D9',
+  },
+  {
+    id: 'queen-lines',
+    label: 'Líneas de la dama',
+    shortLabel: 'Dama',
+    drillId: 'piece-attack',
+    pieceFilter: 'q',
+    voiceCompatible: true,
+    accentColor: '#8B5CF6',
+  },
+  {
+    id: 'knight-distance',
+    label: 'Distancia del caballo',
+    shortLabel: 'Dist. C',
+    drillId: 'knight-distance',
+    voiceCompatible: true,
+    accentColor: '#A855F7',
+  },
+  {
+    id: 'attack-relations',
+    label: 'Relaciones de ataque',
+    shortLabel: 'Ataques (3)',
+    drillId: 'attack-relations',
+    voiceCompatible: true,
+    accentColor: '#0D9488',
+  },
+  {
+    id: 'move-sequence',
+    label: 'Secuencias y Cementerio',
+    shortLabel: 'Secuencias',
+    drillId: 'move-sequence',
+    voiceCompatible: true,
+    accentColor: '#EA580C',
+  },
+  {
+    id: 'coordinates',
+    label: 'Coordenadas (tablero)',
+    shortLabel: 'Coordenadas',
+    drillId: 'coordinates',
+    voiceCompatible: false,
+    accentColor: '#2563EB',
+  },
+  {
+    id: 'position-memory',
+    label: 'Memoria de posición',
+    shortLabel: 'Memoria',
+    drillId: 'position-memory',
+    voiceCompatible: false,
+    accentColor: '#D97706',
+  },
+  {
+    id: 'blind-tactic',
+    label: 'Táctica a ciegas (+1)',
+    shortLabel: 'Táctica',
+    drillId: 'blind-tactic',
+    voiceCompatible: false,
+    accentColor: '#E11D48',
+  },
+];
+
+export function getVisMixTopicMeta(topicId: VisMixTopicId): VisMixTopicMeta {
+  return VIS_MIX_TOPICS.find((t) => t.id === topicId) ?? VIS_MIX_TOPICS[0];
+}
+
+export function generateVisTopicQuestion(
+  topicId: VisMixTopicId,
+  opts: VisDrillOptions = {},
+): VisDrillQuestion {
+  const meta = getVisMixTopicMeta(topicId);
+  return generateVisDrillQuestion(meta.drillId, {
+    ...opts,
+    pieceFilter: meta.pieceFilter ?? opts.pieceFilter,
+  });
+}
+
 export interface VisDrillMeta {
   id: VisDrillId;
   group: 'geometry' | 'real_positions';

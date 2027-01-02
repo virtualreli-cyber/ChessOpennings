@@ -5,6 +5,7 @@ import {
   Check,
   Eye,
   Flame,
+  Play,
   RefreshCw,
   Sparkles,
   Trophy,
@@ -20,7 +21,9 @@ import {
   computeDrillMedal,
   FILES,
   generateVisDrillQuestion,
+  generateVisTopicQuestion,
   getVisDrillMeta,
+  getVisMixTopicMeta,
   isDarkSquare,
   type SlidingOrKnightPiece,
   type VisDrillChoice,
@@ -28,6 +31,7 @@ import {
   type VisDrillQuestion,
   type VisDrillStats,
   type VisMiniBoardPiece,
+  type VisMixTopicId,
 } from '../engine/visualizationDrills';
 import type { CompactPuzzlePack } from '../data/lichessPuzzles';
 import type { AppSettings, PieceColor } from '../types/chess';
@@ -37,6 +41,8 @@ export type GymPlayMode = 'infinite' | 'challenge';
 interface VisualizationGymModalProps {
   drillId: VisDrillId;
   initialMode: GymPlayMode;
+  /** Optional custom multi-topic pool (e.g. Color + Diagonales del alfil + Saltos del caballo). */
+  topicPool?: VisMixTopicId[];
   stats: VisDrillStats;
   settings: AppSettings;
   puzzlePack: CompactPuzzlePack | null;
@@ -214,14 +220,17 @@ function choiceButtonClasses(tone: VisDrillChoice['tone'], state: 'idle' | 'corr
 export function VisualizationGymModal({
   drillId,
   initialMode,
+  topicPool,
   stats,
   settings,
   puzzlePack,
   onSaveSession,
   onClose,
 }: VisualizationGymModalProps) {
+  const isMixMode = Boolean(topicPool && topicPool.length > 1);
   const meta = useMemo(() => getVisDrillMeta(drillId), [drillId]);
   const [mode] = useState<GymPlayMode>(initialMode);
+  const [started, setStarted] = useState<boolean>(false);
 
   // Drill-specific options
   const [orientation, setOrientation] = useState<PieceColor>('w');
@@ -236,31 +245,83 @@ export function VisualizationGymModal({
   );
   const [isSpeaking, setIsSpeaking] = useState(false);
 
+  const effectiveModeKind = isMixMode ? 'timed60' : meta.modeKind;
+  const headerTitle = isMixMode
+    ? `Mezcla (${topicPool!.length} tipos)`
+    : meta.title;
+  const headerAccent = isMixMode ? '#4F46E5' : meta.accentColor;
+
   // Session counters
   const [score, setScore] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [roundIdx, setRoundIdx] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(meta.modeKind === 'timed60' ? 60 : 0);
+  const [timeLeft, setTimeLeft] = useState(effectiveModeKind === 'timed60' ? 60 : 0);
   const [finished, setFinished] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
 
   // Current question state
   const recentMistakesRef = useRef<string[]>([]);
-  const [question, setQuestion] = useState<VisDrillQuestion>(() =>
-    generateVisDrillQuestion(drillId, {
-      orientation: 'w',
-      pieceFilter: 'mix',
-      memoryTier: 'light',
-      sequencePlies: 6,
-      puzzlePack,
-    }),
+  const lastTopicRef = useRef<VisMixTopicId | null>(null);
+
+  const buildNextQuestion = useCallback(
+    (overrides?: {
+      orientation?: PieceColor;
+      pieceFilter?: 'mix' | SlidingOrKnightPiece;
+      memoryTier?: 'light' | 'medium' | 'full';
+      sequencePlies?: 4 | 6 | 8;
+      excludeKey?: string;
+    }): { q: VisDrillQuestion; topicId: VisMixTopicId | null } => {
+      const commonOpts = {
+        orientation: overrides?.orientation ?? orientation,
+        pieceFilter: overrides?.pieceFilter ?? pieceFilter,
+        memoryTier: overrides?.memoryTier ?? memoryTier,
+        sequencePlies: overrides?.sequencePlies ?? sequencePlies,
+        recentMistakeKeys: recentMistakesRef.current,
+        excludeKey: overrides?.excludeKey,
+        puzzlePack,
+      };
+      if (topicPool && topicPool.length > 0) {
+        const candidates =
+          topicPool.length > 1
+            ? topicPool.filter((t) => t !== lastTopicRef.current)
+            : topicPool;
+        const pool = candidates.length > 0 ? candidates : topicPool;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        lastTopicRef.current = picked;
+        return { q: generateVisTopicQuestion(picked, commonOpts), topicId: picked };
+      }
+      return { q: generateVisDrillQuestion(drillId, commonOpts), topicId: null };
+    },
+    [drillId, memoryTier, orientation, pieceFilter, puzzlePack, sequencePlies, topicPool],
   );
+
+  const initialBundle = useMemo(() => {
+    if (topicPool && topicPool.length > 0) {
+      const first = topicPool[Math.floor(Math.random() * topicPool.length)];
+      return { q: generateVisTopicQuestion(first, { puzzlePack }), topicId: first as VisMixTopicId | null };
+    }
+    return {
+      q: generateVisDrillQuestion(drillId, {
+        orientation: 'w',
+        pieceFilter: 'mix',
+        memoryTier: 'light',
+        sequencePlies: 6,
+        puzzlePack,
+      }),
+      topicId: null as VisMixTopicId | null,
+    };
+    // Intentionally initialize once per modal mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [question, setQuestion] = useState<VisDrillQuestion>(initialBundle.q);
+  const [activeTopicId, setActiveTopicId] = useState<VisMixTopicId | null>(initialBundle.topicId);
   const [phase, setPhase] = useState<'memorize' | 'answer' | 'feedback'>(() =>
-    meta.id === 'position-memory' || meta.id === 'blind-tactic' ? 'memorize' : 'answer',
+    initialBundle.q.memorizeSeconds && initialBundle.q.previewFen ? 'memorize' : 'answer',
   );
-  const [memorizeLeft, setMemorizeLeft] = useState<number>(question.memorizeSeconds ?? 0);
+  const [memorizeLeft, setMemorizeLeft] = useState<number>(initialBundle.q.memorizeSeconds ?? 0);
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [lastAnswerOk, setLastAnswerOk] = useState<boolean | null>(null);
   const [tappedResult, setTappedResult] = useState<{
@@ -289,7 +350,7 @@ export function VisualizationGymModal({
 
   const persistIfNeeded = useCallback(
     async (finalScore: number, finalStreak: number, finalMistakes: number) => {
-      if (savedOnce) return;
+      if (savedOnce || isMixMode) return;
       if (finalScore + finalMistakes === 0) return;
       setSavedOnce(true);
       await onSaveSession({
@@ -300,7 +361,7 @@ export function VisualizationGymModal({
         isTimedOrChallenge: mode === 'challenge',
       });
     },
-    [drillId, mode, onSaveSession, savedOnce],
+    [drillId, isMixMode, mode, onSaveSession, savedOnce],
   );
 
   const handleCloseSafe = useCallback(async () => {
@@ -323,16 +384,12 @@ export function VisualizationGymModal({
     }) => {
       clearAutoNext();
       speechNarrator.stop();
-      const q = generateVisDrillQuestion(drillId, {
-        orientation: overrides?.orientation ?? orientation,
-        pieceFilter: overrides?.pieceFilter ?? pieceFilter,
-        memoryTier: overrides?.memoryTier ?? memoryTier,
-        sequencePlies: overrides?.sequencePlies ?? sequencePlies,
-        recentMistakeKeys: recentMistakesRef.current,
+      const { q, topicId } = buildNextQuestion({
+        ...overrides,
         excludeKey: question.key,
-        puzzlePack,
       });
       setQuestion(q);
+      setActiveTopicId(topicId);
       setSelectedChoiceId(null);
       setLastAnswerOk(null);
       setTappedResult(null);
@@ -345,19 +402,19 @@ export function VisualizationGymModal({
         setMemorizeLeft(0);
       }
     },
-    [drillId, memoryTier, orientation, pieceFilter, puzzlePack, question.key, sequencePlies],
+    [buildNextQuestion, question.key],
   );
 
-  // Speak question when entering answer phase if audio is enabled
+  // Speak question when entering answer phase (only after user pressed "EMPEZAR")
   useEffect(() => {
-    if (finished || phase !== 'answer' || !audioEnabled) return;
+    if (!started || finished || phase !== 'answer' || !audioEnabled) return;
     if (!speechNarrator.isSupported()) return;
     speechNarrator.speakText(question.spokenPrompt);
-  }, [audioEnabled, finished, phase, question.key, question.spokenPrompt]);
+  }, [audioEnabled, finished, phase, question.key, question.spokenPrompt, started]);
 
-  // Countdown for 60s challenge mode
+  // Countdown for 60s challenge mode (only after user pressed "EMPEZAR")
   useEffect(() => {
-    if (finished || mode !== 'challenge' || meta.modeKind !== 'timed60') return;
+    if (!started || finished || mode !== 'challenge' || effectiveModeKind !== 'timed60') return;
     if (timeLeft <= 0) {
       setFinished(true);
       soundEngine.playSuccess();
@@ -366,22 +423,22 @@ export function VisualizationGymModal({
     }
     const id = window.setTimeout(() => setTimeLeft((t) => t - 1), 1000);
     return () => window.clearTimeout(id);
-  }, [bestStreak, finished, meta.modeKind, mistakes, mode, persistIfNeeded, score, timeLeft]);
+  }, [bestStreak, effectiveModeKind, finished, mistakes, mode, persistIfNeeded, score, started, timeLeft]);
 
-  // Countdown for memorize phase (position-memory / blind-tactic)
+  // Countdown for memorize phase (only after user pressed "EMPEZAR")
   useEffect(() => {
-    if (finished || phase !== 'memorize') return;
+    if (!started || finished || phase !== 'memorize') return;
     if (memorizeLeft <= 0) {
       setPhase('answer');
       return;
     }
     const id = window.setTimeout(() => setMemorizeLeft((t) => t - 1), 1000);
     return () => window.clearTimeout(id);
-  }, [finished, memorizeLeft, phase]);
+  }, [finished, memorizeLeft, phase, started]);
 
   const advanceAfterFeedback = useCallback(() => {
     clearAutoNext();
-    if (mode === 'challenge' && meta.modeKind === 'rounds5' && roundIdx >= 5) {
+    if (mode === 'challenge' && effectiveModeKind === 'rounds5' && roundIdx >= 5) {
       setFinished(true);
       soundEngine.playSuccess();
       void persistIfNeeded(score, bestStreak, mistakes);
@@ -389,7 +446,7 @@ export function VisualizationGymModal({
     }
     setRoundIdx((r) => r + 1);
     loadNextQuestion();
-  }, [bestStreak, loadNextQuestion, meta.modeKind, mistakes, mode, persistIfNeeded, roundIdx, score]);
+  }, [bestStreak, effectiveModeKind, loadNextQuestion, mistakes, mode, persistIfNeeded, roundIdx, score]);
 
   const registerOutcome = useCallback(
     (ok: boolean, choiceId?: string, tapSq?: string) => {
@@ -421,7 +478,7 @@ export function VisualizationGymModal({
         // Remove mastered mistake key if present
         recentMistakesRef.current = recentMistakesRef.current.filter((k) => k !== question.key);
 
-        if (mode === 'challenge' && meta.modeKind === 'timed60') {
+        if (mode === 'challenge' && effectiveModeKind === 'timed60') {
           setPhase('feedback');
           autoNextTimerRef.current = window.setTimeout(() => {
             setRoundIdx((r) => r + 1);
@@ -448,7 +505,7 @@ export function VisualizationGymModal({
 
       setPhase('feedback');
     },
-    [audioEnabled, bestStreak, finished, loadNextQuestion, meta.modeKind, mode, phase, question, score, streak],
+    [audioEnabled, bestStreak, effectiveModeKind, finished, loadNextQuestion, mode, phase, question, score, streak],
   );
 
   const handleRestart = () => {
@@ -459,11 +516,225 @@ export function VisualizationGymModal({
     setStreak(0);
     setBestStreak(0);
     setRoundIdx(1);
-    setTimeLeft(meta.modeKind === 'timed60' ? 60 : 0);
+    setTimeLeft(effectiveModeKind === 'timed60' ? 60 : 0);
     setFinished(false);
     setSavedOnce(false);
+    setStarted(true);
     loadNextQuestion();
   };
+
+  // READY / START SCREEN — exercises NEVER start automatically before tapping EMPEZAR
+  if (!started) {
+    return (
+      <div
+        className="fixed inset-0 z-50 h-dvh w-screen bg-[var(--page)] flex flex-col overflow-hidden overscroll-none select-none touch-manipulation"
+        role="dialog"
+        aria-modal="true"
+      >
+        <header className="shrink-0 bg-[var(--surface)] border-b border-[var(--border)]">
+          <div className="max-w-[560px] mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[10.5px] font-black uppercase tracking-wider text-[var(--ink-50)]">
+                {mode === 'infinite'
+                  ? 'Modo Infinito ∞'
+                  : effectiveModeKind === 'timed60'
+                    ? 'Reto 60 segundos'
+                    : 'Reto 5 rondas'}
+              </div>
+              <h2 className="text-base font-black leading-tight truncate">{headerTitle}</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleCloseSafe()}
+              className="w-9 h-9 rounded-full bg-[var(--inset)] text-[var(--ink-70)] flex items-center justify-center shrink-0"
+              aria-label="Cerrar ejercicio"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        <div className="flex-1 min-h-0 max-w-[560px] w-full mx-auto px-4 pt-5 pb-6 flex flex-col gap-4 overflow-y-auto justify-center">
+          <div className="lotus-card rounded-3xl border border-[var(--border)] p-6 text-center space-y-3 shadow-sm">
+            <div
+              className="w-16 h-16 mx-auto rounded-2xl text-white flex items-center justify-center shadow-md"
+              style={{ backgroundColor: headerAccent }}
+            >
+              <Play className="w-8 h-8 fill-current ml-0.5" />
+            </div>
+            <h3 className="text-xl font-black text-[var(--ink)]">{headerTitle}</h3>
+            <p className="text-sm text-[var(--ink-70)] leading-relaxed">
+              {isMixMode
+                ? 'Te saldrán preguntas aleatorias únicamente de los tipos que has seleccionado.'
+                : meta.subtitle}
+            </p>
+
+            {isMixMode && topicPool && (
+              <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                {topicPool.map((tId) => {
+                  const tm = getVisMixTopicMeta(tId);
+                  return (
+                    <span
+                      key={tId}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-black text-white"
+                      style={{ backgroundColor: tm.accentColor }}
+                    >
+                      {tm.label}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            {!isMixMode && (
+              <div className="flex items-center justify-center gap-3 text-xs font-bold text-[var(--ink-50)] pt-1 num-t">
+                <span>Récord: {stats.bestScore}{meta.modeKind === 'rounds5' ? '/5' : ''}</span>
+                <span>·</span>
+                <span>Metas: {meta.medals[0]} / {meta.medals[1]} / {meta.medals[2]}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Drill-specific options before starting */}
+          {!isMixMode && drillId === 'coordinates' && (
+            <div className="lotus-card rounded-2xl border border-[var(--border)] p-3 flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl bg-[var(--inset)] p-0.5 text-xs font-black">
+                {(['w', 'b'] as const).map((side) => (
+                  <button
+                    key={side}
+                    type="button"
+                    onClick={() => setOrientation(side)}
+                    className={`px-3 py-1.5 rounded-lg transition ${
+                      orientation === side
+                        ? 'bg-[var(--surface)] text-[var(--ink)] shadow-sm'
+                        : 'text-[var(--ink-50)]'
+                    }`}
+                  >
+                    {side === 'w' ? '♔ Blancas' : '♚ Negras'}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEdgeCoords((v) => !v)}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-black border transition ${
+                  showEdgeCoords
+                    ? 'bg-[#4F46E5]/10 text-[#4F46E5] border-[#4F46E5]/30'
+                    : 'bg-[var(--surface)] text-[var(--ink-50)] border-[var(--border)]'
+                }`}
+              >
+                {showEdgeCoords ? 'Pistas: ON' : 'Pistas: OFF'}
+              </button>
+            </div>
+          )}
+
+          {!isMixMode && drillId === 'piece-attack' && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {(
+                [
+                  { id: 'mix', label: 'Mixto' },
+                  { id: 'b', label: 'Alfil' },
+                  { id: 'n', label: 'Caballo' },
+                  { id: 'r', label: 'Torre' },
+                  { id: 'q', label: 'Dama' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPieceFilter(opt.id)}
+                  className={`flex-1 px-3 py-2 rounded-xl text-xs font-black whitespace-nowrap border transition ${
+                    pieceFilter === opt.id
+                      ? 'bg-[#7C3AED] text-white border-transparent'
+                      : 'bg-[var(--surface)] text-[var(--ink-70)] border-[var(--border)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!isMixMode && drillId === 'position-memory' && (
+            <div className="flex items-center gap-1.5">
+              {(
+                [
+                  { id: 'light', label: 'Pocas (4–12)' },
+                  { id: 'medium', label: 'Medio (13–22)' },
+                  { id: 'full', label: 'Completa (23+)' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setMemoryTier(opt.id)}
+                  className={`flex-1 px-2 py-2 rounded-xl text-[11px] font-black border transition ${
+                    memoryTier === opt.id
+                      ? 'bg-[#D97706] text-white border-transparent'
+                      : 'bg-[var(--surface)] text-[var(--ink-70)] border-[var(--border)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!isMixMode && drillId === 'move-sequence' && (
+            <div className="flex items-center gap-1.5">
+              {([4, 6, 8] as const).map((plies) => (
+                <button
+                  key={plies}
+                  type="button"
+                  onClick={() => setSequencePlies(plies)}
+                  className={`flex-1 px-2 py-2 rounded-xl text-xs font-black border transition ${
+                    sequencePlies === plies
+                      ? 'bg-[#EA580C] text-white border-transparent'
+                      : 'bg-[var(--surface)] text-[var(--ink-70)] border-[var(--border)]'
+                  }`}
+                >
+                  {plies} semijugadas
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setAudioEnabled((v) => !v)}
+            className={`w-full h-11 rounded-2xl border px-4 text-xs font-black flex items-center justify-between transition ${
+              audioEnabled
+                ? 'lotus-btn-peach border-transparent'
+                : 'bg-[var(--surface)] border-[var(--border)] text-[var(--ink-70)]'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              {audioEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              Lectura automática por voz
+            </span>
+            <span>{audioEnabled ? 'ON' : 'OFF'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const { q, topicId } = buildNextQuestion();
+              setQuestion(q);
+              setActiveTopicId(topicId);
+              setPhase(q.memorizeSeconds && q.previewFen ? 'memorize' : 'answer');
+              setMemorizeLeft(q.memorizeSeconds ?? 0);
+              setStarted(true);
+            }}
+            className="w-full min-h-[72px] rounded-3xl text-white text-xl font-black inline-flex items-center justify-center gap-2.5 shadow-lg active:scale-[0.98] transition"
+            style={{ backgroundColor: headerAccent }}
+          >
+            <Play className="w-6 h-6 fill-current" />
+            EMPEZAR
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // Summary screen
   if (finished) {
@@ -565,8 +836,10 @@ export function VisualizationGymModal({
   const isBinary = question.inputKind === 'binary';
   const isQuad = question.inputKind === 'quad';
   const isBoardTap = question.inputKind === 'board_tap';
-  const isTimedChallenge = mode === 'challenge' && meta.modeKind === 'timed60';
-  const isRoundsChallenge = mode === 'challenge' && meta.modeKind === 'rounds5';
+  const isTimedChallenge = mode === 'challenge' && effectiveModeKind === 'timed60';
+  const isRoundsChallenge = mode === 'challenge' && effectiveModeKind === 'rounds5';
+  const activeTopicMeta = activeTopicId ? getVisMixTopicMeta(activeTopicId) : null;
+  const activeAccent = activeTopicMeta?.accentColor ?? meta.accentColor;
 
   const hasMiniPreview = Boolean(
     question.miniBoardPieces &&
@@ -586,7 +859,7 @@ export function VisualizationGymModal({
         <div className="max-w-[560px] mx-auto px-3 py-2 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[10.5px] font-black uppercase tracking-wider text-[var(--ink-50)]">
-              <span>{meta.title}</span>
+              <span>{headerTitle}</span>
               <span>·</span>
               <span>
                 {mode === 'infinite'
@@ -676,7 +949,7 @@ export function VisualizationGymModal({
       {/* Main Content Area */}
       <div className="flex-1 min-h-0 max-w-[560px] w-full mx-auto px-3 pt-2.5 pb-6 flex flex-col gap-2.5 overflow-y-auto">
         {/* Drill-specific filter chips */}
-        {drillId === 'coordinates' && (
+        {!isMixMode && drillId === 'coordinates' && (
           <div className="shrink-0 flex items-center justify-between gap-2">
             <div className="inline-flex rounded-xl bg-[var(--inset)] p-0.5 text-xs font-black">
               {(['w', 'b'] as const).map((side) => (
@@ -711,7 +984,7 @@ export function VisualizationGymModal({
           </div>
         )}
 
-        {drillId === 'piece-attack' && (
+        {!isMixMode && drillId === 'piece-attack' && (
           <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {(
               [
@@ -741,7 +1014,7 @@ export function VisualizationGymModal({
           </div>
         )}
 
-        {drillId === 'position-memory' && (
+        {!isMixMode && drillId === 'position-memory' && (
           <div className="shrink-0 flex items-center gap-1.5">
             {(
               [
@@ -769,7 +1042,7 @@ export function VisualizationGymModal({
           </div>
         )}
 
-        {drillId === 'move-sequence' && (
+        {!isMixMode && drillId === 'move-sequence' && (
           <div className="shrink-0 flex items-center gap-1.5">
             {([4, 6, 8] as const).map((plies) => (
               <button
@@ -887,12 +1160,20 @@ export function VisualizationGymModal({
             ) : (
               <div className="flex-1 min-h-0 flex flex-col justify-center">
                 <div className="lotus-card rounded-3xl px-4 py-5 sm:py-7 text-center space-y-2.5 shadow-sm">
+                  {activeTopicMeta && (
+                    <span
+                      className="inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-black text-white"
+                      style={{ backgroundColor: activeTopicMeta.accentColor }}
+                    >
+                      {activeTopicMeta.label}
+                    </span>
+                  )}
                   <div className="text-xs sm:text-sm font-bold text-[var(--ink-70)]">
                     {question.promptTitle}
                   </div>
                   <div
                     className="text-4xl sm:text-5xl font-black tracking-tight leading-tight break-words"
-                    style={{ color: meta.accentColor }}
+                    style={{ color: activeAccent }}
                   >
                     {question.promptHighlight}
                   </div>

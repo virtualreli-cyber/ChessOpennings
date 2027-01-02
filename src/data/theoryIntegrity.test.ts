@@ -79,18 +79,24 @@ import {
   computeKnightDistanceAndPath,
   extractVisDrillStats,
   generateVisDrillQuestion,
+  generateVisTopicQuestion,
   getQuadrant,
   getVisDrillChunkId,
   isDarkSquare,
   pieceAttacksEmptyBoard,
   VIS_DRILL_CATALOG,
+  VIS_MIX_TOPICS,
 } from '../engine/visualizationDrills';
 import {
+  CAR_MODE_DEFAULT_MIX_TOPICS,
   CAR_MODE_DRILL_IDS,
   CAR_MODE_MIX_POOL,
+  CAR_MODE_TOPICS,
+  extractTranscriptAlternatives,
   normalizeSpanishTranscript,
   parseVoiceAnswerForQuestion,
   parseVoiceControlCommand,
+  resolveMeaningfulVoiceInput,
 } from '../engine/voiceAnswerParser';
 import { explainGuidedPracticeMistake } from '../engine/practiceFeedback';
 import { findMatchingCatalogLine } from '../engine/openingAlternatives';
@@ -2499,6 +2505,46 @@ describe('Endgames, Lichess Game Analyzer, Lotus 0/10 Mastery & Stockfish Parser
     };
     expect(parseVoiceAnswerForQuestion('peón blanco', qSeqPiece)).toBe('Peón blanco');
     expect(parseVoiceAnswerForQuestion('vacia', qSeqPiece)).toBe('Casilla vacía');
+
+    // Granular mix topics & noise-tolerant voice resolution
+    expect(VIS_MIX_TOPICS.length).toBeGreaterThanOrEqual(13);
+    expect(CAR_MODE_TOPICS).toContain('bishop-diagonals');
+    expect(CAR_MODE_TOPICS).toContain('knight-jumps');
+    expect(CAR_MODE_DEFAULT_MIX_TOPICS).toEqual([
+      'square-color',
+      'bishop-diagonals',
+      'knight-jumps',
+    ]);
+
+    expect(generateVisTopicQuestion('bishop-diagonals').promptHighlight).toContain('Alfil');
+    expect(generateVisTopicQuestion('knight-jumps').promptHighlight).toContain('Caballo');
+
+    expect(resolveMeaningfulVoiceInput(['mmm eh ruido', 'paso de coche'], qColor).kind).toBe(
+      'noise',
+    );
+    expect(resolveMeaningfulVoiceInput(['mmm', 'clara'], qColor)).toEqual({
+      kind: 'answer',
+      choiceId: 'light',
+      transcript: 'clara',
+    });
+    expect(resolveMeaningfulVoiceInput(['ruido', 'repite por favor'], qColor)).toEqual({
+      kind: 'command',
+      command: 'repeat',
+      transcript: 'repite por favor',
+    });
+
+    expect(
+      extractTranscriptAlternatives({
+        results: [
+          [
+            { transcript: '  mmm  ' },
+            { transcript: 'clara' },
+            { transcript: 'clara' },
+            { transcript: '  ' },
+          ],
+        ],
+      }),
+    ).toEqual(['mmm', 'clara']);
   });
 
   it('guarantees ALL alternate acceptedUcis paths in Pawn Structures are legal & explainGuidedPracticeMistake never crashes', () => {

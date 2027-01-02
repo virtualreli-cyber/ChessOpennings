@@ -4,6 +4,7 @@ import {
   BookOpen,
   Brain,
   Car,
+  Check,
   Crosshair,
   Eye,
   Grid2x2,
@@ -14,6 +15,7 @@ import {
   MapPin,
   Move,
   Palette,
+  Shuffle,
   Swords,
   Timer,
   Trophy,
@@ -27,9 +29,12 @@ import { loadLichess12kPack, type CompactPuzzlePack } from '../data/lichessPuzzl
 import {
   extractVisDrillStats,
   VIS_DRILL_CATALOG,
+  VIS_MIX_TOPICS,
   type VisDrillId,
   type VisDrillMeta,
+  type VisMixTopicId,
 } from '../engine/visualizationDrills';
+import { CAR_MODE_DEFAULT_MIX_TOPICS } from '../engine/voiceAnswerParser';
 import type { AppSettings, ChunkProgress } from '../types/chess';
 import type { FundamentalLesson, FundamentalSection } from '../types/fundamentals';
 
@@ -83,9 +88,26 @@ export function VisualizationView({
   const [activeDrill, setActiveDrill] = useState<{
     drillId: VisDrillId;
     mode: GymPlayMode;
+    topicPool?: VisMixTopicId[];
   } | null>(null);
+  const [selectedMixTopics, setSelectedMixTopics] = useState<VisMixTopicId[]>([
+    ...CAR_MODE_DEFAULT_MIX_TOPICS,
+  ]);
   const [carModeOpen, setCarModeOpen] = useState(false);
+  const [carModeInitialTopics, setCarModeInitialTopics] = useState<VisMixTopicId[] | undefined>(
+    undefined,
+  );
   const [puzzlePack, setPuzzlePack] = useState<CompactPuzzlePack | null>(null);
+
+  const toggleMixTopic = (topicId: VisMixTopicId) => {
+    setSelectedMixTopics((prev) => {
+      if (prev.includes(topicId)) {
+        if (prev.length === 1) return prev;
+        return prev.filter((t) => t !== topicId);
+      }
+      return [...prev, topicId];
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -226,7 +248,10 @@ export function VisualizationView({
           {/* Featured Car Mode Launch Card */}
           <button
             type="button"
-            onClick={() => setCarModeOpen(true)}
+            onClick={() => {
+              setCarModeInitialTopics(selectedMixTopics);
+              setCarModeOpen(true);
+            }}
             className="w-full lotus-card rounded-2xl border border-[var(--border)] text-[var(--ink)] px-4 py-3.5 shadow-sm flex items-center justify-between gap-3 text-left active:scale-[0.99] transition"
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -238,7 +263,7 @@ export function VisualizationView({
                   Modo Coche · Manos Libres
                 </div>
                 <div className="text-[12px] text-[var(--ink-70)] leading-snug">
-                  Auto-avance por audio offline (Radio) o responde con tu voz por micrófono.
+                  Elige los tipos, pulsa Empezar y responde por radio offline o con tu voz (espera ilimitada).
                 </div>
               </div>
             </div>
@@ -247,6 +272,105 @@ export function VisualizationView({
               Abrir
             </span>
           </button>
+
+          {/* Custom Multi-Select Mix Builder */}
+          <section className="lotus-card rounded-2xl border border-[var(--border)] p-3.5 space-y-3 shadow-sm">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0">
+                  <Shuffle className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-black leading-snug text-[var(--ink)]">
+                    Mezcla personalizada ({selectedMixTopics.length})
+                  </h3>
+                  <p className="text-[11.5px] text-[var(--ink-70)] leading-snug">
+                    Combina solo los tipos que quieras (ej. color, alfil y caballo).
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedMixTopics([...CAR_MODE_DEFAULT_MIX_TOPICS])}
+                  className="px-2 py-1 rounded-lg bg-[var(--inset)] text-[10.5px] font-black text-[var(--ink-70)]"
+                >
+                  Básicos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMixTopics(VIS_MIX_TOPICS.map((t) => t.id))}
+                  className="px-2 py-1 rounded-lg bg-[var(--inset)] text-[10.5px] font-black text-[var(--ink-70)]"
+                >
+                  Todos
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {VIS_MIX_TOPICS.map((topic) => {
+                const active = selectedMixTopics.includes(topic.id);
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => toggleMixTopic(topic.id)}
+                    className={`px-2.5 py-1.5 rounded-xl text-[11.5px] font-black border inline-flex items-center gap-1 transition active:scale-[0.98] ${
+                      active
+                        ? 'text-white border-transparent shadow-xs'
+                        : 'bg-[var(--surface)] text-[var(--ink-70)] border-[var(--border)]'
+                    }`}
+                    style={active ? { backgroundColor: topic.accentColor } : undefined}
+                  >
+                    {active && <Check className="w-3 h-3" strokeWidth={3} />}
+                    {topic.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveDrill({
+                    drillId: VIS_MIX_TOPICS.find((t) => t.id === selectedMixTopics[0])?.drillId ?? 'square-color',
+                    mode: 'infinite',
+                    topicPool: [...selectedMixTopics],
+                  })
+                }
+                className="h-10 rounded-xl lotus-btn-peach text-xs font-black inline-flex items-center justify-center gap-1 active:scale-[0.98] transition"
+              >
+                <InfinityIcon className="w-3.5 h-3.5" />
+                Infinito
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveDrill({
+                    drillId: VIS_MIX_TOPICS.find((t) => t.id === selectedMixTopics[0])?.drillId ?? 'square-color',
+                    mode: 'challenge',
+                    topicPool: [...selectedMixTopics],
+                  })
+                }
+                className="h-10 rounded-xl bg-[#4F46E5] text-white text-xs font-black inline-flex items-center justify-center gap-1 shadow-sm active:scale-[0.98] transition"
+              >
+                <Timer className="w-3.5 h-3.5" />
+                Reto 60s
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCarModeInitialTopics(selectedMixTopics);
+                  setCarModeOpen(true);
+                }}
+                className="h-10 rounded-xl lotus-btn-orange text-xs font-black inline-flex items-center justify-center gap-1 active:scale-[0.98] transition"
+              >
+                <Car className="w-3.5 h-3.5" />
+                Coche
+              </button>
+            </div>
+          </section>
 
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -290,6 +414,7 @@ export function VisualizationView({
         <VisualizationGymModal
           drillId={activeDrill.drillId}
           initialMode={activeDrill.mode}
+          topicPool={activeDrill.topicPool}
           stats={extractVisDrillStats(progressMap, activeDrill.drillId)}
           settings={settings}
           puzzlePack={puzzlePack}
@@ -301,6 +426,7 @@ export function VisualizationView({
       {carModeOpen && (
         <CarModeModal
           puzzlePack={puzzlePack}
+          initialTopics={carModeInitialTopics}
           onSaveDrillSession={onSaveDrillSession}
           onClose={() => setCarModeOpen(false)}
         />
